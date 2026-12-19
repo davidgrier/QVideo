@@ -104,10 +104,11 @@ class QMoMean(QVideoFilter):
     '''
 
     display_name = 'Running Mean'
+    filterClass = MoMean
     display_category = 'Background'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Running Mean', MoMean())
+        super().__init__(parent, 'Running Mean')
 
     def _setupUi(self) -> None:
         super()._setupUi()

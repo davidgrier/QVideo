@@ -110,10 +110,11 @@ class QSmoothingFilter(QVideoFilter):
     '''
 
     display_name = 'Smoothing'
+    filterClass = SmoothingFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Smoothing', SmoothingFilter())
+        super().__init__(parent, 'Smoothing')
 
     def _setupUi(self) -> None:
         super()._setupUi()

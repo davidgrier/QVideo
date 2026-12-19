@@ -218,10 +218,11 @@ class QExposureFilter(QVideoFilter):
     '''
 
     display_name = 'Exposure'
+    filterClass = ExposureFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Exposure', ExposureFilter())
+        super().__init__(parent, 'Exposure')
 
     def _setupUi(self) -> None:
         super()._setupUi()

@@ -82,10 +82,11 @@ class QMoMedian(QVideoFilter):
     '''
 
     display_name = 'Running Median'
+    filterClass = MoMedian
     display_category = 'Background'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Running Median', MoMedian())
+        super().__init__(parent, 'Running Median')
 
     def _setupUi(self) -> None:
         super()._setupUi()

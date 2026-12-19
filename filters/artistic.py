@@ -158,10 +158,11 @@ class QPencilSketchFilter(QVideoFilter):
     '''
 
     display_name = 'Pencil Sketch'
+    filterClass = PencilSketchFilter
     display_category = 'Artistic'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Pencil Sketch', PencilSketchFilter())
+        super().__init__(parent, 'Pencil Sketch')
 
     def _setupUi(self) -> None:
         super()._setupUi()
@@ -215,10 +216,11 @@ class QCartoonFilter(QVideoFilter):
     '''
 
     display_name = 'Cartoon'
+    filterClass = CartoonFilter
     display_category = 'Artistic'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Cartoon', CartoonFilter())
+        super().__init__(parent, 'Cartoon')
 
     def _setupUi(self) -> None:
         super()._setupUi()

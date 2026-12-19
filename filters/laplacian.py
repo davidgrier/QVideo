@@ -102,10 +102,11 @@ class QLaplacianFilter(QVideoFilter):
     '''
 
     display_name = 'Laplacian'
+    filterClass = LaplacianFilter
     display_category = 'Edge Detection'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Laplacian Edge Detection', LaplacianFilter())
+        super().__init__(parent, 'Laplacian Edge Detection')
 
     def _setupUi(self) -> None:
         super()._setupUi()

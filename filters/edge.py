@@ -116,10 +116,11 @@ class QEdgeFilter(QVideoFilter):
     '''
 
     display_name = 'Canny'
+    filterClass = EdgeFilter
     display_category = 'Edge Detection'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Canny', EdgeFilter())
+        super().__init__(parent, 'Canny')
 
     def _setupUi(self) -> None:
         super()._setupUi()

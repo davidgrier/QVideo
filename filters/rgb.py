@@ -72,10 +72,11 @@ class QRGBFilter(QVideoFilter):
     '''
 
     display_name = 'Color Channel'
+    filterClass = RGBFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Color Channel', RGBFilter())
+        super().__init__(parent, 'Color Channel')
 
     def _setupUi(self) -> None:
         super()._setupUi()

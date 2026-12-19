@@ -391,7 +391,10 @@ be called again at any time (it starts over), so *Capture* is never
 disabled; a script reads `isCapturing`.
 
 A `VideoFilter` is plain Python (no `QObject`): it runs without a
-`QApplication`, in a script or a worker process, and pickles.  Keep Qt out
+`QApplication`, in a script or a worker process, and pickles.  A filter's widget
+names it with the class attribute `filterClass` (the widget needs no filter
+in its constructor), which is how `Filter()` builds filters by name with no
+widget and no `QApplication`.  Keep Qt out
 of it; whatever must touch a widget belongs in its `QVideoFilter`.
 
 An overlay's control widget subclasses `QOverlayWidget`

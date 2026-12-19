@@ -129,10 +129,11 @@ class QDoGFilter(QVideoFilter):
     '''
 
     display_name = 'Difference of Gaussians'
+    filterClass = DoGFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Difference of Gaussians', DoGFilter())
+        super().__init__(parent, 'Difference of Gaussians')
 
     def _setupUi(self) -> None:
         super()._setupUi()

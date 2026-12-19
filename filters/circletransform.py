@@ -164,10 +164,11 @@ class QCircleTransformFilter(QVideoFilter):
     '''
 
     display_name = 'Circle Transform'
+    filterClass = CircleTransformFilter
     display_category = 'Feature Detection'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Circle Transform', CircleTransformFilter())
+        super().__init__(parent, 'Circle Transform')
 
     def _setupUi(self) -> None:
         super()._setupUi()

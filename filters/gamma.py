@@ -85,10 +85,11 @@ class QGammaFilter(QVideoFilter):
     '''
 
     display_name = 'Gamma Correction'
+    filterClass = GammaFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Gamma Correction', GammaFilter())
+        super().__init__(parent, 'Gamma Correction')
 
     def _setupUi(self) -> None:
         super()._setupUi()

@@ -51,6 +51,8 @@ def Filter(*names: str | list[str] | tuple[str, ...]
 
     Notes
     -----
+    No ``QApplication`` is needed: a filter does not depend on its widget.
+
     Filters that need a calibration, such as ``'Dark Frame'`` and
     ``'Flat Field'``, pass frames through until they have one; call
     ``capture()`` on the filter that you get to take it from the next
@@ -62,7 +64,6 @@ def Filter(*names: str | list[str] | tuple[str, ...]
     if len(names) == 1 and isinstance(names[0], (list, tuple)):
         names = tuple(names[0])
     keys = {_key(name): name for name in registry}
-    ensure_qapp()
     filters = []
     for name in names:
         found = keys.get(_key(name))
@@ -72,5 +73,10 @@ def Filter(*names: str | list[str] | tuple[str, ...]
                     ' or '.join(repr(keys[k]) for k in close) + '?'
                     if close else ' Filter() lists the names.')
             raise ValueError(f'{name!r} is not a known filter.' + hint)
-        filters.append(registry[found]().videoFilter)
+        widget = registry[found]
+        if widget.filterClass is not None:
+            filters.append(widget.filterClass())
+        else:                       # a widget of ours that makes its own
+            ensure_qapp()
+            filters.append(widget().videoFilter)
     return filters

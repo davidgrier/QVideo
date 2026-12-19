@@ -43,11 +43,11 @@ class QReferenceFilter(QVideoFilter):
     '''
 
     display_category = 'Calibration'
-    filterClass: type[ReferenceFilter] = ReferenceFilter
+    filterClass = ReferenceFilter
 
     def __init__(self,
                  parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, self.display_name, self.filterClass())
+        super().__init__(parent, self.display_name)
 
     @property
     def videoFilter(self) -> ReferenceFilter:

@@ -184,10 +184,11 @@ class QThresholdFilter(QVideoFilter):
     '''
 
     display_name = 'Threshold'
+    filterClass = ThresholdFilter
     display_category = 'Segmentation'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Threshold', ThresholdFilter())
+        super().__init__(parent, 'Threshold')
 
     def _setupUi(self) -> None:
         super()._setupUi()

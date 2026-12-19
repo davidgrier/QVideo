@@ -76,10 +76,9 @@ OpenCV code.  Steps, in order:
       `qvideofilter.py` and `qreferencefilter.py`.  `ReferenceFilter` has no
       `captured` signal (its only use was to grey out *Capture*, which
       now stays enabled: pressing it again starts over).  A
-      filter runs and pickles without a `QApplication`.  *Left, optional:*
-      `Filter()` still builds the widget to get its filter, so it needs a
-      `QApplication`: a filter class on each widget would remove that; and
-      `imageops` is Qt-free now (`imagefile` writes files).
+      filter runs and pickles without a `QApplication`.  `Filter()` builds a filter from the `filterClass` of its widget, so it needs
+      no `QApplication` either; `imageops` is Qt-free (`imagefile` writes
+      files).
 - [ ] **4. Missing capabilities, in this order:** a documented recipe for
       hardware trigger and strobe (many GenICam cameras expose them as
       properties already); a saturation indicator on the screen; spatial

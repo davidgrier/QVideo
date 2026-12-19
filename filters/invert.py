@@ -58,10 +58,11 @@ class QInvertFilter(QVideoFilter):
     '''
 
     display_name = 'Invert'
+    filterClass = InvertFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Invert', InvertFilter())
+        super().__init__(parent, 'Invert')
 
 
 if __name__ == '__main__':  # pragma: no cover

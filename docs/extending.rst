@@ -20,15 +20,15 @@ Architecture
 The filter pipeline is split into two layers so that image-processing
 logic stays separate from UI concerns.
 
-:class:`~QVideo.lib.VideoFilter.VideoFilter`
+:class:`~QVideo.lib.videofilter.VideoFilter`
    The pure image-processing layer.  Its interface is a two-stage
    ``add`` / ``get`` cycle:
 
-   - :meth:`~QVideo.lib.VideoFilter.VideoFilter.add` — receives one frame
+   - :meth:`~QVideo.lib.videofilter.VideoFilter.add` — receives one frame
      and updates internal state.
-   - :meth:`~QVideo.lib.VideoFilter.VideoFilter.get` — returns the processed
+   - :meth:`~QVideo.lib.videofilter.VideoFilter.get` — returns the processed
      result (which may depend on multiple past frames).
-   - :meth:`~QVideo.lib.VideoFilter.VideoFilter.__call__` — chains ``add``
+   - :meth:`~QVideo.lib.videofilter.VideoFilter.__call__` — chains ``add``
      and ``get``, so a filter can be used as a plain callable:
      ``output = my_filter(frame)``.
 
@@ -36,8 +36,8 @@ logic stays separate from UI concerns.
    unchanged (passthrough).  Subclasses override ``get`` for stateless
    transforms, or both ``add`` and ``get`` for stateful ones.
 
-:class:`~QVideo.lib.VideoFilter.QVideoFilter`
-   The Qt widget layer.  Wraps a :class:`~QVideo.lib.VideoFilter.VideoFilter`
+:class:`~QVideo.lib.qvideofilter.QVideoFilter`
+   The Qt widget layer.  Wraps a :class:`~QVideo.lib.videofilter.VideoFilter`
    in a checkable :class:`~pyqtgraph.Qt.QtWidgets.QGroupBox`.  When the box
    is checked the filter is applied; when unchecked frames pass through
    unchanged.
@@ -139,15 +139,21 @@ The example below inverts a frame:
    class QInvertFilter(QVideoFilter):
        '''Widget for :class:`InvertFilter`.'''
 
-       def __init__(self, parent=None) -> None:
-           super().__init__(parent, 'Invert', InvertFilter())
+       filterClass = InvertFilter       # the filter that the widget makes
 
-The ``__init__`` passes three arguments to
-:class:`~QVideo.lib.VideoFilter.QVideoFilter`:
+       def __init__(self, parent=None) -> None:
+           super().__init__(parent, 'Invert')
+
+The class attribute ``filterClass`` names the filter, and the ``__init__``
+passes two arguments to :class:`~QVideo.lib.qvideofilter.QVideoFilter`:
 
 - *parent* — the Qt parent widget (may be ``None``)
 - *title* — the string shown in the group box border
-- *videoFilter* — an instance of your :class:`~QVideo.lib.VideoFilter.VideoFilter`
+
+A widget that sets ``filterClass`` needs no filter in its constructor, and
+``Filter('Invert')`` makes the filter without the widget, so a script needs
+no ``QApplication``.  (A third argument, an instance of the filter, still
+works for a widget that must make its filter in a special way.)
 
 That is the complete implementation.  ``QInvertFilter`` is immediately usable
 anywhere a ``QVideoFilter`` is accepted.
@@ -187,8 +193,10 @@ Override :meth:`_setupUi` to add spinboxes, sliders, or any other widget.
    class QBrightnessFilter(QVideoFilter):
        '''Widget for :class:`BrightnessFilter` with a gain spinbox.'''
 
+       filterClass = BrightnessFilter       # the filter that the widget makes
+
        def __init__(self, parent=None) -> None:
-           super().__init__(parent, 'Brightness', BrightnessFilter())
+           super().__init__(parent, 'Brightness')
 
        def _setupUi(self) -> None:
            super()._setupUi()                     # creates self._layout
@@ -205,7 +213,7 @@ The key points:
 
 - ``super()._setupUi()`` must be called first — it creates ``self._layout``
   and configures the group box.
-- ``self.videoFilter`` is the :class:`~QVideo.lib.VideoFilter.VideoFilter` instance
+- ``self.videoFilter`` is the :class:`~QVideo.lib.videofilter.VideoFilter` instance
   passed to the constructor.
 - Use :class:`pyqtgraph.SpinBox` instead of :class:`~pyqtgraph.Qt.QtWidgets.QDoubleSpinBox`
   for numeric controls — it integrates more naturally with the pyqtgraph UI style.
@@ -215,8 +223,8 @@ Writing a stateful filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Stateful filters accumulate information across multiple frames before
-producing output.  Override both :meth:`~QVideo.lib.VideoFilter.VideoFilter.add`
-and :meth:`~QVideo.lib.VideoFilter.VideoFilter.get`.
+producing output.  Override both :meth:`~QVideo.lib.videofilter.VideoFilter.add`
+and :meth:`~QVideo.lib.videofilter.VideoFilter.get`.
 
 The example below computes a frame-by-frame difference:
 
@@ -249,8 +257,10 @@ The example below computes a frame-by-frame difference:
    class QDifferenceFilter(QVideoFilter):
        '''Widget for :class:`DifferenceFilter`.'''
 
+       filterClass = DifferenceFilter       # the filter that the widget makes
+
        def __init__(self, parent=None) -> None:
-           super().__init__(parent, 'Frame Difference', DifferenceFilter())
+           super().__init__(parent, 'Frame Difference')
 
 The ``add`` override shifts the old frame to ``self._prev`` before storing
 the new one.  ``get`` uses integer arithmetic to avoid uint8 wrap-around,

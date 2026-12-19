@@ -5,6 +5,7 @@ Python; a :class:`QVideoFilter` holds one and applies it when it is checked.
 '''
 from __future__ import annotations
 import logging
+from typing import ClassVar
 from qtpy import QtWidgets
 import pyqtgraph as pg
 from QVideo.lib.videotypes import Image
@@ -39,11 +40,16 @@ class QVideoFilter(QtWidgets.QGroupBox):
         Parent widget.
     title : str
         Label displayed in the group box border.
-    videoFilter : VideoFilter
-        The filter to apply when enabled.
+    videoFilter : VideoFilter, optional
+        The filter to apply when enabled.  The default is a new
+        :attr:`filterClass`.
 
     Class Attributes
     ----------------
+    filterClass : type[VideoFilter]
+        The filter that the widget controls.  A widget that sets it needs
+        no filter in its constructor, and ``Filter()`` can make the filter
+        without the widget (and so without a ``QApplication``).
     display_name : str
         Human-readable name shown in the filter picker.  Empty string
         means the filter will not appear in the picker.
@@ -54,12 +60,18 @@ class QVideoFilter(QtWidgets.QGroupBox):
 
     display_name: str = ''
     display_category: str = ''
+    filterClass: ClassVar[type[VideoFilter] | None] = None
 
     def __init__(self,
                  parent: QtWidgets.QWidget | None,
                  title: str,
-                 videoFilter: VideoFilter) -> None:
+                 videoFilter: VideoFilter | None = None) -> None:
         super().__init__(title, parent)
+        if videoFilter is None:
+            if self.filterClass is None:
+                raise TypeError(f'{type(self).__name__} needs a videoFilter '
+                                'or a filterClass')
+            videoFilter = self.filterClass()
         self._videoFilter = videoFilter
         self._setupUi()
         self._connectSignals()

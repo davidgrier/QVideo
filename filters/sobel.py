@@ -124,10 +124,11 @@ class QSobelFilter(QVideoFilter):
     '''
 
     display_name = 'Sobel'
+    filterClass = SobelFilter
     display_category = 'Edge Detection'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Sobel Edge Detection', SobelFilter())
+        super().__init__(parent, 'Sobel Edge Detection')
 
     def _setupUi(self) -> None:
         super()._setupUi()

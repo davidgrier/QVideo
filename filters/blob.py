@@ -76,10 +76,11 @@ class QBlobFilter(QVideoFilter):
     '''
 
     display_name = 'Blob'
+    filterClass = BlobFilter
     display_category = 'Segmentation'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Blob', BlobFilter())
+        super().__init__(parent, 'Blob')
 
 
 if __name__ == '__main__':  # pragma: no cover

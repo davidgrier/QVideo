@@ -127,10 +127,11 @@ class QForegroundEstimator(QVideoFilter):
     '''
 
     display_name = 'Foreground'
+    filterClass = ForegroundEstimator
     display_category = 'Background'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Foreground', ForegroundEstimator())
+        super().__init__(parent, 'Foreground')
 
     def _setupUi(self) -> None:
         super()._setupUi()

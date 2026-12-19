@@ -125,10 +125,11 @@ class QROIFilter(QVideoFilter):
     '''Qt widget wrapper for :class:`ROIFilter`.'''
 
     display_name = 'Region of Interest'
+    filterClass = ROIFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Region of Interest', ROIFilter())
+        super().__init__(parent, 'Region of Interest')
 
     def _setupUi(self) -> None:
         super()._setupUi()

@@ -136,10 +136,11 @@ class QDejitterFilter(QVideoFilter):
     '''
 
     display_name = 'Dejitter'
+    filterClass = DejitterFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Dejitter', DejitterFilter())
+        super().__init__(parent, 'Dejitter')
 
     def _setupUi(self) -> None:
         super()._setupUi()

@@ -105,10 +105,11 @@ class QUnsharpFilter(QVideoFilter):
     '''
 
     display_name = 'Unsharp Mask'
+    filterClass = UnsharpFilter
     display_category = 'Preprocessing'
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent, 'Unsharp Mask', UnsharpFilter())
+        super().__init__(parent, 'Unsharp Mask')
 
     def _setupUi(self) -> None:
         super()._setupUi()

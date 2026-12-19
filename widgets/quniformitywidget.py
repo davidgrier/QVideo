@@ -6,7 +6,7 @@ import numpy as np
 import pyqtgraph as pg
 
 if TYPE_CHECKING:
-    from QVideo.lib.QVideoScreen import QVideoScreen
+    from QVideo.lib.qvideoscreen import QVideoScreen
 
 __all__ = ['QUniformityWidget']
 
@@ -18,7 +18,7 @@ class QUniformityWidget(pg.GraphicsLayoutWidget):
     Shows mean pixel intensity as a function of x (averaged over y)
     and as a function of y (averaged over x), updating on every frame
     emitted by the connected
-    :class:`~QVideo.lib.QVideoScreen.QVideoScreen`.  Flat traces
+    :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.  Flat traces
     indicate uniform illumination; any slope, dip, or peak localizes
     non-uniformity spatially.
 
@@ -79,7 +79,7 @@ class QUniformityWidget(pg.GraphicsLayoutWidget):
 
     @property
     def screen(self) -> QVideoScreen | None:
-        '''The connected :class:`~QVideo.lib.QVideoScreen.QVideoScreen`.'''
+        '''The connected :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.'''
         return self._screen
 
     @screen.setter

@@ -9,15 +9,15 @@ import h5py
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtWidgets
-from QVideo.dvr.QHDF5Writer import QHDF5Writer, FORMAT_VERSION
-from QVideo.dvr.QHDF5Reader import QHDF5Reader
+from QVideo.dvr.qhdf5writer import QHDF5Writer, FORMAT_VERSION
+from QVideo.dvr.qhdf5reader import QHDF5Reader
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
-writer_module = sys.modules['QVideo.dvr.QHDF5Writer']  # not the class
+writer_module = sys.modules['QVideo.dvr.qhdf5writer']  # not the class
 
 _FRAME = np.zeros((48, 64), dtype=np.uint8)
 
@@ -67,7 +67,7 @@ class TestOpen(WriterCase):
 
     def test_open_returns_false_if_the_file_cannot_be_made(self):
         writer = QHDF5Writer(str(Path(self.path).parent / 'no' / 'x.h5'))
-        with self.assertLogs('QVideo.dvr.QHDF5Writer', 'WARNING'):
+        with self.assertLogs('QVideo.dvr.qhdf5writer', 'WARNING'):
             self.assertFalse(writer.open(_FRAME))
         self.assertFalse(writer.isOpen())
 
@@ -245,7 +245,7 @@ class TestCompression(WriterCase):
 
     def test_without_the_plugin_frames_are_stored_uncompressed(self):
         with patch.object(writer_module, 'hdf5plugin', None):
-            with self.assertLogs('QVideo.dvr.QHDF5Writer', 'INFO'):
+            with self.assertLogs('QVideo.dvr.qhdf5writer', 'INFO'):
                 self.assertEqual(writer_module._filter('zstd'), {})
 
 
@@ -301,7 +301,7 @@ import numpy as np
 from qtpy import QtWidgets
 from QVideo.dvr import QHDF5Writer
 from QVideo.lib.videotypes import FrameInfo
-sys.modules['QVideo.dvr.QHDF5Writer']._FLUSH_INTERVAL = 0.
+sys.modules['QVideo.dvr.qhdf5writer']._FLUSH_INTERVAL = 0.
 app = QtWidgets.QApplication([])
 writer = QHDF5Writer(sys.argv[1], fps=30)
 for i in range(40):

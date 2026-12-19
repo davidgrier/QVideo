@@ -6,7 +6,7 @@ from pyqtgraph.parametertree import Parameter, ParameterTree
 
 from QVideo.lib import _sliderspin
 from QVideo.lib._sliderspin import SliderSpinParameter
-from QVideo.widgets.QSliderSpinBox import QSliderSpinBox
+from QVideo.widgets.qsliderspinbox import QSliderSpinBox
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

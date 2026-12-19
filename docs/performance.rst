@@ -47,7 +47,7 @@ Capture to the interface
 
 A synthetic camera returns a new copy of one frame at a steady rate
 (absolute deadlines, so a late frame does not delay the next).  A
-:class:`~QVideo.lib.QVideoSource.QVideoSource` reads it in its capture
+:class:`~QVideo.lib.qvideosource.QVideoSource` reads it in its capture
 thread, and a consumer on the GUI thread receives each frame through a
 queued connection, as a screen or a recorder does.  *Delay* is the time from
 the moment that the camera returned the frame (the ``timestamp`` of its
@@ -169,7 +169,7 @@ traced; measure the filters that you use.
 
 At 30 frames a second a program has 33 ms for a frame; the filters that
 take more than a few milliseconds belong on a worker thread, which is what
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` is for.
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` is for.
 
 Recording
 ---------
@@ -203,7 +203,7 @@ discarded, not what a lossless one could save.
 A recording that must keep every frame should use a lossless format, and
 the writer must be faster than the camera: the recorder queues frames while
 the writer is behind, and stops the recording if the backlog grows beyond
-its limit (see :class:`~QVideo.dvr.QRecorder.QRecorder`).  On this machine
+its limit (see :class:`~QVideo.dvr.qrecorder.QRecorder`).  On this machine
 Sixteen-bit gray frames are the slow case for FFV1: 1280 x 1024 frames of a
 smooth scene with a little noise went at 55 frames a second to an ``.mkv``
 file, against 460 for 8-bit frames, and no FFV1 option (slices, threads,
@@ -222,7 +222,7 @@ What is not measured
 
 * The delay from the camera's hardware timestamp to the pixels of the
   screen.  The *Delay* above ends at the GUI thread, not at the display.
-* The cost of :class:`~QVideo.lib.QVideoScreen.QVideoScreen` (which depends
+* The cost of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` (which depends
   on the window and the graphics system) and of overlays.
 * A camera in a process of its own (``QRemoteCamera``): the start of the
   worker, the copy of each frame through shared memory, and the time that a

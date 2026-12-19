@@ -4,13 +4,13 @@ Core library
 QCamera
 -------
 
-.. automodule:: QVideo.lib.QCamera
+.. automodule:: QVideo.lib.qcamera
    :members:
 
 QVideoSource
 ------------
 
-.. automodule:: QVideo.lib.QVideoSource
+.. automodule:: QVideo.lib.qvideosource
    :members:
 
 QRemoteCamera
@@ -28,7 +28,7 @@ The protocol of the remote camera
 QCameraOpener
 -------------
 
-.. automodule:: QVideo.lib.QCameraOpener
+.. automodule:: QVideo.lib.qcameraopener
    :members:
 
 Image operations
@@ -46,7 +46,7 @@ Neural networks
 FrameInfo
 ---------
 
-Every frame emitted by :attr:`QVideo.lib.QVideoSource.QVideoSource.newFrame`
+Every frame emitted by :attr:`QVideo.lib.qvideosource.QVideoSource.newFrame`
 is accompanied by a :class:`~QVideo.lib.videotypes.FrameInfo` stamped in the
 capture thread.  Slots that need only the image may accept a single
 argument; the extra argument is dropped.
@@ -57,78 +57,78 @@ argument; the extra argument is dropped.
 QCameraTree
 -----------
 
-.. automodule:: QVideo.lib.QCameraTree
+.. automodule:: QVideo.lib.qcameratree
    :members:
 
 QVideoScreen
 ------------
 
-.. automodule:: QVideo.lib.QVideoScreen
+.. automodule:: QVideo.lib.qvideoscreen
    :members:
 
 FrameSink
 ---------
 
-:class:`~QVideo.lib.FrameSink.FrameSink` is the sink side of a source: a
+:class:`~QVideo.lib.framesink.FrameSink` is the sink side of a source: a
 mixin with a ``source`` property whose setter connects the new source and
 disconnects the old one.  A screen, a recorder and an overlay widget are
 sinks.  The web screen is in :doc:`screens`.
 
-.. automodule:: QVideo.lib.FrameSink
+.. automodule:: QVideo.lib.framesink
    :members:
 
 VideoFilter
 -----------
 
-:class:`~QVideo.lib.QVideoFilter.VideoFilter` is the base class for all
+:class:`~QVideo.lib.qvideofilter.VideoFilter` is the base class for all
 image-processing filters.  Its ``add`` / ``get`` interface separates frame
 ingestion from result production, supporting both stateless transforms
 (override ``process`` only) and stateful accumulators (override both ``add``
 and ``get``).
 
 Stateless filters can also implement
-:meth:`~QVideo.lib.QVideoFilter.VideoFilter.to_code`, which returns a
-:class:`~QVideo.lib.QVideoFilter.FilterCode` fragment describing the OpenCV
+:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code`, which returns a
+:class:`~QVideo.lib.qvideofilter.FilterCode` fragment describing the OpenCV
 and NumPy calls the filter makes.
-:meth:`~QVideo.lib.QFilterRack.QFilterRack.exportPipeline` collects these
+:meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline` collects these
 fragments to produce a standalone ``filter.py`` file.  See
 :ref:`extending-export` for how to add export support to a custom filter.
 
-.. automodule:: QVideo.lib.QVideoFilter
+.. automodule:: QVideo.lib.qvideofilter
    :members:
 
 ReferenceFilter
 ---------------
 
-:class:`~QVideo.lib.QReferenceFilter.ReferenceFilter` is the base of the
+:class:`~QVideo.lib.qreferencefilter.ReferenceFilter` is the base of the
 filters that correct every frame with a reference that the user captures:
 :class:`~QVideo.filters.darkframe.DarkFrameFilter` and
 :class:`~QVideo.filters.flatfield.FlatFieldFilter` are two.  It averages
 frames into the reference; a subclass implements two short methods that
 say what the reference is and how it corrects a frame.
-:class:`~QVideo.lib.QReferenceFilter.QReferenceFilter` is its widget, with
+:class:`~QVideo.lib.qreferencefilter.QReferenceFilter` is its widget, with
 the *frames* spinbox and the *Capture* and *Reset* buttons.  See
 :ref:`extending-reference` for an example.
 
-.. automodule:: QVideo.lib.QReferenceFilter
+.. automodule:: QVideo.lib.qreferencefilter
    :members:
 
 QOverlayWidget
 --------------
 
-:class:`~QVideo.lib.QOverlayWidget.QOverlayWidget` is the base of the control
+:class:`~QVideo.lib.qoverlaywidget.QOverlayWidget` is the base of the control
 widgets of overlays: it runs the analysis of a worker on a thread of its own,
 hands it one frame at a time, passes the results to the graphics item, and
 stops cleanly.  A subclass supplies the worker, the graphics item and its
 controls.  See :ref:`extending-overlays` for an example.
 
-.. automodule:: QVideo.lib.QOverlayWidget
+.. automodule:: QVideo.lib.qoverlaywidget
    :members:
 
 QFilterPipeline
 ---------------
 
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` runs filters on a worker
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` runs filters on a worker
 thread between a source and its consumers.  It receives ``newFrame`` from
 the source, applies the filters in order, and emits ``newFrame`` with the
 result and the
@@ -137,7 +137,7 @@ capture time and index of the frames they came from.  A frame of more
 than 8 bits is scaled to 8 bits, between its levels, before the first filter
 that is not ``deep``.  It has the same
 ``newFrame``, ``shapeChanged``, ``fps`` and ``shape`` as a
-:class:`~QVideo.lib.QVideoSource.QVideoSource`, so a screen or recorder
+:class:`~QVideo.lib.qvideosource.QVideoSource`, so a screen or recorder
 can use it as its source.
 
 While the worker is busy it keeps up to ``depth`` waiting frames and drops
@@ -147,25 +147,25 @@ are counted and reported through ``framesDropped``.
 
 A filter that raises is logged, removed from the pipeline, and reported
 through ``filterFailed``.  Given a
-:class:`~QVideo.lib.QFilterRack.QFilterRack`, the pipeline
+:class:`~QVideo.lib.qfilterrack.QFilterRack`, the pipeline
 follows the rack's switched-on filters and switches off the widget of a
-filter that fails.  :class:`~QVideo.lib.QFilterRack.QFilterRack` builds
+filter that fails.  :class:`~QVideo.lib.qfilterrack.QFilterRack` builds
 this pairing for you.
 
-.. automodule:: QVideo.lib.QFilterPipeline
+.. automodule:: QVideo.lib.qfilterpipeline
    :members:
 
 QFilterRack
 -----------
 
-:class:`~QVideo.lib.QFilterRack.QFilterRack` is a dynamic,
+:class:`~QVideo.lib.qfilterrack.QFilterRack` is a dynamic,
 user-editable list of filters with controls.  It wraps each filter in a
 slot that carries a ⋮ drag handle for reordering and a × button for
 removal.  Set
-:attr:`~QVideo.lib.QFilterRack.QFilterRack.editable` to
+:attr:`~QVideo.lib.qfilterrack.QFilterRack.editable` to
 ``False`` to hide all editing controls while keeping the rack callable.
 
-The rack owns a :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` that
+The rack owns a :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` that
 follows its switched-on filters.  With a live source the filters run on a
 worker thread, a slow filter cannot stall the interface or the camera,
 and the pipeline keeps the newest frame when it falls behind.  Connect
@@ -181,9 +181,9 @@ The toolbar provides two buttons:
 
 **Add filter…**
   Opens a tree dialog listing all
-  :class:`~QVideo.lib.QVideoFilter.QVideoFilter` subclasses exported by
+  :class:`~QVideo.lib.qvideofilter.QVideoFilter` subclasses exported by
   :mod:`QVideo.filters`, grouped by their
-  :attr:`~QVideo.lib.QVideoFilter.QVideoFilter.display_category` class
+  :attr:`~QVideo.lib.qvideofilter.QVideoFilter.display_category` class
   attribute.  Category headers are not selectable; clicking a leaf item and
   pressing **OK** (or double-clicking it) adds the filter to the rack.
   Filters without a ``display_category`` appear under *Other*.
@@ -191,7 +191,7 @@ The toolbar provides two buttons:
 **Export…**
   Saves the current pipeline as a standalone Python source file.  Only
   *enabled* (checked) filters are included.  Each filter's
-  :meth:`~QVideo.lib.QVideoFilter.VideoFilter.to_code` method provides the
+  :meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` method provides the
   code fragment and import set; the rack assembles them into a module with a
   ``filter(image: np.ndarray) -> np.ndarray`` function.  Filters that return
   ``None`` from ``to_code`` — typically stateful accumulators such as
@@ -220,7 +220,7 @@ A typical exported file looks like this:
 
        return image
 
-.. automodule:: QVideo.lib.QFilterRack
+.. automodule:: QVideo.lib.qfilterrack
    :members:
 
 .. autofunction:: QVideo.lib.launch
@@ -228,25 +228,25 @@ A typical exported file looks like this:
 QFrameRelay
 -----------
 
-.. automodule:: QVideo.lib.QFrameRelay
+.. automodule:: QVideo.lib.qframerelay
    :members:
 
 QVideoReader
 ------------
 
-.. automodule:: QVideo.lib.QVideoReader
+.. automodule:: QVideo.lib.qvideoreader
    :members:
 
 QVideoWriter
 ------------
 
-.. automodule:: QVideo.lib.QVideoWriter
+.. automodule:: QVideo.lib.qvideowriter
    :members:
 
 QSnapshot
 ---------
 
-:class:`~QVideo.lib.QSnapshot.QSnapshot` captures the most recent frame
+:class:`~QVideo.lib.qsnapshot.QSnapshot` captures the most recent frame
 from any ``newFrame`` signal and saves it to disk on demand.  It has no
 visual presence — drop it into any application as a :class:`~qtpy.QtCore.QObject`
 and two keyboard shortcuts become available:
@@ -254,12 +254,12 @@ and two keyboard shortcuts become available:
 - ``Ctrl+Shift+S`` — save a timestamped PNG to the user's home directory
 - ``Ctrl+Shift+Alt+S`` — open a file dialog pre-filled with the same name
 
-The source connected to :meth:`~QVideo.lib.QSnapshot.QSnapshot.newFrame`
+The source connected to :meth:`~QVideo.lib.qsnapshot.QSnapshot.newFrame`
 determines what is captured: raw frames (``QVideoSource.newFrame``),
 filtered frames (``QVideoScreen.newFrame``), or the fully rendered scene
 with overlays (``QVideoScreen.newFrame`` with ``composite=True``).
 
-.. automodule:: QVideo.lib.QSnapshot
+.. automodule:: QVideo.lib.qsnapshot
    :members:
 
 clickable
@@ -284,5 +284,5 @@ The messages say what is missing and what to do about it.
 QCamcorder
 ----------
 
-.. automodule:: QVideo.QCamcorder
+.. automodule:: QVideo.qcamcorder
    :members:

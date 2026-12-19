@@ -1,5 +1,5 @@
 '''Dark frame subtraction filter and companion Qt widget.'''
-from QVideo.lib.QReferenceFilter import ReferenceFilter, QReferenceFilter
+from QVideo.lib.qreferencefilter import ReferenceFilter, QReferenceFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 
@@ -15,7 +15,7 @@ class DarkFrameFilter(ReferenceFilter):
     camera baseline noise: thermal electrons, fixed-pattern noise, and
     amplifier offset.
 
-    Call :meth:`~QVideo.lib.QReferenceFilter.ReferenceFilter.capture` to
+    Call :meth:`~QVideo.lib.qreferencefilter.ReferenceFilter.capture` to
     start averaging :attr:`nFrames` frames with no illumination.  The mean
     becomes the dark reference, and every subsequent frame is
     dark-subtracted, with negative values clipped to zero.  The base class

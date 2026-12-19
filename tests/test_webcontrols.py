@@ -9,7 +9,7 @@ from qtpy import QtCore, QtWidgets
 
 from QVideo.cameras.Noise import QNoiseCamera
 from QVideo.screens.web import _controls as _webcontrols
-from QVideo.lib.QCamera import PropertySpec
+from QVideo.lib.qcamera import PropertySpec
 from QVideo.screens.web import QWebScreen
 from QVideo.tests.signals import record
 

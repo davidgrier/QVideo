@@ -86,7 +86,7 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
     A writer must not drop frames, so frames queue in memory while storage
     is slower than the camera.  The writer does not police that backlog;
     the code that owns the recording does (see
-    :class:`~QVideo.dvr.QDVRWidget.QDVRWidget`).
+    :class:`~QVideo.dvr.qdvrwidget.QDVRWidget`).
 
     Abstract Methods
     ----------------
@@ -169,7 +169,7 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
             Video frame to write.
         info : FrameInfo, optional
             Capture metadata for *frame*, as emitted by
-            :attr:`~QVideo.lib.QVideoSource.newFrame`.  If omitted, the
+            :attr:`~QVideo.lib.qvideosource.newFrame`.  If omitted, the
             frame is stamped with the current time.
         '''
         if self._stopped:

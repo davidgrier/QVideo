@@ -200,7 +200,7 @@ class TestInitialize(unittest.TestCase):
         mock_cap.assert_called_with(0, cv2.CAP_ANY)
 
     def test_initialize_fails_if_no_frame(self):
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam = make_camera(read_ok=False)
         self.assertFalse(cam.isOpen())
 
@@ -211,7 +211,7 @@ class TestInitialize(unittest.TestCase):
                 with patch('QVideo.cameras.OpenCV._camera.probe_formats',
                            return_value=[(640, 480, 1., 30.)]):
                     with self.assertLogs(
-                            'QVideo.lib.QCamera', level='WARNING'):
+                            'QVideo.lib.qcamera', level='WARNING'):
                         QOpenCVCamera()
         device.release.assert_called_once()
 
@@ -228,7 +228,7 @@ class TestInitialize(unittest.TestCase):
                 with patch('QVideo.cameras.OpenCV._camera.probe_formats',
                            return_value=[(640, 480, 1., 30.)]):
                     with self.assertLogs(
-                            'QVideo.lib.QCamera', level='WARNING'):
+                            'QVideo.lib.qcamera', level='WARNING'):
                         cam = QOpenCVCamera()
         for name in ('mirrored', 'flipped'):
             self.assertIn(name, cam.properties)
@@ -614,7 +614,7 @@ class TestLoss(unittest.TestCase):
         camera._lastFrame -= seconds
 
     def lose(self, camera):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             return camera.saferead()
 
     def test_a_camera_that_sends_nothing_for_long_is_lost(self):
@@ -657,7 +657,7 @@ class TestLoss(unittest.TestCase):
         camera = make_camera()
         camera._device.read.side_effect = RuntimeError('gone')
         camera._lastFrame -= 10.
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             with self.assertLogs('QVideo.cameras.OpenCV._camera', 'WARNING'):
                 camera.saferead()
         self.assertFalse(camera.isOpen())
@@ -666,7 +666,7 @@ class TestLoss(unittest.TestCase):
         camera = make_camera()
         camera._device.read.return_value = (False, None)
         camera._device.isOpened.return_value = False
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR') as logs:
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR') as logs:
             camera.saferead()
         self.assertIn('closed the camera', logs.output[0])
 

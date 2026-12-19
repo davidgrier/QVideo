@@ -1,7 +1,7 @@
 '''Where the frames of a source are shown.
 
 Like the cameras, the screens are a family of implementations of one idea:
-a :class:`~QVideo.lib.FrameSink` with a ``source`` whose frames it shows.
+a :class:`~QVideo.lib.framesink` with a ``source`` whose frames it shows.
 
 Classes
 -------

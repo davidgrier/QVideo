@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
-from QVideo.lib.QSnapshot import QSnapshot
-from QVideo.lib.QVideoScreen import QVideoScreen
+from QVideo.lib.qsnapshot import QSnapshot
+from QVideo.lib.qvideoscreen import QVideoScreen
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 
@@ -86,7 +86,7 @@ class TestSnap(unittest.TestCase):
 
     def test_snap_with_no_frame_logs_warning(self):
         snap = make_snapshot()
-        with self.assertLogs('QVideo.lib.QSnapshot', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qsnapshot', level='WARNING'):
             snap.snap()
 
     def test_snap_saves_the_frame_and_its_levels(self):
@@ -127,7 +127,7 @@ class TestSnapAs(unittest.TestCase):
 
     def test_snapas_with_no_frame_logs_warning(self):
         snap = make_snapshot()
-        with self.assertLogs('QVideo.lib.QSnapshot', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qsnapshot', level='WARNING'):
             snap.snapAs()
 
     def test_snapas_asks_the_saver_for_a_dialog(self):
@@ -188,13 +188,13 @@ class TestScreenshot(unittest.TestCase):
     def test_a_screen_without_size_saves_nothing(self):
         with patch.object(self.screen, 'screenshot',
                           return_value=np.empty((0, 0, 3), np.uint8)):
-            with self.assertLogs('QVideo.lib.QSnapshot', 'WARNING'):
+            with self.assertLogs('QVideo.lib.qsnapshot', 'WARNING'):
                 self.snap.screenshot()
         self.assertEqual(list(self.folder.iterdir()), [])
 
     def test_without_a_screen_it_warns(self):
         snap = make_snapshot()
-        with self.assertLogs('QVideo.lib.QSnapshot', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qsnapshot', 'WARNING'):
             snap.screenshot()
 
     def test_the_real_screen_gives_a_picture(self):

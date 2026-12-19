@@ -14,7 +14,7 @@ When it is used
 You do not have to ask.  The backends that use Harvesters (Basler, IDS, MV
 and VimbaX) open this way, on macOS and Linux, whenever the chooser opens
 them: in every application that uses :func:`~QVideo.lib.launch`, in
-``Camera()`` and in ``python QCamcorder.py -b``.  There is no flag.  The
+``Camera()`` and in ``python qcamcorder.py -b``.  There is no flag.  The
 other backends do not need it, and open in the program: Viva, OpenCV and
 the Raspberry Pi camera do not hold the lock while they wait, and neither
 does Flir with ``genicam`` 1.6.1b1 (a beta) or later.
@@ -76,9 +76,9 @@ which prints ``True QNoiseCamera (480, 640) uint8``.  For a Flir it is
 ``QRemoteCamera('flir', cameraID=1)``.  A camera class that is not in the
 table is named ``'module:Class'``, and ``python='/path/to/python'`` chooses the
 interpreter of the worker, which must have QVideo.  The object is a
-:class:`~QVideo.lib.QCamera.QCamera`, so a
-:class:`~QVideo.lib.QVideoSource.QVideoSource`, a
-:class:`~QVideo.lib.QCameraTree.QCameraTree` and a recorder use it as they use
+:class:`~QVideo.lib.qcamera.QCamera`, so a
+:class:`~QVideo.lib.qvideosource.QVideoSource`, a
+:class:`~QVideo.lib.qcameratree.QCameraTree` and a recorder use it as they use
 any other.
 
 If the worker does not start

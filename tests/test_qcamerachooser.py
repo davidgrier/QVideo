@@ -11,7 +11,7 @@ from QVideo.widgets import QCameraChooser
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
-_MODULE = sys.modules['QVideo.widgets.QCameraChooser']
+_MODULE = sys.modules['QVideo.widgets.qcamerachooser']
 _CAMERAS = [('OpenCV', 0, 'FaceTime HD Camera'),
             ('OpenCV', 1, 'USB Camera'),
             ('Flir', 0, 'Flir'),

@@ -290,7 +290,7 @@ class TestRead(unittest.TestCase):
             with self.assertLogs(MODULE.logger, 'WARNING'):
                 camera.read()
             self.assertTrue(camera.isOpen())    # one error is no loss
-            with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+            with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
                 self.assertEqual(camera.read(), (False, None))
             self.assertFalse(camera.isOpen())
             self.assertEqual(len(lost), 1)
@@ -302,12 +302,12 @@ class TestRead(unittest.TestCase):
         with FakeCamera() as camera:
             camera._stream = MagicMock()
             camera._stream.next_frame.return_value = None
-            with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+            with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
                 camera.read()
             self.assertEqual(camera.saferead(), (False, None))
             self.assertIsNone(camera.get('Width'))
             camera.updateAccess()               # does not touch the device
-            with self.assertLogs('QVideo.lib.QCamera', 'WARNING'):
+            with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
                 camera.set('Width', 320)
 
     def test_a_lost_camera_says_so_once(self):
@@ -315,7 +315,7 @@ class TestRead(unittest.TestCase):
             lost = record(camera.lost)
             camera._stream = MagicMock()
             camera._stream.next_frame.return_value = None
-            with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+            with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
                 camera.read()
             camera._deviceLost('again')
             self.assertEqual(len(lost), 1)

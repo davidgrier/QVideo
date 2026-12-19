@@ -7,8 +7,8 @@ builds them from their display names, so that a notebook needs no imports::
 '''
 import difflib
 from QVideo.lib._qapp import ensure_qapp
-from QVideo.lib.QFilterRack import QFilterRack
-from QVideo.lib.QVideoFilter import VideoFilter
+from QVideo.lib.qfilterrack import QFilterRack
+from QVideo.lib.qvideofilter import VideoFilter
 
 __all__ = ['Filter']
 

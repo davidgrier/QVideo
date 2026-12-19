@@ -7,8 +7,8 @@ import unittest.mock
 from pathlib import Path
 import numpy as np
 from qtpy import QtWidgets
-from QVideo.dvr.QPyAVWriter import QPyAVWriter
-from QVideo.dvr.QPyAVReader import QPyAVReader
+from QVideo.dvr.qpyavwriter import QPyAVWriter
+from QVideo.dvr.qpyavreader import QPyAVReader
 from QVideo.lib import QVideoReader
 
 
@@ -53,12 +53,12 @@ class TestQPyAVReader(unittest.TestCase):
     def test_does_not_open_a_file_that_is_not_video(self):
         path = self.dir / 'text.mkv'
         path.write_text('not a video')
-        with self.assertLogs('QVideo.lib.QVideoReader', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
             reader = QPyAVReader(str(path))
         self.assertFalse(reader.isOpen())
 
     def test_does_not_open_a_missing_file(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
             reader = QPyAVReader(str(self.dir / 'missing.mkv'))
         self.assertFalse(reader.isOpen())
 

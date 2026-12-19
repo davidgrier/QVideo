@@ -19,7 +19,7 @@ class QImageSaver(QtCore.QObject):
 
     The image is an argument, so any array can be saved: a frame from the
     screen, the pattern on a spatial light modulator, or the result of an
-    analysis.  :class:`~QVideo.lib.QSnapshot.QSnapshot` uses one to save the
+    analysis.  :class:`~QVideo.lib.qsnapshot.QSnapshot` uses one to save the
     frames that it caches.
 
     Parameters

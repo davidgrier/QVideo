@@ -1,5 +1,5 @@
 '''Flat field normalization filter and companion Qt widget.'''
-from QVideo.lib.QReferenceFilter import ReferenceFilter, QReferenceFilter
+from QVideo.lib.qreferencefilter import ReferenceFilter, QReferenceFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 

@@ -6,7 +6,7 @@ import numpy as np
 from unittest.mock import MagicMock, PropertyMock, patch
 from qtpy import QtCore, QtWidgets
 from QVideo.tests.signals import record
-from QVideo.lib.QCamera import QCamera, PropertySpec
+from QVideo.lib.qcamera import QCamera, PropertySpec
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -122,21 +122,21 @@ class TestOpen(unittest.TestCase):
     def test_open_returns_self_on_failure(self):
         cam = make_camera()
         with patch.object(cam, '_initialize', return_value=False):
-            with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+            with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
                 result = cam.open()
         self.assertIs(result, cam)
 
     def test_open_logs_warning_on_failure(self):
         cam = make_camera()
         with patch.object(cam, '_initialize', return_value=False):
-            with self.assertLogs('QVideo.lib.QCamera', level='WARNING') as cm:
+            with self.assertLogs('QVideo.lib.qcamera', level='WARNING') as cm:
                 cam.open()
         self.assertTrue(any('initialization failed' in line for line in cm.output))
 
     def test_open_leaves_closed_on_failure(self):
         cam = make_camera()
         with patch.object(cam, '_initialize', return_value=False):
-            with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+            with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
                 cam.open()
         self.assertFalse(cam.isOpen())
 
@@ -305,7 +305,7 @@ class TestRegistration(unittest.TestCase):
 
     def test_explicit_setter_none_is_read_only(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.set('color', True)
         self.assertFalse(cam.color)
 
@@ -360,7 +360,7 @@ class TestSetattr(unittest.TestCase):
 
     def test_attribute_assignment_to_readonly_logs_warning(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.color = True
 
     def test_unregistered_attribute_assignment_sets_python_attribute(self):
@@ -638,12 +638,12 @@ class TestSettings(unittest.TestCase):
 
     def test_set_invalid_property_logs_error(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', level='ERROR'):
             cam.set('nonexistent', 42)
 
     def test_set_read_only_property_logs_warning(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.set('color', True)
 
     def test_get_valid_property(self):
@@ -652,7 +652,7 @@ class TestSettings(unittest.TestCase):
 
     def test_get_invalid_property_returns_none(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', level='ERROR'):
             result = cam.get('nonexistent')
         self.assertIsNone(result)
 
@@ -711,7 +711,7 @@ class TestExecute(unittest.TestCase):
 
     def test_execute_invalid_method_logs_error(self):
         cam = open_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', level='ERROR'):
             cam.execute('nonexistent')
 
 
@@ -779,7 +779,7 @@ class TestLostCamera(unittest.TestCase):
         self.lost = record(self.cam.lost)
 
     def lose(self, reason='unplugged'):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.cam._deviceLost(reason)
 
     def test_a_lost_camera_is_closed(self):
@@ -793,7 +793,7 @@ class TestLostCamera(unittest.TestCase):
         self.assertEqual(self.lost, [('the cable was pulled',)])
 
     def test_the_log_has_the_reason(self):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR') as logs:
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR') as logs:
             self.cam._deviceLost('the cable was pulled')
         self.assertIn('the cable was pulled', logs.output[0])
 
@@ -819,13 +819,13 @@ class TestLostCamera(unittest.TestCase):
 
     def test_a_write_is_refused_with_a_warning(self):
         self.lose()
-        with self.assertLogs('QVideo.lib.QCamera', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
             self.cam.set('width', 320)
         self.assertEqual(self.cam._width, 640)
 
     def test_a_method_is_refused_with_a_warning(self):
         self.lose()
-        with self.assertLogs('QVideo.lib.QCamera', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
             self.cam.execute('calibrate')
         self.assertFalse(self.cam._method_called)
 
@@ -860,7 +860,7 @@ class TestOpening(unittest.TestCase):
     def test_a_failed_initialization_leaves_the_camera_closed(self):
         camera = _FakeCamera()
         camera._initialize = lambda: False
-        with self.assertLogs('QVideo.lib.QCamera', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
             camera.open()
         self.assertFalse(camera.isOpen())
 

@@ -6,8 +6,8 @@ import h5py
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtWidgets
-from QVideo.dvr.QHDF5Reader import QHDF5Reader
-from QVideo.dvr.QHDF5Writer import QHDF5Writer
+from QVideo.dvr.qhdf5reader import QHDF5Reader
+from QVideo.dvr.qhdf5writer import QHDF5Writer
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -96,7 +96,7 @@ class TestInit(ReaderCase):
         self.record()
         with h5py.File(self.path, 'a') as f:
             f.attrs['format_version'] = 99
-        with self.assertLogs('QVideo.dvr.QHDF5Reader', 'WARNING') as logs:
+        with self.assertLogs('QVideo.dvr.qhdf5reader', 'WARNING') as logs:
             reader = self.open()
         self.assertFalse(reader.isOpen())
         self.assertIn('format version 99', logs.output[0])
@@ -104,7 +104,7 @@ class TestInit(ReaderCase):
     def test_init_fails_on_frames_that_cannot_be_decoded(self):
         self.record()
         with patch.object(QHDF5Reader, '_frame', side_effect=OSError):
-            with self.assertLogs('QVideo.dvr.QHDF5Reader', 'WARNING') as logs:
+            with self.assertLogs('QVideo.dvr.qhdf5reader', 'WARNING') as logs:
                 reader = self.open()
         self.assertFalse(reader.isOpen())
         self.assertIn('hdf5plugin', logs.output[0])

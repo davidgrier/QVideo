@@ -21,7 +21,7 @@ class FilterDemo(Demo):
 
         camera -> filter pipeline -> screen
 
-    The recipe is a :class:`~QVideo.lib.QFilterRack.QFilterRack`, a panel of
+    The recipe is a :class:`~QVideo.lib.qfilterrack.QFilterRack`, a panel of
     filters that owns the worker thread running them.  The screen displays
     the rack's ``pipeline`` instead of the camera, so a slow filter leaves
     the interface responsive.  Each filter can be switched on and off and
@@ -36,7 +36,7 @@ class FilterDemo(Demo):
     filters : list[str]
         Display names of the filters to add to the rack, for example
         ``'Smoothing'`` or ``'Canny'`` (see
-        :meth:`~QVideo.lib.QFilterRack.QFilterRack.availableFilters`).
+        :meth:`~QVideo.lib.qfilterrack.QFilterRack.availableFilters`).
     **kwargs :
         Additional keyword arguments forwarded to
         :class:`~QVideo.demos.demo.Demo`.

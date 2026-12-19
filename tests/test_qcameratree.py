@@ -4,8 +4,8 @@ import time
 import unittest
 from unittest.mock import patch, MagicMock
 from qtpy import QtCore, QtGui, QtWidgets
-from QVideo.lib.QCameraTree import QCameraTree
-from QVideo.lib.QCamera import PropertySpec
+from QVideo.lib.qcameratree import QCameraTree
+from QVideo.lib.qcamera import PropertySpec
 from QVideo.cameras.Noise._camera import QNoiseCamera
 from QVideo.lib import QVideoSource
 
@@ -166,7 +166,7 @@ class TestQCameraTreeGet(unittest.TestCase):
 
     def test_get_unknown_key_returns_none(self):
         tree = make_tree()
-        with self.assertLogs('QVideo.lib.QCameraTree', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcameratree', level='WARNING'):
             result = tree.get('nonexistent')
         self.assertIsNone(result)
 
@@ -181,7 +181,7 @@ class TestQCameraTreeSet(unittest.TestCase):
 
     def test_set_unknown_key_logs_warning(self):
         tree = make_tree()
-        with self.assertLogs('QVideo.lib.QCameraTree', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcameratree', level='WARNING'):
             tree.set('nonexistent', 42)
 
 
@@ -248,7 +248,7 @@ class TestQCameraTreeSyncReadsWhatItShows(unittest.TestCase):
         desc = [{'name': 'width', 'type': 'int', 'value': 640,
                  'default': 640}]
         tree = QCameraTree(make_source(cam), description=desc)
-        with self.assertNoLogs('QVideo.lib.QCameraTree', 'WARNING'):
+        with self.assertNoLogs('QVideo.lib.qcameratree', 'WARNING'):
             tree._parameters['width'].setValue(320)
             tree.flush()
 
@@ -288,7 +288,7 @@ class TestQCameraTreeLost(unittest.TestCase):
         self.addCleanup(self.tree.stop)
 
     def lose(self, reason='unplugged'):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.tree.camera._deviceLost(reason)
         app.processEvents()
 
@@ -315,7 +315,7 @@ class TestQCameraTreeLogging(unittest.TestCase):
         # A level of its own would hide the debug messages of this module
         # when an application asks for those of QVideo.
         import logging
-        self.assertEqual(logging.getLogger('QVideo.lib.QCameraTree').level,
+        self.assertEqual(logging.getLogger('QVideo.lib.qcameratree').level,
                          logging.NOTSET)
 
 
@@ -729,7 +729,7 @@ class TestQCameraTreeThreaded(unittest.TestCase):
     def test_a_camera_that_refuses_is_logged_and_the_tree_shows_the_truth(self):
         before = self.tree.get('width')
         self.camera.refuse = lambda key, value: value > 1000
-        with self.assertLogs('QVideo.lib.QCameraTree', 'ERROR') as logs:
+        with self.assertLogs('QVideo.lib.qcameratree', 'ERROR') as logs:
             self.width(5000)
             self.tree.flush()
         self.assertIn('width', logs.output[0])
@@ -742,7 +742,7 @@ class TestQCameraTreeThreaded(unittest.TestCase):
     def test_a_camera_that_cannot_be_read_back_is_logged(self):
         with patch.object(self.tree, '_readback',
                           side_effect=RuntimeError('no frame')):
-            with self.assertLogs('QVideo.lib.QCameraTree', 'ERROR') as logs:
+            with self.assertLogs('QVideo.lib.qcameratree', 'ERROR') as logs:
                 self.width(320)
                 self.tree.flush()
         self.assertIn('could not be read back', logs.output[0])

@@ -1,14 +1,14 @@
 Filters
 =======
 
-All filters subclass :class:`~QVideo.lib.QVideoFilter.VideoFilter` and are
+All filters subclass :class:`~QVideo.lib.qvideofilter.VideoFilter` and are
 callable: ``filtered = f(frame)``.  The ``Q``-prefixed variants add a
 :class:`~pyqtgraph.parametertree` control panel so they can be inserted into a
-:class:`~QVideo.lib.QFilterRack.QFilterRack`.
+:class:`~QVideo.lib.qfilterrack.QFilterRack`.
 
 Stateless filters also implement
-:meth:`~QVideo.lib.QVideoFilter.VideoFilter.to_code` and participate in
-:meth:`~QVideo.lib.QFilterRack.QFilterRack.exportPipeline`,
+:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` and participate in
+:meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline`,
 which generates
 a standalone ``filter.py`` from the rack's current settings.  Stateful
 filters that accumulate information across frames cannot be expressed as a
@@ -22,7 +22,7 @@ pixel values reflect the true signal rather than hardware artifacts.
 Apply them early in the pipeline — typically as the first two filters
 — before any feature-detection or enhancement steps.
 
-Both are :class:`~QVideo.lib.QReferenceFilter.ReferenceFilter` filters,
+Both are :class:`~QVideo.lib.qreferencefilter.ReferenceFilter` filters,
 which average the frames that you capture into a reference.
 
 :class:`~QVideo.filters.darkframe.DarkFrameFilter` subtracts a stored
@@ -389,7 +389,7 @@ normalized per-frame to ``[0, 255]`` and returned as ``uint8``; bright peaks
 indicate ring centers.
 
 The computation is heavy, so run the filter in a
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` to keep it off the GUI
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` to keep it off the GUI
 thread.  The companion
 :class:`~QVideo.filters.circletransform.QCircleTransformFilter`
 widget exposes a *window* spinbox.

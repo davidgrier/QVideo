@@ -9,7 +9,7 @@ Run directly::
 This demo is a recipe for an application that uses several extensions at
 once.  It adds one extension at a time to the demo before it:
 
-1. :class:`~QVideo.QCamcorder.QCamcorder` supplies the screen, the camera
+1. :class:`~QVideo.qcamcorder.QCamcorder` supplies the screen, the camera
    controls and the recorder.
 2. :class:`~QVideo.demos.filterrackdemo.FilterRackDemo` adds a filter
    pipeline: ``camera -> pipeline -> screen``.
@@ -51,7 +51,7 @@ class CombinedDemo(FilterRackDemo):
     in which the recorder saves the rendered scene (filtered video plus
     particle markers).
 
-    See :class:`~QVideo.QCamcorder.QCamcorder` for the parameters.
+    See :class:`~QVideo.qcamcorder.QCamcorder` for the parameters.
     '''
 
     def _setupUi(self) -> None:

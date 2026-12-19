@@ -10,7 +10,7 @@ from qtpy import QtCore
 import pyqtgraph as pg
 import numpy as np
 from pathlib import Path
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.lib import launch
 from QVideo.lib.videotypes import FrameInfo
 
@@ -23,10 +23,10 @@ class CropROI(pg.RectROI):
 
     Subclasses :class:`pyqtgraph.RectROI` and adds a :attr:`newFrame`
     signal and :meth:`crop` slot, making it compatible with
-    :class:`~QVideo.lib.QVideoWriter` as a frame source.  The
+    :class:`~QVideo.lib.qvideowriter` as a frame source.  The
     :class:`~QVideo.lib.videotypes.FrameInfo` of each frame passes through
     unchanged, so the recorder keeps the capture times and the backlog
-    watch of :class:`~QVideo.dvr.QDVRWidget.QDVRWidget`.  (The filter
+    watch of :class:`~QVideo.dvr.qdvrwidget.QDVRWidget`.  (The filter
     :class:`~QVideo.filters.roi.ROIFilter` crops without a graphical ROI.)
     The crop is a copy, so a queued frame holds only the cropped pixels and
     not the camera frame that they came from.
@@ -35,7 +35,7 @@ class CropROI(pg.RectROI):
     ----------
     fps : float
         Frame rate of the video source [frames per second].
-        Stored as an attribute for :class:`~QVideo.lib.QVideoWriter`
+        Stored as an attribute for :class:`~QVideo.lib.qvideowriter`
         compatibility.
     pos : list[float]
         Initial [x, y] position of the ROI.
@@ -84,7 +84,7 @@ class ROIDemo(QCamcorder):
         camera -> screen (+ ROI rectangle)
            '----> ROI crop -> recorder, while recording
 
-    Extends :class:`~QVideo.QCamcorder.QCamcorder` with a resizable
+    Extends :class:`~QVideo.qcamcorder.QCamcorder` with a resizable
     :class:`CropROI` drawn on the video screen.  While recording, the
     ROI is locked and camera frames are cropped to it before the DVR saves
     them.
@@ -95,7 +95,7 @@ class ROIDemo(QCamcorder):
         Camera control tree providing the video source.
     **kwargs :
         Additional keyword arguments forwarded to
-        :class:`~QVideo.QCamcorder.QCamcorder`.
+        :class:`~QVideo.qcamcorder.QCamcorder`.
 
     Attributes
     ----------

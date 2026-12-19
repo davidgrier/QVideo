@@ -5,13 +5,13 @@ from typing import TYPE_CHECKING, cast
 from qtpy import QtCore, QtWidgets, QtGui
 import pyqtgraph as pg
 
-from QVideo.lib.QVideoFilter import (
+from QVideo.lib.qvideofilter import (
     QVideoFilter, VideoFilter, prepare, renderPipeline)
-from QVideo.lib.QFilterPipeline import QFilterPipeline
+from QVideo.lib.qfilterpipeline import QFilterPipeline
 from QVideo.lib.videotypes import Image
 
 if TYPE_CHECKING:
-    from QVideo.lib.QVideoSource import QVideoSource
+    from QVideo.lib.qvideosource import QVideoSource
 
 
 __all__ = ['QFilterRack']
@@ -55,7 +55,7 @@ class _DragHandle(QtWidgets.QLabel):
 
 
 class _FilterSlot(QtWidgets.QWidget):
-    '''Wraps one :class:`~QVideo.lib.QVideoFilter.QVideoFilter` with a
+    '''Wraps one :class:`~QVideo.lib.qvideofilter.QVideoFilter` with a
     drag handle and a × close button.
 
     The drag handle (⋮) and close button are shown only when the slot
@@ -190,7 +190,7 @@ class _FilterPicker(QtWidgets.QDialog):
 class QFilterRack(QtWidgets.QWidget):
 
     '''A dynamic, reorderable rack of
-    :class:`~QVideo.lib.QVideoFilter.QVideoFilter` widgets that filters a
+    :class:`~QVideo.lib.qvideofilter.QVideoFilter` widgets that filters a
     live source.
 
     Filters are added interactively via an "Add filter…" toolbar button
@@ -199,7 +199,7 @@ class QFilterRack(QtWidgets.QWidget):
     is ``True``, a ⋮ drag handle to reorder it.  With ``editable=False``
     the rack is a fixed panel of filters.
 
-    The rack owns a :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`
+    The rack owns a :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`
     that follows it: the pipeline runs the switched-on filters, in order,
     on a worker thread, so a slow filter never stalls the interface or the
     camera, and it keeps the newest frame when it falls behind.
@@ -297,7 +297,7 @@ class QFilterRack(QtWidgets.QWidget):
 
         A ``uint16`` frame is scaled to ``uint8`` between *levels* before
         any filter that is not
-        :attr:`~QVideo.lib.QVideoFilter.VideoFilter.deep`, as the pipeline
+        :attr:`~QVideo.lib.qvideofilter.VideoFilter.deep`, as the pipeline
         does.
 
         Parameters
@@ -331,9 +331,9 @@ class QFilterRack(QtWidgets.QWidget):
     def activeFilters(self) -> list[VideoFilter]:
         '''The filters that are switched on, in pipeline order.
 
-        These are the :class:`~QVideo.lib.QVideoFilter.VideoFilter`
+        These are the :class:`~QVideo.lib.qvideofilter.VideoFilter`
         objects, not the widgets, so they can be handed to a
-        :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` on another thread.
+        :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` on another thread.
         '''
         return [widget.videoFilter for widget in self if widget.isChecked()]
 
@@ -383,7 +383,7 @@ class QFilterRack(QtWidgets.QWidget):
         ------
         TypeError
             If *video_filter* is not a
-            :class:`~QVideo.lib.QVideoFilter.QVideoFilter` instance.
+            :class:`~QVideo.lib.qvideofilter.QVideoFilter` instance.
         '''
         if not isinstance(video_filter, QVideoFilter):
             raise TypeError(f'expected QVideoFilter, '
@@ -406,9 +406,9 @@ class QFilterRack(QtWidgets.QWidget):
         -------
         dict[str, type[QVideoFilter]]
             Each
-            :attr:`~QVideo.lib.QVideoFilter.QVideoFilter.display_name`
+            :attr:`~QVideo.lib.qvideofilter.QVideoFilter.display_name`
             of an exported
-            :class:`~QVideo.lib.QVideoFilter.QVideoFilter` with a
+            :class:`~QVideo.lib.qvideofilter.QVideoFilter` with a
             non-empty display name, mapped to its class and sorted by
             name.  Iterate it for the names; index it for a class.
         '''
@@ -426,7 +426,7 @@ class QFilterRack(QtWidgets.QWidget):
         Parameters
         ----------
         name : str
-            :attr:`~QVideo.lib.QVideoFilter.QVideoFilter.display_name` of
+            :attr:`~QVideo.lib.qvideofilter.QVideoFilter.display_name` of
             the filter to add.
 
         Raises
@@ -443,8 +443,8 @@ class QFilterRack(QtWidgets.QWidget):
         '''Generate Python source that implements the current enabled pipeline.
 
         Each enabled filter whose
-        :meth:`~QVideo.lib.QVideoFilter.VideoFilter.to_code` returns a
-        :class:`~QVideo.lib.QVideoFilter.FilterCode` contributes one code
+        :meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` returns a
+        :class:`~QVideo.lib.qvideofilter.FilterCode` contributes one code
         block to the generated function.  Filters that are unchecked or
         whose ``to_code`` returns ``None`` are silently skipped with a
         comment.

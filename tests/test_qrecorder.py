@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 from qtpy import QtCore, QtTest, QtWidgets
 from QVideo.dvr import QRecorder, formats
-from QVideo.dvr.QHDF5Writer import QHDF5Writer
+from QVideo.dvr.qhdf5writer import QHDF5Writer
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.fakes import FakeSource, FakeWriter, until
 from QVideo.tests.signals import record
@@ -199,7 +199,7 @@ class TestFallingBehind(RecorderCase):
 
     def test_falling_behind_stops_the_recording_by_default(self):
         recorder = self.watching()
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR'):
             self.capture(recorder, 12.)
         self.assertFalse(recorder.isRecording())
 
@@ -207,14 +207,14 @@ class TestFallingBehind(RecorderCase):
         recorder = self.watching()
         self.writer.remedy = lambda: 'try the other thing'
         reasons = record(recorder.stopped)
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR'):
             self.capture(recorder, 12.)
         self.assertIn('try the other thing', reasons[0][0])
 
     def test_the_reason_says_how_far_and_what_to_try(self):
         recorder = self.watching()
         reasons = record(recorder.stopped)
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR') as logs:
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR') as logs:
             self.capture(recorder, 12.)
         reason = reasons[0][0]
         self.assertIn('2.0 s behind', reason)
@@ -226,7 +226,7 @@ class TestFallingBehind(RecorderCase):
         states = []
         recorder.behind.connect(lambda lag: states.append(
             recorder.isRecording()))
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR'):
             self.capture(recorder, 12.)
         self.assertEqual(states, [True])
 
@@ -324,7 +324,7 @@ class TestFrameSize(RecorderCase):
     def test_a_writer_that_fails_stops_the_recording_with_the_reason(self):
         self.recorder.start('x.fake')
         reasons = record(self.recorder.stopped)
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR') as logs:
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR') as logs:
             self.writer.finished.emit('the frame size changed')
         self.assertFalse(self.recorder.isRecording())
         self.assertEqual(reasons, [('the frame size changed',)])
@@ -335,7 +335,7 @@ class TestFrameSize(RecorderCase):
         states = []
         self.recorder.stopped.connect(
             lambda reason: states.append(self.recorder.isRecording()))
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR'):
             self.writer.finished.emit('why')
         self.assertEqual(states, [True])
 
@@ -369,7 +369,7 @@ class TestFrameSizeEndToEnd(unittest.TestCase):
         self.recorder.start(str(Path(self.folder) / 'x.h5'))
         reasons = record(self.recorder.stopped)
         self.source.newFrame.emit(_FRAME, FrameInfo(0, 10.))
-        with self.assertLogs('QVideo.dvr.QRecorder', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qrecorder', 'ERROR'):
             self.source.newFrame.emit(np.zeros((6, 8), np.uint8),
                                       FrameInfo(1, 10.1))
             self.assertTrue(

@@ -2,7 +2,7 @@
 
 :class:`~QVideo.screens.web.QWebScreen` sends the page a description of
 the properties that it exposes, built from the
-:class:`~QVideo.lib.QCamera.PropertySpec` of the camera, and checks every
+:class:`~QVideo.lib.qcamera.PropertySpec` of the camera, and checks every
 value that the page sends back.  This module holds both, with no Qt and no
 server, so that what a browser may do to a camera is in one short place.
 
@@ -18,7 +18,7 @@ import re
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from QVideo.lib.QCamera import PropertySpec
+from QVideo.lib.qcamera import PropertySpec
 
 __all__ = ['COMMON', 'choose', 'describe', 'coerce', 'label']
 

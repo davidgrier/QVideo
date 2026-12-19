@@ -20,11 +20,11 @@ A backend is a small package in ``cameras/`` with two classes:
 
 ``Q<Name>Camera``
    Talks to the hardware.  It subclasses
-   :class:`~QVideo.lib.QCamera.QCamera`.  This is the only class that you
+   :class:`~QVideo.lib.qcamera.QCamera`.  This is the only class that you
    must write by hand.
 ``Q<Name>Tree``
    The controls.  It is a few lines, because
-   :class:`~QVideo.lib.QCameraTree.QCameraTree` builds the controls from
+   :class:`~QVideo.lib.qcameratree.QCameraTree` builds the controls from
    the properties that the camera registers.
 
 You do not write threads, locks, controls, recording or display.  The
@@ -84,7 +84,7 @@ Properties
 ~~~~~~~~~~
 
 Everything that a user can adjust is a *property*.  Register it with
-:meth:`~QVideo.lib.QCamera.QCamera.registerProperty` and it appears in
+:meth:`~QVideo.lib.qcamera.QCamera.registerProperty` and it appears in
 the controls, in ``camera.settings``, as an attribute (``camera.gain``)
 and in the notebook interface, with no further work:
 
@@ -121,7 +121,7 @@ such as a reconfiguration, emit ``shapeChanged`` yourself after the change.
 If your hardware names its features after a standard, as GenICam does
 (``Width``, ``Height``, ``AcquisitionFrameRate``), register them under
 those names and say which names stand for ``width``, ``height`` and
-``fps`` in the dict :attr:`~QVideo.lib.QCamera.QCamera.aliases`::
+``fps`` in the dict :attr:`~QVideo.lib.qcamera.QCamera.aliases`::
 
     self.aliases.update(width='Width', height='Height',
                         fps='AcquisitionFrameRate')
@@ -136,7 +136,7 @@ that it delivers, which can be lower, override ``actualFps``; the recorder
 uses it.
 
 Actions that are not values, such as *auto-focus once*, are registered with
-:meth:`~QVideo.lib.QCamera.QCamera.registerMethod`.
+:meth:`~QVideo.lib.qcamera.QCamera.registerMethod`.
 
 Threads and locks
 ~~~~~~~~~~~~~~~~~
@@ -152,14 +152,14 @@ and every frame read through ``saferead``, runs holding one lock.  So:
   getters from the GUI thread once per frame.  A backend that must be
   polled by a GUI offers a snapshot method, as
   :meth:`~QVideo.cameras.Genicam.QGenicamCamera.state` does; the base class
-  has :meth:`~QVideo.lib.QCamera.QCamera.snapshot`, which reads several
+  has :meth:`~QVideo.lib.qcamera.QCamera.snapshot`, which reads several
   properties under one hold of the lock.
 - A camera that changes some of its properties by itself (an automatic
   exposure settles) tells the GUI instead of waiting to be asked.  A tree
-  names what it shows with :meth:`~QVideo.lib.QCamera.QCamera.watch`, and
+  names what it shows with :meth:`~QVideo.lib.qcamera.QCamera.watch`, and
   the camera overrides ``_changes()``, which :meth:`saferead` calls after
   each frame it read, holding the lock; the changes it returns go out in
-  the signal :attr:`~QVideo.lib.QCamera.QCamera.propertiesChanged`.  Keep
+  the signal :attr:`~QVideo.lib.qcamera.QCamera.propertiesChanged`.  Keep
   ``_changes()`` quick, and return ``None`` when nothing changed.
 
 Timestamps
@@ -202,7 +202,7 @@ conformance suite does not need them, so they are easy to forget.  Don't.
 
 Two optional class methods let the chooser ask a camera class about itself
 before any camera is open.  Both have defaults in
-:class:`~QVideo.lib.QCamera.QCamera`, so a backend overrides one only when
+:class:`~QVideo.lib.qcamera.QCamera`, so a backend overrides one only when
 it has something to say:
 
 ``precheck()``
@@ -227,10 +227,10 @@ raising on every control and reading as fast as the processor allows.
 Call ``self._deviceLost(reason)`` from the place where your backend learns
 that the device is *gone*, not for an error that a working device reports.
 It closes the camera, logs one error and emits
-:attr:`~QVideo.lib.QCamera.QCamera.lost`, which the source passes on, the
+:attr:`~QVideo.lib.qcamera.QCamera.lost`, which the source passes on, the
 control tree answers by disabling its controls and
-:class:`~QVideo.QCamcorder.QCamcorder` by saying so.  A recording that is
-running is stopped by its :class:`~QVideo.dvr.QRecorder.QRecorder`, which keeps
+:class:`~QVideo.qcamcorder.QCamcorder` by saying so.  A recording that is
+running is stopped by its :class:`~QVideo.dvr.qrecorder.QRecorder`, which keeps
 the frames recorded so far and reports the reason through ``stopped``.  A
 :class:`~QVideo.screens.web.QWebScreen` that has the camera tells its pages
 (they show "camera lost" in place of the frame counter), takes control back
@@ -320,7 +320,7 @@ every time, the frames are independent.
 
 The controls are the same for every backend.  A backend needs no class to
 run its camera in a thread, because
-:class:`~QVideo.lib.QVideoSource.QVideoSource` runs any camera:
+:class:`~QVideo.lib.qvideosource.QVideoSource` runs any camera:
 
 .. code-block:: python
 
@@ -412,7 +412,7 @@ documentation find your backend:
    tree class, label, and the flag character and help string that select
    the camera on the command line).  Order matters: ``Camera()`` tries the
    earlier entries first, and the synthetic Noise camera stays last.
-2. ``QCamcorder.py``: add the flag to the list in the module docstring.
+2. ``qcamcorder.py``: add the flag to the list in the module docstring.
 3. ``demos/__init__.py``: add the flag to the list in its docstring.
 4. ``docs/api/cameras.rst``: add an ``automodule`` entry.
 

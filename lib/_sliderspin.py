@@ -1,7 +1,7 @@
 '''The ``'sliderspin'`` control of a pyqtgraph parameter tree.
 
 pyqtgraph's ``float`` control is a spin box and its ``slider`` control is a
-slider with a label; :class:`~QVideo.widgets.QSliderSpinBox.QSliderSpinBox` is
+slider with a label; :class:`~QVideo.widgets.qsliderspinbox.QSliderSpinBox` is
 both, and this module makes it a control that a description of a
 :class:`~pyqtgraph.parametertree.ParameterTree` may ask for::
 
@@ -43,7 +43,7 @@ class SliderSpinParameterItem(NumericParameterItem):
         self.hideWidget = False
 
     def makeWidget(self) -> Any:
-        from QVideo.widgets.QSliderSpinBox import QSliderSpinBox
+        from QVideo.widgets.qsliderspinbox import QSliderSpinBox
         opts = self.param.opts
         limits = opts.get('limits')
         low, high = (limits if limits is not None

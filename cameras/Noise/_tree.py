@@ -11,7 +11,7 @@ class QNoiseTree(QCameraTree):
     '''Camera tree for a
     :class:`~QVideo.cameras.Noise.QNoiseCamera.QNoiseCamera`.
 
-    Convenience subclass of :class:`~QVideo.lib.QCameraTree.QCameraTree`
+    Convenience subclass of :class:`~QVideo.lib.qcameratree.QCameraTree`
     that creates and opens a noise camera if it is given none.
 
     Parameters
@@ -24,10 +24,10 @@ class QNoiseTree(QCameraTree):
         *camera* is provided.
     *args :
         Positional arguments forwarded to
-        :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        :class:`~QVideo.lib.qcameratree.QCameraTree`.
     **kwargs :
         Keyword arguments forwarded to
-        :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        :class:`~QVideo.lib.qcameratree.QCameraTree`.
     '''
 
     def __init__(self, *args,

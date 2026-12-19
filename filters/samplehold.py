@@ -2,7 +2,7 @@
 from qtpy import QtCore, QtWidgets
 from QVideo.filters.median import Median
 from QVideo.filters.normalize import Normalize
-from QVideo.lib.QVideoFilter import QVideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 

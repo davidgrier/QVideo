@@ -2,7 +2,7 @@
 import logging
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter, FilterCode
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter, FilterCode
 from QVideo.lib.videotypes import Image
 import numpy as np
 import cv2

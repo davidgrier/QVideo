@@ -10,7 +10,7 @@ scene (the video frame plus the trackpy particle markers) instead of the
 raw camera frames.
 '''
 
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.dvr import QSourceSelector
 from QVideo.lib import launch
 from QVideo.overlays import QTrackpyWidget
@@ -30,12 +30,12 @@ class CompositeDemo(QCamcorder):
            '----> trackpy detection
            '----> recorder, when Raw is selected
 
-    Two extensions of :class:`~QVideo.QCamcorder.QCamcorder`, both in
+    Two extensions of :class:`~QVideo.qcamcorder.QCamcorder`, both in
     :meth:`_setupUi`: a trackpy overlay that detects particles and marks
     them on the screen, and a selector that switches the recorder from the
     camera to the screen, whose ``composite`` flag makes it render the
     markers into the frames it emits.  See
-    :class:`~QVideo.QCamcorder.QCamcorder` for the parameters.
+    :class:`~QVideo.qcamcorder.QCamcorder` for the parameters.
     '''
 
     def _setupUi(self) -> None:

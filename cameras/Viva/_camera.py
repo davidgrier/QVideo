@@ -70,9 +70,9 @@ class QVivaCamera(QCamera):
     cameraID : int
         Index of the camera to open.  Default: ``0``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     '''
 
     #: How long :meth:`read` waits for a frame [ms].

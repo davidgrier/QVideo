@@ -1,7 +1,7 @@
 '''Orientation alignment transform filter — detects ring-like features.'''
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
 from QVideo.lib.videotypes import Image
 from QVideo.lib.imageops import grayscale
 import cv2
@@ -31,7 +31,7 @@ class CircleTransformFilter(VideoFilter):
     orientation alignment transform of Krishnatreya & Grier (2014), which
     :func:`dgimage.circletransform` implements for QVideo, pylorenzmie and
     other projects.  The computation is heavy, so run the filter in a
-    :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`, which keeps it off
+    :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`, which keeps it off
     the GUI thread.
 
     The filter is made for a live display and uses the fast options of

@@ -14,7 +14,7 @@ from qtpy import QtCore
 
 from QVideo.lib.remote.protocol import DTYPES, EVENT, HEADER, NOTICE, REPLY
 from QVideo.lib.errors import CameraError
-from QVideo.lib.QCamera import QCamera
+from QVideo.lib.qcamera import QCamera
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +31,8 @@ class QRemoteCamera(QCamera):
     frames and holds whatever the vendor's library holds, such as the
     interpreter lock.  This object looks like the camera: it has its
     properties and methods, and it is a :class:`QCamera`, so a
-    :class:`~QVideo.lib.QVideoSource` and a
-    :class:`~QVideo.lib.QCameraTree` use it as they use any other.
+    :class:`~QVideo.lib.qvideosource` and a
+    :class:`~QVideo.lib.qcameratree` use it as they use any other.
     Reading a frame waits on a socket, which does not hold the interpreter.
 
     **Frames.**  A read returns the newest frame.  If the program is slower

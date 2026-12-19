@@ -12,7 +12,7 @@ Four benchmarks, run one at a time or all but the camera::
 
 ``capture``
     A synthetic camera at a steady rate feeds a
-    :class:`~QVideo.lib.QVideoSource` and a consumer on the GUI thread.
+    :class:`~QVideo.lib.qvideosource` and a consumer on the GUI thread.
     Reports the frames per second that arrive, the delay from the moment the
     camera returns a frame to the moment that the GUI thread has it, the
     CPU that the process uses, and the frames that were dropped (gaps in
@@ -269,7 +269,7 @@ def benchmarkFilters(repeats: int = 9) -> list[dict]:
     '''Time every filter of :mod:`QVideo.filters` on two frame sizes.'''
     import inspect
     import QVideo.filters as filters
-    from QVideo.lib.QVideoFilter import VideoFilter
+    from QVideo.lib.qvideofilter import VideoFilter
     QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     rng = np.random.default_rng(0)
     frames = {'720p gray': rng.integers(0, 256, (720, 1280), np.uint8),
@@ -328,20 +328,20 @@ def scene(shape: tuple[int, int]) -> np.ndarray:
 def benchmarkRecord(nframes: int = 200) -> list[dict]:
     '''Time the file writers of :mod:`QVideo.dvr.formats`.'''
     from QVideo.dvr import formats
-    from QVideo.dvr.QOpenCVWriter import QOpenCVWriter
+    from QVideo.dvr.qopencvwriter import QOpenCVWriter
     shape = (1024, 1280)
     contents = {'noise': np.random.default_rng(2).integers(
                     0, 256, shape, dtype=np.uint8),
                 'scene': scene(shape)}
     cases: list[tuple[str, type, str, dict]] = []
     if formats.h5py_available:
-        from QVideo.dvr.QHDF5Writer import QHDF5Writer
+        from QVideo.dvr.qhdf5writer import QHDF5Writer
         cases += [('HDF5, no compression', QHDF5Writer, '.h5',
                    {'compression': None}),
                   ('HDF5, lzf', QHDF5Writer, '.h5', {'compression': 'lzf'}),
                   ('HDF5, zstd', QHDF5Writer, '.h5', {'compression': 'zstd'})]
     if formats.pyav_available:
-        from QVideo.dvr.QPyAVWriter import QPyAVWriter
+        from QVideo.dvr.qpyavwriter import QPyAVWriter
         cases += [('PyAV FFV1 (lossless)', QPyAVWriter, '.mkv', {}),
                   ('PyAV H.264', QPyAVWriter, '.mp4', {})]
     cases += [('OpenCV (lossless .avi)', QOpenCVWriter, '.avi', {})]

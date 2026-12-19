@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
 import QVideo.overlays.trackpy as _trackpy_mod
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.dvr import QSourceSelector
 from QVideo.demos.compositedemo import CompositeDemo

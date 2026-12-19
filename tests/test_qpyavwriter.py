@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtWidgets
-from QVideo.dvr.QPyAVWriter import QPyAVWriter
-from QVideo.dvr.QPyAVReader import QPyAVReader
+from QVideo.dvr.qpyavwriter import QPyAVWriter
+from QVideo.dvr.qpyavreader import QPyAVReader
 from QVideo.lib import QVideoWriter
 from QVideo.tests.signals import record
 
@@ -117,7 +117,7 @@ class TestQPyAVWriter(unittest.TestCase):
         from QVideo.lib.videotypes import FrameInfo
         frames = [np.full((48, 64), 4095, np.uint16) for _ in range(5)]
         writer = QPyAVWriter(str(self.dir / 'deep.mp4'), fps=30)
-        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'INFO'):
+        with self.assertLogs('QVideo.dvr.qpyavwriter', 'INFO'):
             writer.open(frames[0])
         for index, frame in enumerate(frames):
             writer._write(frame, FrameInfo(index, 0., levels=(0., 4095.)))
@@ -130,7 +130,7 @@ class TestQPyAVWriter(unittest.TestCase):
         from QVideo.lib.videotypes import FrameInfo
         frames = [np.full((48, 64, 3), 4095, np.uint16) for _ in range(5)]
         writer = QPyAVWriter(str(self.dir / 'deep.mp4'), fps=30)
-        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'INFO'):
+        with self.assertLogs('QVideo.dvr.qpyavwriter', 'INFO'):
             writer.open(frames[0])
         for index, frame in enumerate(frames):
             writer._write(frame, FrameInfo(index, 0., levels=(0., 4095.)))
@@ -153,19 +153,19 @@ class TestQPyAVWriter(unittest.TestCase):
 
     def test_unsupported_frames_are_refused(self):
         writer = QPyAVWriter(str(self.dir / 'a.mkv'), fps=30)
-        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'WARNING'):
+        with self.assertLogs('QVideo.dvr.qpyavwriter', 'WARNING'):
             ok = writer.open(np.zeros((8, 8), np.float32))
         self.assertFalse(ok)
 
     def test_unsupported_extension_is_refused(self):
         writer = QPyAVWriter(str(self.dir / 'a.xyz'), fps=30)
-        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'WARNING'):
+        with self.assertLogs('QVideo.dvr.qpyavwriter', 'WARNING'):
             ok = writer.open(self.frames((8, 8))[0])
         self.assertFalse(ok)
 
     def test_a_file_that_cannot_be_created_is_reported(self):
         writer = QPyAVWriter(str(self.dir / 'missing' / 'a.mkv'), fps=30)
-        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'WARNING'):
+        with self.assertLogs('QVideo.dvr.qpyavwriter', 'WARNING'):
             ok = writer.open(self.frames((8, 8))[0])
         self.assertFalse(ok)
         self.assertFalse(writer.isOpen())

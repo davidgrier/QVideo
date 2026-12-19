@@ -10,7 +10,7 @@ and :class:`~QVideo.filters.threshold.QThresholdFilter` pre-loaded.
 Additional filters can be added interactively via the "Add filter…" button,
 and any filter can be removed or reordered by dragging.
 
-One :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` runs the rack's
+One :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` runs the rack's
 filters and feeds both the display and the recorder, so stateful filters
 see each frame exactly once.  The three recording modes are:
 
@@ -28,7 +28,7 @@ see each frame exactly once.  The three recording modes are:
 '''
 
 from qtpy import QtCore
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.dvr import QSourceSelector
 from QVideo.lib import QFilterRack, launch
 from QVideo.filters import QSmoothingFilter, QThresholdFilter
@@ -52,12 +52,12 @@ class FilterRackDemo(QCamcorder):
            +---------------> recorder, in Raw mode
                     screen -> recorder, in Display mode
 
-    Two extensions of :class:`~QVideo.QCamcorder.QCamcorder`, both in
-    :meth:`_setupUi`: a :class:`~QVideo.lib.QFilterRack.QFilterRack`
+    Two extensions of :class:`~QVideo.qcamcorder.QCamcorder`, both in
+    :meth:`_setupUi`: a :class:`~QVideo.lib.qfilterrack.QFilterRack`
     between the camera and the screen, and buttons that choose which stream
     the recorder saves (**Raw**, **Filtered** or **Display**).
 
-    See :class:`~QVideo.QCamcorder.QCamcorder` for the parameters.
+    See :class:`~QVideo.qcamcorder.QCamcorder` for the parameters.
     '''
 
     def _setupUi(self) -> None:

@@ -1,8 +1,8 @@
 '''The video file formats that can be recorded and played.
 
 Two tables map a file extension to the class that writes it
-(:class:`~QVideo.lib.QVideoWriter.QVideoWriter`) or reads it
-(:class:`~QVideo.lib.QVideoReader.QVideoReader`).  PyAV handles ``.avi``,
+(:class:`~QVideo.lib.qvideowriter.QVideoWriter`) or reads it
+(:class:`~QVideo.lib.qvideoreader.QVideoReader`).  PyAV handles ``.avi``,
 ``.mkv`` and ``.mp4`` if it is installed, and OpenCV if not; ``.h5`` needs
 ``h5py``.  Both the recorder and the player look their classes up here, as do
 the widgets, so an entry that is changed or added applies to all of them::
@@ -13,12 +13,12 @@ the widgets, so an entry that is changed or added applies to all of them::
 import importlib.util
 from pathlib import Path
 from QVideo.lib import QVideoReader, QVideoWriter
-from .QOpenCVWriter import QOpenCVWriter
-from .QOpenCVReader import QOpenCVReader
-from .QPyAVWriter import QPyAVWriter
-from .QPyAVReader import QPyAVReader
-from .QHDF5Writer import QHDF5Writer
-from .QHDF5Reader import QHDF5Reader
+from .qopencvwriter import QOpenCVWriter
+from .qopencvreader import QOpenCVReader
+from .qpyavwriter import QPyAVWriter
+from .qpyavreader import QPyAVReader
+from .qhdf5writer import QHDF5Writer
+from .qhdf5reader import QHDF5Reader
 
 
 __all__ = ['Writer', 'Reader', 'Groups', 'writerClass', 'readerClass',

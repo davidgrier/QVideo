@@ -5,7 +5,7 @@ import unittest
 from qtpy import QtWidgets
 
 from QVideo.tests.signals import record
-from QVideo.widgets.QSliderSpinBox import QSliderSpinBox
+from QVideo.widgets.qsliderspinbox import QSliderSpinBox
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

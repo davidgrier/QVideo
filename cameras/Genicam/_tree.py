@@ -27,14 +27,14 @@ class QGenicamTree(QCameraTree):
     '''Camera property tree for
     :class:`~QVideo.cameras.Genicam.QGenicamCamera`.
 
-    Builds a :class:`~QVideo.lib.QCameraTree.QCameraTree` from the camera's
+    Builds a :class:`~QVideo.lib.qcameratree.QCameraTree` from the camera's
     GenICam node map and exposes visibility and per-feature enable/disable
     controls.
 
     The tree follows a camera that changes by itself (``Gain`` adjusted by
     auto-exposure, ``GainAuto`` reverting from ``"Once"`` to ``"Off"``):
     it names the nodes that it shows to the camera
-    (:meth:`~QVideo.lib.QCamera.QCamera.watch`), which asks the device what
+    (:meth:`~QVideo.lib.qcamera.QCamera.watch`), which asks the device what
     changed only when something can have, and the tree refreshes values,
     limits and which nodes are writable when the camera reports a change
     (``propertiesChanged``).  Nothing polls.
@@ -55,9 +55,9 @@ class QGenicamTree(QCameraTree):
         all others are hidden.  Default: :attr:`_DEFAULT_CONTROLS`, which
         is ``None`` (show all) unless a subclass sets it.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        Forwarded to :class:`~QVideo.lib.qcameratree.QCameraTree`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        Forwarded to :class:`~QVideo.lib.qcameratree.QCameraTree`.
     '''
 
     #: The controls that most cameras offer, by their SFNC names.

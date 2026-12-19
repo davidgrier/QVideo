@@ -703,7 +703,7 @@ class TestTls(unittest.TestCase):
         self.assertTrue(calls)
 
     def test_the_dialog_says_encrypted(self):
-        from QVideo.widgets.QWebShareDialog import QWebShareDialog
+        from QVideo.widgets.qwebsharedialog import QWebShareDialog
         dialog = QWebShareDialog(self.web)
         self.addCleanup(dialog.deleteLater)
         labels = [w.text() for w in dialog.findChildren(QtWidgets.QLabel)]

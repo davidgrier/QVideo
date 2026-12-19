@@ -6,8 +6,8 @@ import numpy as np
 from unittest.mock import patch, MagicMock
 from qtpy import QtWidgets
 import cv2
-from QVideo.dvr.QOpenCVWriter import QOpenCVWriter
-from QVideo.dvr.QOpenCVReader import QOpenCVReader
+from QVideo.dvr.qopencvwriter import QOpenCVWriter
+from QVideo.dvr.qopencvreader import QOpenCVReader
 from QVideo.lib import QVideoWriter
 from QVideo.lib.videotypes import FrameInfo
 
@@ -120,7 +120,7 @@ class TestQOpenCVWriterOpen(unittest.TestCase):
     def test_open_returns_false_when_all_codecs_fail(self):
         writer = make_writer()
         with patch('cv2.VideoWriter', return_value=make_mock_vw(False)):
-            with self.assertLogs('QVideo.dvr.QOpenCVWriter', level='WARNING'):
+            with self.assertLogs('QVideo.dvr.qopencvwriter', level='WARNING'):
                 result = writer.open(_FRAME_COLOR)
         self.assertFalse(result)
 
@@ -151,7 +151,7 @@ class TestQOpenCVWriterOpen(unittest.TestCase):
     def test_gray_avi_does_not_fall_back_to_hfyu(self):
         writer = make_writer('test.avi')
         with patch('cv2.VideoWriter', return_value=make_mock_vw(False)) as cls:
-            with self.assertLogs('QVideo.dvr.QOpenCVWriter', 'WARNING'):
+            with self.assertLogs('QVideo.dvr.qopencvwriter', 'WARNING'):
                 result = writer.open(_FRAME_GRAY)
         self.assertFalse(result)
         self.assertEqual(cls.call_count, 1)
@@ -231,7 +231,7 @@ class TestQOpenCVWriterDeep(unittest.TestCase):
         writer = make_writer('test.avi')
         with patch('cv2.VideoWriter') as mock_cls:
             mock_cls.return_value = make_mock_vw(False)
-            with self.assertLogs('QVideo.dvr.QOpenCVWriter', 'WARNING'):
+            with self.assertLogs('QVideo.dvr.qopencvwriter', 'WARNING'):
                 self.assertFalse(writer.open(_FRAME_DEEP))
         for call in mock_cls.call_args_list:
             self.assertEqual(call[0][2], cv2.VideoWriter_fourcc(*'FFV1'))
@@ -241,7 +241,7 @@ class TestQOpenCVWriterDeep(unittest.TestCase):
         with patch('cv2.VideoWriter') as mock_cls:
             video = make_mock_vw(True)
             mock_cls.return_value = video
-            with self.assertLogs('QVideo.dvr.QOpenCVWriter', 'INFO'):
+            with self.assertLogs('QVideo.dvr.qopencvwriter', 'INFO'):
                 self.assertTrue(writer.open(_FRAME_DEEP))
             frame = np.full((480, 640), 4095, dtype=np.uint16)
             writer._write(frame, FrameInfo(0, 0., levels=(0., 4095.)))
@@ -257,7 +257,7 @@ class TestQOpenCVWriterDeep(unittest.TestCase):
             with self.subTest(name=name):
                 writer = make_writer(name)
                 with patch('cv2.VideoWriter') as mock_cls:
-                    with self.assertLogs('QVideo.dvr.QOpenCVWriter',
+                    with self.assertLogs('QVideo.dvr.qopencvwriter',
                                          'WARNING') as logged:
                         self.assertFalse(writer.open(frame))
                 self.assertFalse(mock_cls.called)

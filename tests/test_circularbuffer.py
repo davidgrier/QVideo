@@ -5,10 +5,10 @@ from unittest.mock import patch, MagicMock
 import numpy as np
 from qtpy import QtWidgets
 
-from QVideo.dvr.QCircularBuffer import QCircularBuffer
+from QVideo.dvr.qcircularbuffer import QCircularBuffer
 from QVideo.lib.videotypes import FrameInfo
 
-_module = sys.modules['QVideo.dvr.QCircularBuffer']
+_module = sys.modules['QVideo.dvr.qcircularbuffer']
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -220,7 +220,7 @@ class TestMemoryWarning(unittest.TestCase):
     def test_warning_logged_when_over_threshold(self):
         buf = QCircularBuffer(fps=10., duration=1)  # maxlen=10
         with patch.object(buf, '_totalRAM', return_value=1024 ** 3):
-            with self.assertLogs('QVideo.dvr.QCircularBuffer', level='WARNING') as cm:
+            with self.assertLogs('QVideo.dvr.qcircularbuffer', level='WARNING') as cm:
                 buf.append(self._big_frame())
         self.assertTrue(any('Circular buffer' in line for line in cm.output))
 
@@ -229,7 +229,7 @@ class TestMemoryWarning(unittest.TestCase):
         with patch.object(buf, '_totalRAM', return_value=1024 ** 3):
             # 48 bytes << 25% of 1 GB — no warning
             try:
-                with self.assertLogs('QVideo.dvr.QCircularBuffer', level='WARNING'):
+                with self.assertLogs('QVideo.dvr.qcircularbuffer', level='WARNING'):
                     buf.append(make_frame())
                 warned = True
             except AssertionError:
@@ -239,7 +239,7 @@ class TestMemoryWarning(unittest.TestCase):
     def test_warning_fires_only_once_per_resize(self):
         buf = QCircularBuffer(fps=10., duration=1)
         with patch.object(buf, '_totalRAM', return_value=1024 ** 3):
-            with self.assertLogs('QVideo.dvr.QCircularBuffer', level='WARNING') as cm:
+            with self.assertLogs('QVideo.dvr.qcircularbuffer', level='WARNING') as cm:
                 buf.append(self._big_frame())
                 buf.append(self._big_frame())
         self.assertEqual(sum(1 for line in cm.output if 'Circular buffer' in line), 1)
@@ -247,7 +247,7 @@ class TestMemoryWarning(unittest.TestCase):
     def test_resize_resets_warned_flag(self):
         buf = QCircularBuffer(fps=10., duration=1)
         with patch.object(buf, '_totalRAM', return_value=1024 ** 3):
-            with self.assertLogs('QVideo.dvr.QCircularBuffer', level='WARNING'):
+            with self.assertLogs('QVideo.dvr.qcircularbuffer', level='WARNING'):
                 buf.append(self._big_frame())
             self.assertTrue(buf._warned)
             buf.duration = 2  # triggers _resize, resets _warned

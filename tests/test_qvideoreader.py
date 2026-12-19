@@ -4,7 +4,7 @@ import numpy as np
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
 from QVideo.tests.signals import record
-from QVideo.lib.QVideoReader import QVideoReader
+from QVideo.lib.qvideoreader import QVideoReader
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -72,7 +72,7 @@ class assertLogs_context:
     '''Suppress the expected warning when initialize_ok=False.'''
     def __enter__(self):
         self._cm = unittest.TestCase().assertLogs(
-            'QVideo.lib.QVideoReader', level='WARNING')
+            'QVideo.lib.qvideoreader', level='WARNING')
         self._cm.__enter__()
         return self
 
@@ -138,7 +138,7 @@ class TestOpen(unittest.TestCase):
         self.assertEqual(len(spy), 1)
 
     def test_open_warns_on_failure(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', level='WARNING') as cm:
+        with self.assertLogs('QVideo.lib.qvideoreader', level='WARNING') as cm:
             reader = _FakeVideoReader(initialize_ok=False)
         self.assertTrue(any('initialization failed' in line for line in cm.output))
         self.assertFalse(reader.isOpen())
@@ -150,7 +150,7 @@ class TestOpen(unittest.TestCase):
     def test_open_does_not_emit_shape_changed_on_failure(self):
         reader = _FakeVideoReader(initialize_ok=False)
         spy = record(reader.shapeChanged)
-        with self.assertLogs('QVideo.lib.QVideoReader', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', level='WARNING'):
             reader.open()
         self.assertEqual(len(spy), 0)
 
@@ -174,7 +174,7 @@ class TestClose(unittest.TestCase):
         self.assertEqual(reader._deinitialize_called, 1)
 
     def test_close_when_never_opened(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', level='WARNING'):
             reader = _FakeVideoReader(initialize_ok=False)
         try:
             reader.close()

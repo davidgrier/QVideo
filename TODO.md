@@ -59,13 +59,16 @@ OpenCV code.  Steps, in order:
       names are used now.  In order, each step green and committed:
       - [x] classes: `CameraError`, `DriverError`, `DeviceError`,
             `OpenCVDevices` (the old exception names warn).
-      - [ ] modules of `lib/`, `dvr/` and `widgets/` to lowercase (about
-            40; `core.ignorecase` is true, so `git mv` goes through a
-            temporary name).  A module that held a class without `Q`
-            takes the plain name: `videofilter`, `referencefilter`.
-            The old CamelCase import paths that `docs/` names keep an
-            alias that warns (`sys.modules` hook in the package, since a
-            file cannot stand beside its lowercase twin).
+      - [x] modules of `lib/`, `dvr/` and `widgets/` and `QCamcorder` are
+            lowercase (36 files, `git mv` through a temporary name).  The
+            old paths that `docs/` names or QHOT uses
+            (`QVideo.lib.QVideoFilter`, `QVideo.lib.QVideoScreen`,
+            `QVideo.QCamcorder`) are answered by `_oldnames.py` with a
+            warning; `QVideo.lib.QWebScreen` is a file of its own.  QHOT's
+            `tests/test_qhotscreen.py` still imports the old
+            `QVideo.lib.QVideoScreen` path: it should use
+            `from QVideo.lib import QVideoScreen`.  *Left:* `VideoFilter`
+            takes the module `videofilter.py` in step 3.
       - [ ] `VideoFilter`/`QVideoFilter` pair documented, and the
             `QObject` filters made plain Python in step 3.
 - [ ] **3. A plain-Python `VideoFilter`.**  Qt only in the widget layer, so

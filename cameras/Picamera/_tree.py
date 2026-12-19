@@ -10,7 +10,7 @@ class QPicameraTree(QCameraTree):
 
     '''Camera control tree for :class:`~QVideo.cameras.Picamera.QPicamera`.
 
-    Convenience subclass of :class:`~QVideo.lib.QCameraTree.QCameraTree`
+    Convenience subclass of :class:`~QVideo.lib.qcameratree.QCameraTree`
     that automatically creates and opens a :class:`QPicamera` if one is
     not provided.  The camera's ``resolution`` property, whose allowed
     values are the sizes of the sensor modes, is a dropdown.
@@ -29,9 +29,9 @@ class QPicameraTree(QCameraTree):
         Initial frame height.  Used only when *camera* is ``None``.
         Default: ``960``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        Forwarded to :class:`~QVideo.lib.qcameratree.QCameraTree`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        Forwarded to :class:`~QVideo.lib.qcameratree.QCameraTree`.
     '''
 
     def __init__(self, *args,

@@ -61,7 +61,7 @@ class QOpenCVCamera(QCamera):
       requested dimensions and *fps* directly.
 
     OpenCV reports one frame rate, ``fps``, and the camera has no other, so
-    :attr:`~QVideo.lib.QCamera.QCamera.actualFps` is the rate that the
+    :attr:`~QVideo.lib.qcamera.QCamera.actualFps` is the rate that the
     driver reports.  QVideo does not second-guess it: a camera that reports
     a rate it does not deliver is not suitable for serious work.
 
@@ -108,9 +108,9 @@ class QOpenCVCamera(QCamera):
         Desired frame rate [fps].  ``None`` selects performance mode.
         Default: ``30.``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     '''
 
     WIDTH = cv2.CAP_PROP_FRAME_WIDTH

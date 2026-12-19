@@ -3,7 +3,7 @@ from typing import ClassVar
 
 
 from QVideo.cameras.Viva._camera import QVivaCamera
-from QVideo.lib.QCameraTree import QCameraTree, Source
+from QVideo.lib.qcameratree import QCameraTree, Source
 
 
 __all__ = ['QVivaTree']

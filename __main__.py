@@ -1,15 +1,15 @@
 '''Entry point for ``python -m QVideo``.
 
-Launches :class:`~QVideo.QCamcorder.QCamcorder`, the full camcorder
+Launches :class:`~QVideo.qcamcorder.QCamcorder`, the full camcorder
 application with video screen, camera controls, and DVR.
 
 Usage::
 
     python -m QVideo [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
 
-See :mod:`QVideo.QCamcorder` for the full list of camera flags.
+See :mod:`QVideo.qcamcorder` for the full list of camera flags.
 '''
 
-from QVideo.QCamcorder import main
+from QVideo.qcamcorder import main
 
 main()

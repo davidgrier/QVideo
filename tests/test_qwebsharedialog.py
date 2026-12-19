@@ -9,7 +9,7 @@ from QVideo.cameras.Noise import QNoiseCamera
 from QVideo.screens.web import _qrcode
 from QVideo.screens.web import QWebScreen
 from QVideo.screens.web._screen import _Viewer
-from QVideo.widgets.QWebShareDialog import QWebShareDialog
+from QVideo.widgets.qwebsharedialog import QWebShareDialog
 
 try:
     import segno

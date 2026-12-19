@@ -1,6 +1,6 @@
 '''Finished widgets that an application places beside the video.
 
-Each shows or measures what a :class:`~QVideo.lib.QVideoScreen.QVideoScreen`
+Each shows or measures what a :class:`~QVideo.lib.qvideoscreen.QVideoScreen`
 displays, or helps to lay out a window; none is a base class.
 
 Classes
@@ -18,12 +18,12 @@ QWebShareDialog
 QSliderSpinBox
     A slider and a spin box for one number, kept in step.
 '''
-from .QHistogramWidget import QHistogramWidget
-from .QUniformityWidget import QUniformityWidget
-from .QScrollPanel import QScrollPanel
-from .QCameraChooser import QCameraChooser
-from .QWebShareDialog import QWebShareDialog
-from .QSliderSpinBox import QSliderSpinBox
+from .qhistogramwidget import QHistogramWidget
+from .quniformitywidget import QUniformityWidget
+from .qscrollpanel import QScrollPanel
+from .qcamerachooser import QCameraChooser
+from .qwebsharedialog import QWebShareDialog
+from .qsliderspinbox import QSliderSpinBox
 
 __all__ = ['QHistogramWidget', 'QUniformityWidget', 'QScrollPanel',
            'QCameraChooser', 'QWebShareDialog', 'QSliderSpinBox']

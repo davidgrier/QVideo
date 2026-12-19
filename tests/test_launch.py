@@ -313,7 +313,7 @@ class TestCommandLine(unittest.TestCase):
 
     def launch(self, *args: str) -> subprocess.CompletedProcess:
         script = ('from QVideo.lib import launch\n'
-                  'from QVideo.QCamcorder import QCamcorder\n'
+                  'from QVideo.qcamcorder import QCamcorder\n'
                   'launch(QCamcorder, "QCamcorder")\n')
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
         return subprocess.run([sys.executable, '-c', script, *args],
@@ -352,7 +352,7 @@ class TestCommandLine(unittest.TestCase):
         script = ('from argparse import ArgumentParser\n'
                   'from QVideo.lib import launch\n'
                   'from QVideo.lib._launch import argumentParser\n'
-                  'from QVideo.QCamcorder import QCamcorder\n'
+                  'from QVideo.qcamcorder import QCamcorder\n'
                   'parser = argumentParser(QCamcorder)\n'
                   'parser.add_argument("--mine")\n'
                   'launch(QCamcorder, "QCamcorder", parser=parser)\n')
@@ -463,11 +463,11 @@ class TestMain(unittest.TestCase):
                                  cls)
 
     def test_the_camcorder_launches_itself(self):
-        from QVideo import QCamcorder
-        with patch.object(QCamcorder, 'launch') as mock_launch:
-            QCamcorder.main()
+        from QVideo import qcamcorder
+        with patch.object(qcamcorder, 'launch') as mock_launch:
+            qcamcorder.main()
         mock_launch.assert_called_once()
-        self.assertIs(mock_launch.call_args.args[0], QCamcorder.QCamcorder)
+        self.assertIs(mock_launch.call_args.args[0], qcamcorder.QCamcorder)
 
     def test_the_filter_demo_asks_for_filters_that_exist(self):
         mock_launch = run_as_script('QVideo.demos.filterdemo')

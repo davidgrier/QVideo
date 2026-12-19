@@ -2,7 +2,7 @@
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
 from QVideo.filters._MedianBase import _MedianBase
-from QVideo.lib.QVideoFilter import QVideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 

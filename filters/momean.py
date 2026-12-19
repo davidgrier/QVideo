@@ -1,7 +1,7 @@
 '''Exponential moving-average background estimator and companion Qt widget.'''
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 import cv2

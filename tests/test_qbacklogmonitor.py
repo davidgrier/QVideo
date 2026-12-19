@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 from qtpy import QtWidgets
-from QVideo.dvr.QBacklogMonitor import QBacklogMonitor
+from QVideo.dvr.qbacklogmonitor import QBacklogMonitor
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 

@@ -3,10 +3,10 @@ import unittest
 from unittest.mock import patch
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.widgets import QScrollPanel
-from QVideo.lib.QSnapshot import QSnapshot
+from QVideo.lib.qsnapshot import QSnapshot
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -255,7 +255,7 @@ class TestQCamcorderCameraLost(unittest.TestCase):
         self.widget.message.connect(self.messages.append)
 
     def lose(self, reason='the cable was pulled'):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.widget.source.source._deviceLost(reason)
         app.processEvents()
 

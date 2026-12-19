@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets
 from QVideo.filters.roi import ROIFilter, QROIFilter
-from QVideo.lib.QVideoFilter import QVideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

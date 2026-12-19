@@ -24,7 +24,7 @@ class HistogramDemo(Demo):
                      ^----------'  the level handles set the display range
 
     The recipe is one widget that watches the screen:
-    :class:`~QVideo.widgets.QHistogramWidget.QHistogramWidget`.  It updates on
+    :class:`~QVideo.widgets.qhistogramwidget.QHistogramWidget`.  It updates on
     every displayed frame, and dragging its level handles changes the range
     that the screen displays.  See :class:`~QVideo.demos.demo.Demo` for the
     parameters.

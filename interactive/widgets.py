@@ -15,7 +15,7 @@ import numpy as np
 from IPython.display import display as _display, Image as _PNG
 
 from QVideo.lib.imageops import AutoLevels, to8bit
-from QVideo.lib.QCamera import PropertySpec
+from QVideo.lib.qcamera import PropertySpec
 
 if TYPE_CHECKING:
     from QVideo.lib.videotypes import Image

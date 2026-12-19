@@ -5,7 +5,7 @@ import qtpy  # noqa: F401  (selects the Qt binding; before pyqtgraph)
 import pyqtgraph as pg
 
 if TYPE_CHECKING:
-    from QVideo.lib.QVideoScreen import QVideoScreen
+    from QVideo.lib.qvideoscreen import QVideoScreen
 
 __all__ = ['QHistogramWidget']
 
@@ -15,7 +15,7 @@ class QHistogramWidget(pg.HistogramLUTWidget):
     '''Live pixel-intensity histogram with adjustable display levels.
 
     Wraps :class:`pyqtgraph.HistogramLUTWidget` and links it to a
-    :class:`~QVideo.lib.QVideoScreen.QVideoScreen`.  The histogram
+    :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.  The histogram
     updates automatically on every displayed frame via the
     :class:`~pyqtgraph.ImageItem`\'s ``sigImageChanged`` signal.
     The draggable level handles let the user set the minimum and
@@ -50,7 +50,7 @@ class QHistogramWidget(pg.HistogramLUTWidget):
 
     @property
     def screen(self) -> QVideoScreen | None:
-        '''The connected :class:`~QVideo.lib.QVideoScreen.QVideoScreen`.'''
+        '''The connected :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.'''
         return self._screen
 
     @screen.setter

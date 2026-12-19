@@ -10,8 +10,8 @@ from qtpy import QtCore, QtGui, QtWidgets
 
 from QVideo.lib import clickable, QVideoSource, _settings
 from . import formats
-from .QRecorder import QRecorder
-from .QPlayer import QPlayer
+from .qrecorder import QRecorder
+from .qplayer import QPlayer
 
 
 __all__ = ['QDVRWidget']
@@ -39,10 +39,10 @@ class QDVRWidget(QtWidgets.QFrame):
     '''Widget providing the controls of a digital video recorder: record,
     stop, rewind, frame step, play/pause and a position slider.
 
-    The controls of a :class:`~QVideo.dvr.QRecorder.QRecorder`
+    The controls of a :class:`~QVideo.dvr.qrecorder.QRecorder`
     (:attr:`recorder`), which captures the frames of a
-    :class:`~QVideo.lib.QVideoSource.QVideoSource` to a file, and of a
-    :class:`~QVideo.dvr.QPlayer.QPlayer` (:attr:`playback`), which plays
+    :class:`~QVideo.lib.qvideosource.QVideoSource` to a file, and of a
+    :class:`~QVideo.dvr.qplayer.QPlayer` (:attr:`playback`), which plays
     recorded files.  The widget asks the user for file names and confirms
     what could do harm; the recorder and the player do the work, and are
     available to applications without a window.  Supported formats are those of
@@ -67,7 +67,7 @@ class QDVRWidget(QtWidgets.QFrame):
         application with a name of its own remembers anything.  Default:
         remember nothing.
     stopWhenBehind, lagLimit, maxMemory :
-        Passed to the :class:`~QVideo.dvr.QRecorder.QRecorder`, which
+        Passed to the :class:`~QVideo.dvr.qrecorder.QRecorder`, which
         explains them and which is available as :attr:`recorder`.
     *args :
         Forwarded to :class:`~qtpy.QtWidgets.QFrame`.
@@ -513,7 +513,7 @@ class QDVRWidget(QtWidgets.QFrame):
 
     @property
     def source(self) -> QVideoSource | None:
-        '''The :class:`~QVideo.lib.QVideoSource.QVideoSource` being
+        '''The :class:`~QVideo.lib.qvideosource.QVideoSource` being
         recorded.  Without one (``None``) the record button is disabled.'''
         return self._source
 

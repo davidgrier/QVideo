@@ -11,9 +11,9 @@ import weakref
 import numpy as np
 import qtpy
 from qtpy import QtCore, QtTest, QtWidgets
-from QVideo.lib.QFilterPipeline import QFilterPipeline
-from QVideo.lib.QFilterRack import QFilterRack
-from QVideo.lib.QVideoFilter import QVideoFilter, VideoFilter
+from QVideo.lib.qfilterpipeline import QFilterPipeline
+from QVideo.lib.qfilterrack import QFilterRack
+from QVideo.lib.qvideofilter import QVideoFilter, VideoFilter
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -325,7 +325,7 @@ class TestFailure(PipelineTestCase):
 
     def test_failure_is_logged_with_the_filter_name(self):
         self.make([_Boom()])
-        with self.assertLogs('QVideo.lib.QFilterPipeline',
+        with self.assertLogs('QVideo.lib.qfilterpipeline',
                              level='ERROR') as cm:
             self.source.send(1)
             self.assertTrue(wait_until(lambda: self.out))
@@ -394,7 +394,7 @@ class TestSourceInterface(PipelineTestCase):
     '''The pipeline can stand in for a QVideoSource.'''
 
     def test_the_pipeline_is_a_video_source(self):
-        from QVideo.lib.QVideoSource import QVideoSource
+        from QVideo.lib.qvideosource import QVideoSource
         self.make()
         self.assertIsInstance(self.pipeline, QVideoSource)
         self.assertIs(self.pipeline.upstream, self.source)

@@ -31,7 +31,7 @@ _ALL = ('lib', 'cameras', 'interactive', 'widgets', 'filters', 'dvr',
 #: Scripts that applications run; they are executed as modules, not as
 #: ``__main__``, so that only their imports run.  ``__main__.py`` is left
 #: out: it starts the application when it is imported.
-_SCRIPTS = ('QCamcorder.py',) + tuple(
+_SCRIPTS = ('qcamcorder.py',) + tuple(
     f'demos/{path.name}'
     for path in sorted((ROOT / 'demos').glob('*demo.py')))
 

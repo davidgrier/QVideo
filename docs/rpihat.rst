@@ -66,7 +66,7 @@ that interprets the tensor list for the specific model loaded.  The slot
 runs in the Qt main thread, so processing should be lightweight.  For
 heavy post-processing, offload to a ``QThread`` or follow the same
 latest-frame-wins strategy used by
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`.
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`.
 
 The example below reads scores and bounding boxes from a NanoDet-Plus
 model:
@@ -114,7 +114,7 @@ examples for the correct interpretation.
 Wiring into QCamcorder
 ----------------------
 
-Subclass :class:`~QVideo.QCamcorder.QCamcorder` and add
+Subclass :class:`~QVideo.qcamcorder.QCamcorder` and add
 :class:`DetectionWidget` alongside the camera tree:
 
 .. code-block:: python
@@ -169,4 +169,4 @@ sensor's AI accelerator.  Sources:
     :class:`~QVideo.cameras.Picamera.QIMXCamera` is intentionally
     excluded from the automatic camera-discovery backend registry
     because it requires a *model path* at construction time.  Create it
-    directly rather than via :func:`~QVideo.lib.QCamera.Camera`.
+    directly rather than via :func:`~QVideo.lib.qcamera.Camera`.

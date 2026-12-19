@@ -1,6 +1,6 @@
 # screens: where the frames of a source are shown
 
-A screen is a `FrameSink` (`lib/FrameSink.py`): it has a `source`, and it
+A screen is a `FrameSink` (`lib/framesink.py`): it has a `source`, and it
 shows the frames that the source emits.  Assigning `screen.source` is the one
 way to change it.  Like the cameras, the screens are a family of
 implementations of one idea:

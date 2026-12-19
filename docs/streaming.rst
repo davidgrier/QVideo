@@ -3,7 +3,7 @@ Video in a web browser
 
 :class:`~QVideo.screens.web.QWebScreen` serves the video of a source to
 web browsers: a tablet at the bench, a phone, another computer.  It is the
-counterpart of :class:`~QVideo.lib.QVideoScreen.QVideoScreen` for a viewer
+counterpart of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` for a viewer
 that is not a Qt window, and the two can run at the same time on the same
 source.
 
@@ -77,7 +77,7 @@ Pairing a tablet
 ----------------
 
 A browser sees nothing until the instrument pairs it.  The program shows
-:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog` (a button, a menu
+:class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog` (a button, a menu
 item or a shortcut calls its ``toggle()``; the web demo has a Share button
 and Ctrl+Shift+W).  While that window is open it shows a QR code, and the
 camera of a tablet or phone opens the address in it.  The server answers
@@ -218,7 +218,7 @@ it::
     web = QWebScreen(source, camera=camera, certfile=..., keyfile=...)
 
 The page then has a Controls button.  Its panel builds a control for each
-property from the :class:`~QVideo.lib.QCamera.PropertySpec` of the camera: a
+property from the :class:`~QVideo.lib.qcamera.PropertySpec` of the camera: a
 slider for a number with limits (logarithmic when the range spans three
 decades, as an exposure does), a switch for a ``bool``, a drop-down for a
 choice, and a number box for a number without limits.  The values follow the
@@ -227,7 +227,7 @@ made in the window of the instrument (the Qt tree) shows on the page.
 
 **The operator decides.**  The panel starts view only.  *Ask to control*
 raises a prompt on the screen of the instrument (from
-:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog`, whether or not it
+:class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog`, whether or not it
 is showing): *Allow* or *Deny*.  A browser that was refused waits a few
 seconds before it can ask again.  One browser controls at a time; granting
 another takes control from the first, and so does *Take back control* in the

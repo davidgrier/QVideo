@@ -43,10 +43,10 @@ class QOpenCVTree(QCameraTree):
         Default: ``False``.
     *args :
         Positional arguments forwarded to
-        :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        :class:`~QVideo.lib.qcameratree.QCameraTree`.
     **kwargs :
         Keyword arguments forwarded to
-        :class:`~QVideo.lib.QCameraTree.QCameraTree`.
+        :class:`~QVideo.lib.qcameratree.QCameraTree`.
     '''
 
     def __init__(self, *args,

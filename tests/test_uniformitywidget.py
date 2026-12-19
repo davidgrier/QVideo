@@ -3,8 +3,8 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets
 import pyqtgraph as pg
-from QVideo.widgets.QUniformityWidget import QUniformityWidget
-from QVideo.lib.QVideoScreen import QVideoScreen
+from QVideo.widgets.quniformitywidget import QUniformityWidget
+from QVideo.lib.qvideoscreen import QVideoScreen
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

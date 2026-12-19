@@ -1,8 +1,8 @@
 '''Still-frame capture from a live video stream.'''
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.lib.videotypes import Image
-from QVideo.lib.QImageSaver import QImageSaver
-from QVideo.lib.QVideoScreen import QVideoScreen
+from QVideo.lib.qimagesaver import QImageSaver
+from QVideo.lib.qvideoscreen import QVideoScreen
 from pathlib import Path
 import numpy as np
 import logging
@@ -60,9 +60,9 @@ class QSnapshot(QtCore.QObject):
         Default: ``'Ctrl+Shift+Alt+P'``.
 
     The directory of the last file is remembered from session to session
-    (see :class:`~QVideo.lib.QImageSaver.QImageSaver`).  The file is
+    (see :class:`~QVideo.lib.qimagesaver.QImageSaver`).  The file is
     written by :attr:`saver`, a
-    :class:`~QVideo.lib.QImageSaver.QImageSaver`, whose ``message`` signal
+    :class:`~QVideo.lib.qimagesaver.QImageSaver`, whose ``message`` signal
     reports each outcome.
 
     Slots

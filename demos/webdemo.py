@@ -14,10 +14,10 @@ or closes it.  This needs ``aiohttp`` and ``segno``:
 import logging
 
 from qtpy import QtCore, QtGui, QtWidgets
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.lib import launch
 from QVideo.screens.web import QWebScreen
-from QVideo.widgets.QWebShareDialog import QWebShareDialog
+from QVideo.widgets.qwebsharedialog import QWebShareDialog
 
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ class WebDemo(QCamcorder):
     :class:`~QVideo.screens.web.QWebScreen`.  It serves a page that shows
     the video to browsers that have paired, and the panel has a Share button
     that opens the QR code
-    (:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog`) and says how
+    (:class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog`) and says how
     many are watching.  The window opens when the demo starts.  Port 8080 is
     tried first; if it is taken, any free port is used.  The camcorder
     itself is unchanged, and has no web code: sharing is this recipe.

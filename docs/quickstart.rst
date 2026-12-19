@@ -98,7 +98,7 @@ pipeline do not depend on the underlying hardware.
 Add camera controls
 -------------------
 
-:class:`~QVideo.lib.QCameraTree` reads the camera's registered
+:class:`~QVideo.lib.qcameratree` reads the camera's registered
 properties and builds a control panel automatically.  Each backend has
 a tree class (here the noise camera's ``QNoiseTree``) that opens its
 camera and provides the source to display:
@@ -129,7 +129,7 @@ camera and provides the source to display:
 Apply image filters
 -------------------
 
-Put a :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` between the source
+Put a :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` between the source
 and the screen.  It runs the filters, in order, on a worker thread of its
 own, so even a slow filter never makes the interface unresponsive:
 
@@ -150,7 +150,7 @@ an exception is logged and removed from the pipeline; the rest keep
 working.
 
 For filters you can add, remove, reorder and switch on or off while the
-program runs, use a :class:`~QVideo.lib.QFilterRack.QFilterRack`.  It is a
+program runs, use a :class:`~QVideo.lib.qfilterrack.QFilterRack`.  It is a
 widget that owns the pipeline:
 
 .. code-block:: python
@@ -168,9 +168,9 @@ Record and play without a window
 --------------------------------
 
 The DVR panel is a control panel for two objects that work without a window.
-A :class:`~QVideo.dvr.QRecorder.QRecorder` writes the frames of a source to a
+A :class:`~QVideo.dvr.qrecorder.QRecorder` writes the frames of a source to a
 file, on a thread of its own, and a
-:class:`~QVideo.dvr.QPlayer.QPlayer` plays a file at its own frame rate.  The
+:class:`~QVideo.dvr.qplayer.QPlayer` plays a file at its own frame rate.  The
 extension of the file name chooses the format.  Like other Qt objects they
 need the event loop of the application, which in a script you run yourself:
 
@@ -216,7 +216,7 @@ debug logging, which also prints the traceback::
 
     python -c "import logging
     logging.basicConfig(level=logging.DEBUG)
-    from QVideo.QCamcorder import main
+    from QVideo.qcamcorder import main
     main()" -f
 
 Replace ``-f`` by the flag of your camera (see :doc:`api/demos`).

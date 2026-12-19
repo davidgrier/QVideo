@@ -89,7 +89,7 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
 
 from QVideo.tests.signals import record
 from QVideo.cameras.Genicam._camera import QGenicamCamera, _pixelLevels
-from QVideo.lib.QCamera import QCamera
+from QVideo.lib.qcamera import QCamera
 from QVideo.lib.errors import DeviceError, DriverError
 # Retrieve the module object directly — the `import ... as` form resolves
 # through attribute access and lands on the class (shadowed by __init__.py).
@@ -825,7 +825,7 @@ class TestLoss(unittest.TestCase):
     def test_a_timeout_from_a_camera_that_does_not_answer_is_a_loss(self):
         self.uptime.side_effect = RuntimeError('Given handle does not '
                                                'support the operation')
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             ok, frame = self.cam.read()
         self.assertFalse(ok)
         self.assertEqual(len(self.lost), 1)
@@ -837,7 +837,7 @@ class TestLoss(unittest.TestCase):
         self.cam._device.fetch.return_value.__enter__.side_effect = (
             RuntimeError('driver crash'))
         self.uptime.side_effect = RuntimeError('gone')
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.cam.read()
         self.assertEqual(len(self.lost), 1)
 
@@ -854,7 +854,7 @@ class TestLoss(unittest.TestCase):
 
     def test_a_lost_camera_answers_quietly(self):
         self.uptime.side_effect = RuntimeError('gone')
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.cam.read()
         self.assertEqual(self.cam.saferead(), (False, None))
         self.assertEqual(len(self.lost), 1)
@@ -1084,7 +1084,7 @@ class TestRegisters(unittest.TestCase):
     def test_a_register_cannot_be_written(self):
         feature = self.register()
         cam, _, _ = make_camera_with_node(feature)
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.set('UserData', '00')
         feature.set.assert_not_called()
 

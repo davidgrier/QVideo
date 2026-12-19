@@ -21,7 +21,7 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
     Provides a unified interface for reading frames from a video file,
     including rate-limited frame delivery and random access via :meth:`seek`.
     Pause/resume control is the responsibility of the enclosing
-    :class:`~QVideo.lib.QVideoSource`.
+    :class:`~QVideo.lib.qvideosource`.
 
     Subclasses implement :meth:`_initialize`, :meth:`_deinitialize`,
     :meth:`read`, and the abstract properties :attr:`fps`, :attr:`width`,
@@ -216,7 +216,7 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
         Seeking is exact for the formats that store every frame whole;
         in others it lands on the right frame, but may be slow.  Use the
         reader from the thread that owns it, and not while a
-        :class:`~QVideo.lib.QVideoSource.QVideoSource` plays it.
+        :class:`~QVideo.lib.qvideosource.QVideoSource` plays it.
 
         A slice ends early, like iteration, at a frame that cannot be
         read, which happens when a file has fewer frames than it claims.

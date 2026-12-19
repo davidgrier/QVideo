@@ -17,36 +17,36 @@ layers below it, so individual components can be used in isolation.
    │  QCamera  (hardware abstraction)                 │  camera layer
    └──────────────────────────────────────────────────┘
 
-Camera layer — ``QVideo.lib.QCamera``
+Camera layer — ``QVideo.lib.qcamera``
 --------------------------------------
 
-:class:`~QVideo.lib.QCamera.QCamera` is the abstract base for all cameras.
+:class:`~QVideo.lib.qcamera.QCamera` is the abstract base for all cameras.
 Subclasses implement three methods:
 
 * ``_initialize() -> bool`` — open the device, call
-  :meth:`~QVideo.lib.QCamera.QCamera.registerProperty` /
-  :meth:`~QVideo.lib.QCamera.QCamera.registerMethod` for every adjustable
+  :meth:`~QVideo.lib.qcamera.QCamera.registerProperty` /
+  :meth:`~QVideo.lib.qcamera.QCamera.registerMethod` for every adjustable
   parameter, return success.
 * ``_deinitialize()`` — release the device.
 * ``read() -> (bool, ndarray | None)`` — capture one frame.
 
-:meth:`~QVideo.lib.QCamera.QCamera.registerProperty` stores a property
-spec in ``self.properties``.  :meth:`~QVideo.lib.QCamera.QCamera.get`,
-:meth:`~QVideo.lib.QCamera.QCamera.set`, and
-:meth:`~QVideo.lib.QCamera.QCamera.execute` all route through this dict
+:meth:`~QVideo.lib.qcamera.QCamera.registerProperty` stores a property
+spec in ``self.properties``.  :meth:`~QVideo.lib.qcamera.QCamera.get`,
+:meth:`~QVideo.lib.qcamera.QCamera.set`, and
+:meth:`~QVideo.lib.qcamera.QCamera.execute` all route through this dict
 through this dict.  Attribute access (``camera.fps``) delegates to
 registered getters via ``__getattr__``, so subclasses need no explicit
 Python properties for camera parameters.
 
 A camera has two frame rates, as GenICam does.  ``fps`` is the rate that
 was asked for, a property that can be set.
-:attr:`~QVideo.lib.QCamera.QCamera.actualFps` is the rate that the camera
+:attr:`~QVideo.lib.qcamera.QCamera.actualFps` is the rate that the camera
 delivers, and it is read-only.  It equals ``fps`` unless the backend can
 learn better from the hardware: a GenICam camera reports it in
 ``AcquisitionResultingFrameRate`` (or the node of older firmware), because
 a camera delivers less than it is asked for when its exposure is long or
 its buffers overrun.  :attr:`QVideoSource.fps
-<QVideo.lib.QVideoSource.QVideoSource.fps>` reports ``actualFps``, so the
+<QVideo.lib.qvideosource.QVideoSource.fps>` reports ``actualFps``, so the
 recorder's file header, the memory budget of the DVR, the circular buffer
 and the screen all use the rate at which frames arrive.  A video file holds
 one rate, the one at the start of the recording; the HDF5 format also
@@ -67,10 +67,10 @@ under the lock; one that wants to follow a camera that changes by itself
 names what it shows with ``camera.watch(names)`` and listens to
 ``propertiesChanged``.
 
-Threading layer — ``QVideo.lib.QVideoSource``
+Threading layer — ``QVideo.lib.qvideosource``
 ----------------------------------------------
 
-:class:`~QVideo.lib.QVideoSource.QVideoSource` wraps a camera in a
+:class:`~QVideo.lib.qvideosource.QVideoSource` wraps a camera in a
 ``QThread``, calling ``camera.saferead()`` in a loop and emitting
 ``newFrame(ndarray, FrameInfo)``.  :class:`~QVideo.lib.videotypes.FrameInfo`
 carries the frame's index, a capture timestamp taken in the capture
@@ -86,10 +86,10 @@ A vendor's library may hold the interpreter lock while it waits for a
 frame, and then every other thread of the program waits with it (see
 :doc:`compatibility`).  :class:`~QVideo.lib.remote.camera.QRemoteCamera`
 puts the camera in a worker process, which has an interpreter and a lock of
-its own, and is itself a :class:`~QVideo.lib.QCamera.QCamera`: it has the
+its own, and is itself a :class:`~QVideo.lib.qcamera.QCamera`: it has the
 properties and the methods of the camera in the worker, so a
-:class:`~QVideo.lib.QVideoSource.QVideoSource`, a
-:class:`~QVideo.lib.QCameraTree.QCameraTree` and everything that uses them
+:class:`~QVideo.lib.qvideosource.QVideoSource`, a
+:class:`~QVideo.lib.qcameratree.QCameraTree` and everything that uses them
 work as they do with any camera.  Frames cross in a ring of shared memory,
 and the program gets the newest one: the frames that arrive while it is busy
 are lost.  A request, such as setting a property, waits for the answer of the
@@ -124,7 +124,7 @@ Latest                    Only the newest waiting frame is kept; the rest
 Display only              As for latest; nothing downstream depends on it.
 ========================  ==================================================
 
-The recorders (:class:`~QVideo.lib.QVideoWriter.QVideoWriter`) are
+The recorders (:class:`~QVideo.lib.qvideowriter.QVideoWriter`) are
 guaranteed.  Their queue is unbounded, so the code that owns a recording
 watches it.  ``QRecorder`` compares the capture time of each frame the
 camera delivers (:class:`~QVideo.lib.videotypes.FrameInfo`) with that of
@@ -149,16 +149,16 @@ sending new ones, and the writer finishes those already waiting before it
 closes the file and ends its thread.
 
 Recording and playback do not need a window.
-:class:`~QVideo.dvr.QRecorder.QRecorder` and
-:class:`~QVideo.dvr.QPlayer.QPlayer` do the work, with the classes that
+:class:`~QVideo.dvr.qrecorder.QRecorder` and
+:class:`~QVideo.dvr.qplayer.QPlayer` do the work, with the classes that
 :mod:`~QVideo.dvr.formats` has for the extension of the file, and
-:class:`~QVideo.dvr.QDVRWidget.QDVRWidget` is their control panel.  To get
+:class:`~QVideo.dvr.qdvrwidget.QDVRWidget` is their control panel.  To get
 the frames of a recording as arrays, open it with
 :func:`~QVideo.dvr.formats.openVideo`: the reader is indexed and iterated
 like a list, with no thread and no clock.
 
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` and
-:class:`~QVideo.lib.QVideoScreen.QVideoScreen` are latest-wins.  The pipeline
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` and
+:class:`~QVideo.lib.qvideoscreen.QVideoScreen` are latest-wins.  The pipeline
 keeps ``depth`` waiting frames (one by default) and reports its drops with
 ``framesDropped``; the screen shows at most one frame per throttle
 interval.
@@ -167,7 +167,7 @@ The screen also guards the GUI thread.  A queued connection would leave
 every frame in the GUI thread's event queue while the thread is busy (a
 modal dialog, a window drag), and three seconds of a 200 fps, 2048 x 2048
 camera would hold 1.5 GB.  The screen therefore receives frames through a
-:class:`~QVideo.lib.QFrameRelay.QFrameRelay`, which keeps only the newest
+:class:`~QVideo.lib.qframerelay.QFrameRelay`, which keeps only the newest
 frame and wakes the GUI thread at most once; the same stall then holds
 about 13 MB.  The capture thread never waits for it.  Code that needs the
 same protection for its own GUI-thread consumer wraps the source in a
@@ -179,30 +179,30 @@ have no worker and no policy to choose.
 UI layer
 --------
 
-:class:`~QVideo.lib.QCameraTree.QCameraTree` is a
+:class:`~QVideo.lib.qcameratree.QCameraTree` is a
 ``pyqtgraph.ParameterTree`` widget that reads ``camera.properties`` to
 auto-build a control panel — no manual UI code is needed per camera.
 
-:class:`~QVideo.lib.QVideoScreen.QVideoScreen` displays live frames from
-a :class:`~QVideo.lib.QVideoSource.QVideoSource`.  It maintains the
+:class:`~QVideo.lib.qvideoscreen.QVideoScreen` displays live frames from
+a :class:`~QVideo.lib.qvideosource.QVideoSource`.  It maintains the
 video aspect ratio by resizing its containing window whenever the frame
 dimensions change.  After each displayed frame it emits ``newFrame``
 carrying either the video frame or, when
-:attr:`~QVideo.lib.QVideoScreen.QVideoScreen.composite` is enabled, the
+:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.composite` is enabled, the
 rendered scene (video + overlays) as an RGBA array.  Its
-:attr:`~QVideo.lib.QVideoScreen.QVideoScreen.fps` property reports the
+:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.fps` property reports the
 effective display rate, so the screen can be used directly as a DVR
 source for composite recording.  Setting
-:attr:`~QVideo.lib.QVideoScreen.QVideoScreen.colormap` applies a
+:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.colormap` applies a
 false-color LUT to grayscale frames at display time without affecting
 the underlying frame data.
 
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` runs
-:class:`~QVideo.lib.QVideoFilter.VideoFilter` objects on a worker thread
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` runs
+:class:`~QVideo.lib.qvideofilter.VideoFilter` objects on a worker thread
 between a source and its consumers (a screen, a recorder, an overlay), so
 every consumer sees the same filtered stream and a slow filter never makes
 the interface unresponsive.  A
-:class:`~QVideo.lib.QFilterRack.QFilterRack` lets the user add, remove,
+:class:`~QVideo.lib.qfilterrack.QFilterRack` lets the user add, remove,
 reorder, and adjust the filters while the program runs, and owns the
 pipeline that applies them.  Calling the rack applies the same filters to
 recorded frames.
@@ -210,18 +210,18 @@ recorded frames.
 Application layer
 -----------------
 
-:class:`~QVideo.QCamcorder.QCamcorder` composes a
-:class:`~QVideo.lib.QVideoScreen.QVideoScreen`,
-:class:`~QVideo.lib.QCameraTree.QCameraTree`, and
-:class:`~QVideo.dvr.QDVRWidget.QDVRWidget` into a single reusable widget.
+:class:`~QVideo.qcamcorder.QCamcorder` composes a
+:class:`~QVideo.lib.qvideoscreen.QVideoScreen`,
+:class:`~QVideo.lib.qcameratree.QCameraTree`, and
+:class:`~QVideo.dvr.qdvrwidget.QDVRWidget` into a single reusable widget.
 
 The :mod:`~QVideo.demos` package provides ready-to-run applications
 built on the framework, following two inheritance chains:
 
 * :class:`~QVideo.demos.demo.Demo` — minimal layout: screen + camera tree.
   :class:`~QVideo.demos.filterdemo.FilterDemo` extends it with a
-  :class:`~QVideo.lib.QFilterRack.QFilterRack` panel, which runs its
-  filters on a :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`.
+  :class:`~QVideo.lib.qfilterrack.QFilterRack` panel, which runs its
+  filters on a :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`.
   :class:`~QVideo.demos.trackpydemo.TrackpyDemo` extends it with a
   :class:`~QVideo.overlays.trackpy.QTrackpyWidget` panel and live particle
   markers.
@@ -229,7 +229,7 @@ built on the framework, following two inheritance chains:
   :class:`~QVideo.overlays.yolo.QYoloWidget` panel and live YOLO
   detection bounding boxes.
 * :class:`~QVideo.demos.roidemo.ROIDemo` extends
-  :class:`~QVideo.QCamcorder.QCamcorder` with a draggable ROI overlay.
+  :class:`~QVideo.qcamcorder.QCamcorder` with a draggable ROI overlay.
   :class:`~QVideo.demos.compositedemo.CompositeDemo` extends it with a
   :class:`~QVideo.overlays.trackpy.QTrackpyWidget` panel and a
   ``Composite`` checkbox that switches the DVR between recording raw
@@ -245,14 +245,14 @@ pipeline, the recorder and the detection overlays.  Each has a ``stop()``
 method that ends its thread and waits for it to finish.  It is safe to call
 more than once.
 
-* :class:`~QVideo.lib.QCameraTree.QCameraTree`: ``tree.stop()`` stops the
+* :class:`~QVideo.lib.qcameratree.QCameraTree`: ``tree.stop()`` stops the
   camera source.
-* :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`: ``pipeline.stop()``.
-* :class:`~QVideo.lib.QFilterRack.QFilterRack`: nothing; it stops its own
+* :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`: ``pipeline.stop()``.
+* :class:`~QVideo.lib.qfilterrack.QFilterRack`: nothing; it stops its own
   pipeline when it is deleted.
-* :class:`~QVideo.dvr.QDVRWidget.QDVRWidget`: ``dvr.stop()``.
-* :class:`~QVideo.dvr.QRecorder.QRecorder` and
-  :class:`~QVideo.dvr.QPlayer.QPlayer`: ``recorder.stop()`` and
+* :class:`~QVideo.dvr.qdvrwidget.QDVRWidget`: ``dvr.stop()``.
+* :class:`~QVideo.dvr.qrecorder.QRecorder` and
+  :class:`~QVideo.dvr.qplayer.QPlayer`: ``recorder.stop()`` and
   ``player.stop()``.
 * :class:`~QVideo.overlays.trackpy.QTrackpyWidget` and
   :class:`~QVideo.overlays.yolo.QYoloWidget`: ``widget.stop()``, which they
@@ -286,9 +286,9 @@ Camera backends
 
 Each backend lives in ``cameras/<Name>/`` and follows the pattern:
 
-* ``Q<Name>Camera`` — subclasses :class:`~QVideo.lib.QCamera.QCamera`.
+* ``Q<Name>Camera`` — subclasses :class:`~QVideo.lib.qcamera.QCamera`.
 * ``Q<Name>Tree`` — subclasses
-  :class:`~QVideo.lib.QCameraTree.QCameraTree` when extra UI logic is
+  :class:`~QVideo.lib.qcameratree.QCameraTree` when extra UI logic is
   needed.
 
 :class:`~QVideo.cameras.OpenCV.QOpenCVTree.QOpenCVTree` (``-c``) probes the

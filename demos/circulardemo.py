@@ -25,7 +25,7 @@ class CircularDemo(Demo):
 
     The recipe is one widget that listens to the camera, not to the screen,
     so it keeps every frame at the camera's full rate:
-    :class:`~QVideo.dvr.QCircularDVRWidget.QCircularDVRWidget`.  The buffer
+    :class:`~QVideo.dvr.qcirculardvrwidget.QCircularDVRWidget`.  The buffer
     fills continuously, and **Save** writes the last N seconds to disk
     without a prior *record*.  See :class:`~QVideo.demos.demo.Demo` for the
     parameters.

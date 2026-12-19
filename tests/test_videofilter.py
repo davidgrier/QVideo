@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 from qtpy import QtWidgets
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -224,7 +224,7 @@ class TestQVideoFilterSwitchOff(unittest.TestCase):
 class TestQVideoFilterFailure(unittest.TestCase):
     '''A filter that raises switches itself off and passes frames through.'''
 
-    LOGGER = 'QVideo.lib.QVideoFilter'
+    LOGGER = 'QVideo.lib.qvideofilter'
 
     def _fail(self, widget):
         with self.assertLogs(self.LOGGER, level='ERROR') as cm:

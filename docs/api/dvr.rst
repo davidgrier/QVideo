@@ -2,10 +2,10 @@ DVR
 ===
 
 Recording and playback are done by two objects without a window,
-:class:`~QVideo.dvr.QRecorder.QRecorder` and
-:class:`~QVideo.dvr.QPlayer.QPlayer`, which choose the file reader or writer
+:class:`~QVideo.dvr.qrecorder.QRecorder` and
+:class:`~QVideo.dvr.qplayer.QPlayer`, which choose the file reader or writer
 from the extension of the file name with the tables in
-:mod:`~QVideo.dvr.formats`.  :class:`~QVideo.dvr.QDVRWidget.QDVRWidget` is
+:mod:`~QVideo.dvr.formats`.  :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` is
 their control panel.  Scripts and notebooks use the recorder and the player
 directly, or open a file with :func:`~QVideo.dvr.formats.openVideo` to get
 its frames as arrays.
@@ -16,8 +16,8 @@ Formats
 The extension of a file name chooses the format.
 
 ``.h5``
-    HDF5, written by :class:`~QVideo.dvr.QHDF5Writer.QHDF5Writer` and read
-    by :class:`~QVideo.dvr.QHDF5Reader.QHDF5Reader`; it needs ``h5py``
+    HDF5, written by :class:`~QVideo.dvr.qhdf5writer.QHDF5Writer` and read
+    by :class:`~QVideo.dvr.qhdf5reader.QHDF5Reader`; it needs ``h5py``
     (``pip install QVideo[dvr]``).  The file is lossless, holds the frames
     and, for each frame, the time at which it was captured, its index and
     the camera's own timestamp, and carries the settings of the camera as
@@ -45,9 +45,9 @@ A recorder does not need a camera.  It takes anything that has a
 ``newFrame`` signal, which carries the frame and its
 :class:`~QVideo.lib.videotypes.FrameInfo`, and an ``fps`` attribute, the
 frame rate in frames per second.  A
-:class:`~QVideo.lib.QVideoSource.QVideoSource` does, as do
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` and
-:class:`~QVideo.lib.QVideoScreen.QVideoScreen`, which is how a recording
+:class:`~QVideo.lib.qvideosource.QVideoSource` does, as do
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` and
+:class:`~QVideo.lib.qvideoscreen.QVideoScreen`, which is how a recording
 can hold the filtered frames or the composite scene.
 
 A script records 300 frames of a camera like this::
@@ -64,19 +64,19 @@ A script records 300 frames of a camera like this::
 QDVRWidget
 ----------
 
-.. automodule:: QVideo.dvr.QDVRWidget
+.. automodule:: QVideo.dvr.qdvrwidget
    :members:
 
 QRecorder
 ---------
 
-.. automodule:: QVideo.dvr.QRecorder
+.. automodule:: QVideo.dvr.qrecorder
    :members:
 
 QPlayer
 -------
 
-.. automodule:: QVideo.dvr.QPlayer
+.. automodule:: QVideo.dvr.qplayer
    :members:
 
 formats
@@ -89,26 +89,26 @@ formats
 QSourceSelector
 ---------------
 
-.. automodule:: QVideo.dvr.QSourceSelector
+.. automodule:: QVideo.dvr.qsourceselector
    :members:
 
 QBacklogMonitor
 ---------------
 
-:class:`~QVideo.dvr.QBacklogMonitor.QBacklogMonitor` measures how far the
+:class:`~QVideo.dvr.qbacklogmonitor.QBacklogMonitor` measures how far the
 writer of a recording has fallen behind the camera, and reports it in the
-signals ``backlog`` and ``behind``.  :class:`~QVideo.dvr.QRecorder.QRecorder`
+signals ``backlog`` and ``behind``.  :class:`~QVideo.dvr.qrecorder.QRecorder`
 uses one, and forwards the signals; deciding what to do about a recording
 that falls behind is for the application, and the recorder stops by
 default.
 
-.. automodule:: QVideo.dvr.QBacklogMonitor
+.. automodule:: QVideo.dvr.qbacklogmonitor
    :members:
 
 QCircularDVRWidget
 ------------------
 
-:class:`~QVideo.dvr.QCircularDVRWidget.QCircularDVRWidget` keeps the most
+:class:`~QVideo.dvr.qcirculardvrwidget.QCircularDVRWidget` keeps the most
 recent seconds of video in memory and writes them to a file when you click
 **Save**.  There is no record cycle: the buffer is always filling, so an
 event that has just happened can still be saved.  The widget listens to the
@@ -117,42 +117,42 @@ rate.  The file is written on a thread of its own, so saving does not hold
 up the interface.  :class:`~QVideo.demos.circulardemo.CircularDemo` is the
 recipe.
 
-.. automodule:: QVideo.dvr.QCircularDVRWidget
+.. automodule:: QVideo.dvr.qcirculardvrwidget
    :members:
 
 QCircularBuffer
 ---------------
 
-:class:`~QVideo.dvr.QCircularBuffer.QCircularBuffer` is the ring buffer
+:class:`~QVideo.dvr.qcircularbuffer.QCircularBuffer` is the ring buffer
 behind it.  It stores each frame with its capture information and discards
 the oldest frame when it is full.  It does not write files: the widget does
 that, with the writers of :mod:`~QVideo.dvr.formats`.
 
-.. automodule:: QVideo.dvr.QCircularBuffer
+.. automodule:: QVideo.dvr.qcircularbuffer
    :members:
 
 QOpenCVWriter
 -------------
 
-.. automodule:: QVideo.dvr.QOpenCVWriter
+.. automodule:: QVideo.dvr.qopencvwriter
    :members:
 
 QOpenCVReader
 -------------
 
-.. automodule:: QVideo.dvr.QOpenCVReader
+.. automodule:: QVideo.dvr.qopencvreader
    :members:
 
 QPyAVWriter
 -----------
 
-.. automodule:: QVideo.dvr.QPyAVWriter
+.. automodule:: QVideo.dvr.qpyavwriter
    :members:
 
 QPyAVReader
 -----------
 
-.. automodule:: QVideo.dvr.QPyAVReader
+.. automodule:: QVideo.dvr.qpyavreader
    :members:
 
 HDF5 files
@@ -177,17 +177,17 @@ and ``hardware_timestamp``, the camera's own time for each frame, which is
 ``Timestamp`` (the UNIX time of the first frame) and ``fps``, and
 ``levels`` if the camera has more than 8 bits (the values of black and white,
 which the reader hands on to the display).
-:class:`~QVideo.dvr.QHDF5Reader.QHDF5Reader` also reads the files of
+:class:`~QVideo.dvr.qhdf5reader.QHDF5Reader` also reads the files of
 version 1, which had a dataset for each frame in a group named ``images``.
 
 QHDF5Writer
 -----------
 
-.. automodule:: QVideo.dvr.QHDF5Writer
+.. automodule:: QVideo.dvr.qhdf5writer
    :members:
 
 QHDF5Reader
 -----------
 
-.. automodule:: QVideo.dvr.QHDF5Reader
+.. automodule:: QVideo.dvr.qhdf5reader
    :members:

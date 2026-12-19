@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.QVideoFilter import VideoFilter
+from QVideo.lib.qvideofilter import VideoFilter
 from QVideo.filters.artistic import (
     PencilSketchFilter, QPencilSketchFilter,
     CartoonFilter, QCartoonFilter,

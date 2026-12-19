@@ -97,7 +97,7 @@ In outline:
    `_deinitialize` and `read`, and registers its adjustable parameters
    with `registerProperty`.  `cameras/Noise` is the reference.
 2. Register it in `cameras/chooser.py` (with its command-line flag),
-   `QCamcorder.py`, `demos/__init__.py` and `docs/api/cameras.rst`.
+   `qcamcorder.py`, `demos/__init__.py` and `docs/api/cameras.rst`.
 3. Add `tests/test_conformance_<name>.py`: mix `CameraConformance`
    (`tests/conformance.py`) into a `TestCase` that makes your camera on a
    **simulated device**.  The suite states what the rest of QVideo relies
@@ -115,7 +115,7 @@ we record that in `docs/compatibility.rst`.
 
 ## Adding a filter
 
-Subclass `VideoFilter` (in `lib/QVideoFilter.py`).  A stateless filter
+Subclass `VideoFilter` (in `lib/qvideofilter.py`).  A stateless filter
 overrides `process(frame)`; a filter that keeps state overrides `add` and
 `get`.  Add a companion `Q...Filter` widget if the filter has controls.
 `filters/invert.py` is a minimal example, and `docs/extending.rst` walks

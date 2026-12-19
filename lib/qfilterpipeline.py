@@ -10,12 +10,12 @@ import numpy as np
 from qtpy import QtCore
 
 from QVideo.lib._qapp import stopAtQuit
-from QVideo.lib.QVideoFilter import VideoFilter, prepare
-from QVideo.lib.QVideoSource import QVideoSource
+from QVideo.lib.qvideofilter import VideoFilter, prepare
+from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.videotypes import Image, FrameInfo
 
 if TYPE_CHECKING:
-    from QVideo.lib.QFilterRack import QFilterRack
+    from QVideo.lib.qfilterrack import QFilterRack
 
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ class _FilterStage(QtCore.QObject):
     '''The source that a :class:`QFilterPipeline` runs.
 
     It stands where a camera stands for a
-    :class:`~QVideo.lib.QVideoSource.QVideoSource`: ``saferead`` waits for
+    :class:`~QVideo.lib.qvideosource.QVideoSource`: ``saferead`` waits for
     a frame from the upstream source, filters it and returns it.  Frames
     that arrive while it is busy wait in a queue of *depth* frames, and the
     oldest is dropped when the queue is full.
@@ -184,11 +184,11 @@ class QFilterPipeline(QVideoSource):
 
     **Deep frames.**  A ``uint16`` frame from a camera of more than 8 bits
     carries its ``levels`` in the ``FrameInfo``.  A filter that is not
-    :attr:`~QVideo.lib.QVideoFilter.VideoFilter.deep` gets the frame
+    :attr:`~QVideo.lib.qvideofilter.VideoFilter.deep` gets the frame
     scaled to ``uint8`` between those levels, and the frames after it have
     no levels.  Filters that are ``deep`` see the counts and keep the levels.
 
-    The pipeline is a :class:`~QVideo.lib.QVideoSource.QVideoSource`
+    The pipeline is a :class:`~QVideo.lib.qvideosource.QVideoSource`
     whose source is the stage that filters, so it has ``newFrame``,
     ``shapeChanged``, ``fps`` and ``shape``, and it is paused, resumed and
     stopped like any other.  :attr:`upstream` is the source that it filters.
@@ -206,13 +206,13 @@ class QFilterPipeline(QVideoSource):
     through the remaining filters unchanged by the failed one.
 
     **Following a rack.**  With a
-    :class:`~QVideo.lib.QFilterRack.QFilterRack` the pipeline
+    :class:`~QVideo.lib.qfilterrack.QFilterRack` the pipeline
     runs the rack's switched-on filters, follows the rack as filters are added,
     removed, reordered or toggled, and switches off the rack widget of a
     filter that fails.  The worker thread only ever sees
-    :class:`~QVideo.lib.QVideoFilter.VideoFilter` objects, never widgets.
+    :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, never widgets.
 
-    Filters are plain :class:`~QVideo.lib.QVideoFilter.VideoFilter`
+    Filters are plain :class:`~QVideo.lib.qvideofilter.VideoFilter`
     objects and run on the worker thread, so a filter's parameters
     should be changed by assigning attributes, as the filter widgets do.
 

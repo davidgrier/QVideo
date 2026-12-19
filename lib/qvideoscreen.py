@@ -7,9 +7,9 @@ from qtpy import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
 from pyqtgraph import GraphicsLayoutWidget, ImageItem
 
-from QVideo.lib.FrameSink import FrameSink
-from QVideo.lib.QVideoSource import QVideoSource
-from QVideo.lib.QFrameRelay import QFrameRelay
+from QVideo.lib.framesink import FrameSink
+from QVideo.lib.qvideosource import QVideoSource
+from QVideo.lib.qframerelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo, Image
 from QVideo.lib.imageops import AutoLevels, ImageFormat
 
@@ -30,10 +30,10 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
 
     '''Video display widget.
 
-    Displays frames from a :class:`~QVideo.lib.QVideoSource` in real time,
+    Displays frames from a :class:`~QVideo.lib.qvideosource` in real time,
     with optional frame-rate throttling.  The screen applies no filters;
     to display filtered frames, make a
-    :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` its source.
+    :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` its source.
 
     Inherits from :class:`pyqtgraph.GraphicsLayoutWidget`.
 

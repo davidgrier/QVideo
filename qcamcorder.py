@@ -5,7 +5,7 @@ and DVR.
 
 Run directly to launch a full camcorder application with camera selection::
 
-    python -m QVideo.QCamcorder [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
+    python -m QVideo.qcamcorder [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
 
 Camera flags (mutually exclusive):
 
@@ -49,9 +49,9 @@ _SHOW_BACKLOG = 0.25
 class QCamcorder(QtWidgets.QWidget):
     '''A widget combining a video screen, camera controls, and DVR.
 
-    Lays out a :class:`~QVideo.lib.QVideoScreen.QVideoScreen` alongside
-    a :class:`~QVideo.dvr.QDVRWidget.QDVRWidget` and an arbitrary
-    :class:`~QVideo.lib.QCameraTree.QCameraTree` control panel.  Live
+    Lays out a :class:`~QVideo.lib.qvideoscreen.QVideoScreen` alongside
+    a :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` and an arbitrary
+    :class:`~QVideo.lib.qcameratree.QCameraTree` control panel.  Live
     frames from the camera source are routed to the screen; when the DVR
     starts playback the screen is switched to the playback stream and the
     camera controls are disabled until playback ends.
@@ -66,7 +66,7 @@ class QCamcorder(QtWidgets.QWidget):
     decides where to show it, for instance in the status bar of its main
     window, as :func:`~QVideo.lib.launch` does.
 
-    A :class:`~QVideo.lib.QSnapshot.QSnapshot` is wired to the screen's
+    A :class:`~QVideo.lib.qsnapshot.QSnapshot` is wired to the screen's
     ``newFrame`` signal and to the screen itself.  Four hotkeys save a still
     frame, and the status bar says where it went:
 
@@ -181,9 +181,9 @@ class QCamcorder(QtWidgets.QWidget):
     def dvrPlayback(self, playback: bool) -> None:
         '''Switch the screen source between live camera and DVR playback.
 
-        Connected to :attr:`~QVideo.dvr.QDVRWidget.QDVRWidget.playing`.
+        Connected to :attr:`~QVideo.dvr.qdvrwidget.QDVRWidget.playing`.
         When playback starts the camera source is disconnected from the
-        screen and the DVR's :attr:`~QVideo.dvr.QDVRWidget.QDVRWidget.newFrame`
+        screen and the DVR's :attr:`~QVideo.dvr.qdvrwidget.QDVRWidget.newFrame`
         signal is connected instead; the camera controls are disabled.
         When playback ends the connections are reversed and the controls
         are re-enabled.
@@ -272,7 +272,7 @@ class QCamcorder(QtWidgets.QWidget):
 
     @property
     def source(self) -> QVideoSource:
-        '''The :class:`~QVideo.lib.QVideoSource.QVideoSource` from the
+        '''The :class:`~QVideo.lib.qvideosource.QVideoSource` from the
         camera widget.'''
         return self.cameraWidget.source
 

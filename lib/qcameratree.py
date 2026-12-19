@@ -32,10 +32,10 @@ Changes = list[Change]
 class QCameraTree(ParameterTree):
 
     '''A parameter tree widget for controlling
-    :class:`~QVideo.lib.QCamera.QCamera` properties.
+    :class:`~QVideo.lib.qcamera.QCamera` properties.
 
-    Wraps a :class:`~QVideo.lib.QVideoSource.QVideoSource` (or a bare
-    :class:`~QVideo.lib.QCamera.QCamera`) and presents its settings as
+    Wraps a :class:`~QVideo.lib.qvideosource.QVideoSource` (or a bare
+    :class:`~QVideo.lib.qcamera.QCamera`) and presents its settings as
     an editable :class:`~pyqtgraph.parametertree.ParameterTree`.
     Changes made in the tree are pushed to the camera; camera-side
     changes are reflected back into the tree.
@@ -56,7 +56,7 @@ class QCameraTree(ParameterTree):
     description : list[dict] or None
         Parameter-tree description of the camera properties to expose.
         If ``None`` a default description is generated from
-        :attr:`~QVideo.lib.QCamera.QCamera.settings`.
+        :attr:`~QVideo.lib.qcamera.QCamera.settings`.
     threaded : bool
         Write the camera in a worker thread (the default).  ``False`` writes
         it in the interface thread, inside the change, as before: the
@@ -479,12 +479,12 @@ class QCameraTree(ParameterTree):
 
     @property
     def source(self) -> QVideoSource:
-        '''The underlying :class:`~QVideo.lib.QVideoSource.QVideoSource`.'''
+        '''The underlying :class:`~QVideo.lib.qvideosource.QVideoSource`.'''
         return self._source
 
     @property
     def camera(self) -> QCamera:
-        '''The :class:`~QVideo.lib.QCamera.QCamera` driven by this tree.'''
+        '''The :class:`~QVideo.lib.qcamera.QCamera` driven by this tree.'''
         return cast(QCamera, self.source.source)
 
     @QtCore.Slot()

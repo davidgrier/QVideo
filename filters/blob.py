@@ -1,6 +1,6 @@
 '''Blob-coloring filter using connected-component labeling.'''
 from qtpy import QtWidgets
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
 from QVideo.lib.videotypes import Image
 import cv2
 import numpy as np

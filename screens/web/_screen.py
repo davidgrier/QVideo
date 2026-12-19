@@ -25,7 +25,7 @@ from qtpy import QtCore
 
 from QVideo.screens.web import _controls, _tailscale
 from QVideo.lib._qapp import stopAtQuit
-from QVideo.lib.FrameSink import FrameSink
+from QVideo.lib.framesink import FrameSink
 from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
 from QVideo.lib.imageops import AutoLevels, to8bit
 from QVideo.lib.videotypes import FrameInfo, Image
@@ -157,7 +157,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     '''Shows the video of a source in web browsers on the network.
 
-    The counterpart of :class:`~QVideo.lib.QVideoScreen.QVideoScreen` for
+    The counterpart of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` for
     a viewer that is not a Qt window: a tablet, a phone or another computer.
     Several browsers can watch at once.  Tap the page to hide the frame
     readout.  With a ``camera`` the page also offers controls (see below).
@@ -169,7 +169,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     **Access.**  A browser must be paired before it sees anything, and it
     pairs by opening :attr:`pairingUrl`, which the instrument shows as a QR
-    code (:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog`).  The
+    code (:class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog`).  The
     address works only while the pairing window is open
     (:meth:`openPairing`), and for one browser: the secret changes after
     each pairing, so a link that was read off the network is spent.
@@ -190,7 +190,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     **Control.**  Pairing lets a browser *look*.  To *change* the camera it
     asks, and the operator answers a prompt on the screen of the instrument
-    (:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog` shows it, or
+    (:class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog` shows it, or
     a program connects :attr:`controlRequested` to :meth:`grantControl` and
     :meth:`denyControl`).  One browser controls at a time, and control ends
     when its page closes or the operator takes it back
@@ -252,7 +252,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
     Notes
     -----
     A frame of more than 8 bits is shown between the levels that it comes
-    with, as :class:`~QVideo.lib.QVideoScreen.QVideoScreen` does: the
+    with, as :class:`~QVideo.lib.qvideoscreen.QVideoScreen` does: the
     explicit :attr:`levels`, then :attr:`autoLevels`, then the levels of the
     frame.  The server needs ``aiohttp``: ``pip install "QVideo[stream]"``.
 

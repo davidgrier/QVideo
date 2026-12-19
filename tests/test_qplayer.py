@@ -43,7 +43,7 @@ class TestStart(PlayerCase):
 
     def test_a_file_that_will_not_open_is_an_error(self):
         with patch.object(FakeReader, 'opens', False):
-            with self.assertLogs('QVideo.lib.QVideoReader', 'WARNING'):
+            with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
                 with self.assertRaises(OSError):
                     self.player.start('x.fake')
         self.assertFalse(self.player.isPlaying())

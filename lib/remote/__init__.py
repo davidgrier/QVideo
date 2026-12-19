@@ -3,7 +3,7 @@
 Some camera libraries hold the interpreter lock while they wait for a
 frame (the ``genicam`` binding of Harvesters), and a program that uses
 one freezes its interface.  :class:`QRemoteCamera` runs such a camera in
-a worker process and looks like any other :class:`~QVideo.lib.QCamera`.
+a worker process and looks like any other :class:`~QVideo.lib.qcamera`.
 
 The package has three parts:
 

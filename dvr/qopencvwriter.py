@@ -49,9 +49,9 @@ class QOpenCVWriter(QVideoWriter):
         If ``None``, codecs are chosen from :attr:`CODEC_MAP` based on
         the file extension.
     *args :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
 
     Attributes
     ----------
@@ -92,7 +92,7 @@ class QOpenCVWriter(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Open the video file using the first available codec.
 
-        Called automatically by :meth:`~QVideo.lib.QVideoWriter.write`
+        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
         on the first frame.  Frame dimensions and color mode are
         determined from *frame*; codecs are probed via :meth:`_getWriter`.
 

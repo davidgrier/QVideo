@@ -88,9 +88,9 @@ class QPicamera(QCamera):
     vflip : bool
         ``True`` to flip frames vertically.  Default: ``False``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     '''
 
     #: ``resolution`` sets the width and the height together.
@@ -474,7 +474,7 @@ class QPicamera(QCamera):
 
         Resolution changes require stopping and restarting the picamera2
         stream, handled by
-        :class:`~QVideo.lib.QVideoSource.QVideoSource`.
+        :class:`~QVideo.lib.qvideosource.QVideoSource`.
         Storing the value here lets :meth:`_initialize` apply it on
         restart via
         :meth:`~picamera2.Picamera2.create_preview_configuration`.

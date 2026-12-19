@@ -10,4 +10,4 @@ an OpenCV camera; without a flag you get the noise camera).
 
 To write an application, copy the demo that is closest, override
 `_setupUi()` (calling `super()._setupUi()` first) and connect your widgets
-in `_connectSignals()`.  The full application is `QCamcorder.py`.
+in `_connectSignals()`.  The full application is `qcamcorder.py`.

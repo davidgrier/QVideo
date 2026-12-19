@@ -4,7 +4,7 @@ import importlib
 import inspect
 import unittest
 from qtpy import QtWidgets
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.demo import Demo
 

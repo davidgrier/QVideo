@@ -5,7 +5,7 @@ import numpy as np
 from qtpy import QtCore, QtWidgets
 from QVideo.tests.signals import record
 from unittest.mock import patch
-from QVideo.lib.QVideoWriter import QVideoWriter
+from QVideo.lib.qvideowriter import QVideoWriter
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -217,19 +217,19 @@ class TestQVideoWriterWriteOpen(unittest.TestCase):
     def test_write_open_failure_emits_finished(self):
         w = _FailingWriter('out.avi')
         spy = record(w.finished)
-        with self.assertLogs('QVideo.lib.QVideoWriter', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideowriter', level='WARNING'):
             w.write(_FRAME)
         self.assertEqual(len(spy), 1)
 
     def test_write_open_failure_logs_filename(self):
         w = _FailingWriter('out.avi')
-        with self.assertLogs('QVideo.lib.QVideoWriter', level='WARNING') as cm:
+        with self.assertLogs('QVideo.lib.qvideowriter', level='WARNING') as cm:
             w.write(_FRAME)
         self.assertTrue(any('out.avi' in msg for msg in cm.output))
 
     def test_write_open_failure_does_not_leave_open(self):
         w = _FailingWriter('out.avi')
-        with self.assertLogs('QVideo.lib.QVideoWriter', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideowriter', level='WARNING'):
             w.write(_FRAME)
         self.assertFalse(w.isOpen())
 
@@ -379,7 +379,7 @@ class TestQVideoWriterStopping(unittest.TestCase):
         writer = _ConcreteWriter('out.avi')
         stops = record(writer.finished)
         with patch.object(writer, '_write', side_effect=ValueError('bad')), \
-                self.assertLogs('QVideo.lib.QVideoWriter', 'ERROR'):
+                self.assertLogs('QVideo.lib.qvideowriter', 'ERROR'):
             writer.write(_FRAME)
         writer.write(_FRAME)
         self.assertEqual(stops, [('ValueError: bad',)])
@@ -387,7 +387,7 @@ class TestQVideoWriterStopping(unittest.TestCase):
     def test_a_file_that_cannot_be_opened_says_so(self):
         writer = _FailingWriter('out.avi')
         stops = record(writer.finished)
-        with self.assertLogs('QVideo.lib.QVideoWriter', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qvideowriter', 'WARNING'):
             writer.write(_FRAME)
         self.assertIn('out.avi', stops[0][0])
 

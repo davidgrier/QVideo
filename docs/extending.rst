@@ -46,14 +46,14 @@ logic stays separate from UI concerns.
    ``super()._setupUi()`` first, then add controls to ``self._layout``
    (a horizontal :class:`~pyqtgraph.Qt.QtWidgets.QHBoxLayout`).
 
-:class:`~QVideo.lib.QFilterPipeline.QFilterPipeline`
-   Runs :class:`~QVideo.lib.QVideoFilter.VideoFilter` objects, in order, on
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`
+   Runs :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, in order, on
    a worker thread between a source and its consumers.  The pipeline is a
-   :class:`~QVideo.lib.QVideoSource.QVideoSource` that filters the frames of
+   :class:`~QVideo.lib.qvideosource.QVideoSource` that filters the frames of
    its ``upstream`` source, so a screen or a recorder uses it as its
    source.
 
-:class:`~QVideo.lib.QFilterRack.QFilterRack`
+:class:`~QVideo.lib.qfilterrack.QFilterRack`
    A rack widget that owns a pipeline.  The pipeline runs the filters that
    are switched on, on a worker thread, and follows the rack as the user
    edits it.
@@ -107,7 +107,7 @@ method) and ``ThresholdFilter`` (global method).  Every other filter gets
 the 8 bit copy.
 
 Anything that applies filters outside the pipeline does the same:
-:func:`~QVideo.lib.QVideoFilter.prepare` gives a filter the frame that it
+:func:`~QVideo.lib.qvideofilter.prepare` gives a filter the frame that it
 wants, and a rack (``rack(frame, levels)``) and the notebook ``Camera()``
 use it.
 
@@ -116,7 +116,7 @@ Writing a stateless filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A stateless filter transforms each frame independently.  Override only
-:meth:`~QVideo.lib.QVideoFilter.VideoFilter.process`, which receives a frame
+:meth:`~QVideo.lib.qvideofilter.VideoFilter.process`, which receives a frame
 and returns the filtered frame.
 
 The example below inverts a frame:
@@ -124,7 +124,7 @@ The example below inverts a frame:
 .. code-block:: python
 
    import numpy as np
-   from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -161,7 +161,7 @@ Override :meth:`_setupUi` to add spinboxes, sliders, or any other widget.
    import numpy as np
    from qtpy import QtCore, QtWidgets
    from pyqtgraph import SpinBox
-   from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -221,7 +221,7 @@ The example below computes a frame-by-frame difference:
 .. code-block:: python
 
    import numpy as np
-   from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -263,9 +263,9 @@ Some corrections need a *reference* that the user captures: a dark frame
 to subtract, a flat field to divide by.  They all work the same way: the
 user clicks *Capture*, the filter averages a number of frames into the
 reference, and every later frame is corrected with it.
-:class:`~QVideo.lib.QReferenceFilter.ReferenceFilter` does the capturing,
+:class:`~QVideo.lib.qreferencefilter.ReferenceFilter` does the capturing,
 so a new calibration filter is two short methods, and
-:class:`~QVideo.lib.QReferenceFilter.QReferenceFilter` supplies the
+:class:`~QVideo.lib.qreferencefilter.QReferenceFilter` supplies the
 widget.
 
 .. code-block:: python
@@ -306,15 +306,15 @@ filter.
 Supporting pipeline export
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:meth:`~QVideo.lib.QFilterRack.QFilterRack.exportPipeline`
+:meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline`
 generates a
 standalone Python file from the rack's current settings.  It calls
-:meth:`~QVideo.lib.QVideoFilter.VideoFilter.to_code` on each enabled filter
+:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` on each enabled filter
 and assembles the results.  The default implementation returns ``None``, which
 means the filter is silently omitted.  Implementing ``to_code`` makes a
 custom filter participate in export.
 
-``to_code`` returns a :class:`~QVideo.lib.QVideoFilter.FilterCode` instance
+``to_code`` returns a :class:`~QVideo.lib.qvideofilter.FilterCode` instance
 with three fields:
 
 ``imports``
@@ -327,7 +327,7 @@ with three fields:
   ``image`` holds the current frame on entry and must hold the result on exit.
   Temporary variables should use a leading underscore to avoid collisions
   with the surrounding function scope.  A filter that works on a gray
-  image starts with :data:`~QVideo.lib.QVideoFilter.GRAY_LINES`.
+  image starts with :data:`~QVideo.lib.qvideofilter.GRAY_LINES`.
 
 ``comment``
   An optional one-line description included as a ``# comment`` above the
@@ -337,7 +337,7 @@ with three fields:
 
 .. code-block:: python
 
-   from QVideo.lib.QVideoFilter import VideoFilter, FilterCode, QVideoFilter
+   from QVideo.lib.qvideofilter import VideoFilter, FilterCode, QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -403,7 +403,7 @@ and a recorder share one filtered stream):
    screen.source = pipeline
    dvr.source = pipeline
 
-A pipeline takes :class:`~QVideo.lib.QVideoFilter.VideoFilter` objects, or
+A pipeline takes :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, or
 a rack widget through ``rack=``.
 
 **By name, with a rack** (when the filter class is not imported directly):
@@ -425,7 +425,7 @@ Architecture
 ~~~~~~~~~~~~
 
 Overlays draw analysis results on top of the live video inside
-:class:`~QVideo.lib.QVideoScreen.QVideoScreen`.  Each overlay has three
+:class:`~QVideo.lib.qvideoscreen.QVideoScreen`.  Each overlay has three
 components:
 
 **Worker** (``QObject``, runs in a ``QThread``)
@@ -434,12 +434,12 @@ components:
    analysis off the GUI thread ensures the video display never stutters.
 
 **Graphics item** (``pyqtgraph.GraphicsObject`` or ``pyqtgraph.ScatterPlotItem``)
-   Draws markers in the :class:`~QVideo.lib.QVideoScreen.QVideoScreen` scene.
+   Draws markers in the :class:`~QVideo.lib.qvideoscreen.QVideoScreen` scene.
    Its coordinate system matches the video frame: x increases right, y
    increases downward, with the origin at the top-left corner of the frame.
-   Register it with :meth:`~QVideo.lib.QVideoScreen.QVideoScreen.addOverlay`.
+   Register it with :meth:`~QVideo.lib.qvideoscreen.QVideoScreen.addOverlay`.
 
-**Widget** (:class:`~QVideo.lib.QOverlayWidget.QOverlayWidget`)
+**Widget** (:class:`~QVideo.lib.qoverlaywidget.QOverlayWidget`)
    Wires the worker and graphics item together and exposes user-facing
    controls.  The base class runs the thread, hands the worker one frame at
    a time, and has a :attr:`source` property that connects the video source
@@ -543,7 +543,7 @@ Wiring an overlay into an application
    source.start()
    app.exec()
 
-:meth:`~QVideo.lib.QVideoScreen.QVideoScreen.addOverlay` places the graphics
+:meth:`~QVideo.lib.qvideoscreen.QVideoScreen.addOverlay` places the graphics
 item in the screen's coordinate space.  The item is shown and hidden via
 :meth:`~pyqtgraph.Qt.QtWidgets.QGroupBox.toggled` rather than by registering
 or unregistering it, so it appears and disappears without any lag.
@@ -552,7 +552,7 @@ or unregistering it, so it appears and disappears without any lag.
 Composite recording
 ~~~~~~~~~~~~~~~~~~~
 
-When ``screen.composite = True``, :attr:`~QVideo.lib.QVideoScreen.QVideoScreen.newFrame`
+When ``screen.composite = True``, :attr:`~QVideo.lib.qvideoscreen.QVideoScreen.newFrame`
 emits the fully rendered scene — video *and* all overlay markers — as an
 ``(H, W, 4)`` RGBA array.  Connect that signal to a DVR writer to record
 the annotated video:

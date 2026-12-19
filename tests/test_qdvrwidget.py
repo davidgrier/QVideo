@@ -11,7 +11,7 @@ from QVideo.tests.fakes import FakeWriter, until
 from QVideo.tests.signals import record
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.dvr import QPlayer, QRecorder, formats
-from QVideo.dvr.QDVRWidget import QDVRWidget, _clock
+from QVideo.dvr.qdvrwidget import QDVRWidget, _clock
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -187,14 +187,14 @@ class TestQDVRWidgetRecord(WidgetCase):
         from QVideo.dvr import formats
         widget, _ = self.withSource()
         widget.filename = 'RUN.MKV'
-        with self.assertNoLogs('QVideo.dvr.QDVRWidget', level='ERROR'):
+        with self.assertNoLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
             self.assertTrue(widget._accepts(formats.Writer))
             self.assertTrue(widget._accepts(formats.Reader))
 
     def test_record_rejects_unsupported_extension(self):
         widget, _ = self.withSource()
         widget.filename = 'test.xyz'
-        with self.assertLogs('QVideo.dvr.QDVRWidget', level='ERROR'):
+        with self.assertLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
             widget.record()
         self.assertFalse(widget.isRecording())
 
@@ -293,7 +293,7 @@ class TestQDVRWidgetPlay(FileCase):
     def test_play_rejects_unsupported_extension(self):
         self.path = self.dir / 'test.xyz'
         widget = self.widget()
-        with self.assertLogs('QVideo.dvr.QDVRWidget', level='ERROR'):
+        with self.assertLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
             widget.play()
         self.assertFalse(widget.isPlaying())
 
@@ -346,7 +346,7 @@ class TestQDVRWidgetPlay(FileCase):
     def test_play_does_not_start_if_the_file_will_not_open(self):
         widget = self.widget()
         with patch.object(FakeReader, 'opens', False):
-            with self.assertLogs('QVideo.lib.QVideoReader', 'WARNING'):
+            with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
                 widget.play()
         self.assertFalse(widget.isPlaying())
 
@@ -682,7 +682,7 @@ class TestQDVRWidgetIcons(WidgetCase):
         self.assertEqual(self.make().recordButton.text(), '')
 
     def test_the_record_button_falls_back_to_text_without_svg_support(self):
-        module = sys.modules['QVideo.dvr.QDVRWidget']
+        module = sys.modules['QVideo.dvr.qdvrwidget']
         with patch.object(module, '_record', return_value=QtGui.QIcon()):
             widget = self.make()
         self.assertEqual(widget.recordButton.text(), 'Record')

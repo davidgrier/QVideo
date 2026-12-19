@@ -135,7 +135,7 @@ class TestCreateDevice(unittest.TestCase):
                 cam = QIMXCamera.__new__(QIMXCamera)
                 cam._model = '/fake/model.rpk'
                 cam._cameraID = 0
-                from QVideo.lib.QCamera import QCamera
+                from QVideo.lib.qcamera import QCamera
                 QCamera.__init__(cam)
                 result = cam._createDevice()
         self.assertIsNone(result)

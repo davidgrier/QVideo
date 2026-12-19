@@ -4,9 +4,9 @@ from abc import ABCMeta, abstractmethod
 import qtpy
 from qtpy import QtCore, QtWidgets
 from QVideo.lib._qabc import QABCMeta
-from QVideo.lib.QCamera import QCamera
-from QVideo.lib.QVideoReader import QVideoReader
-from QVideo.lib.QVideoWriter import QVideoWriter
+from QVideo.lib.qcamera import QCamera
+from QVideo.lib.qvideoreader import QVideoReader
+from QVideo.lib.qvideowriter import QVideoWriter
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

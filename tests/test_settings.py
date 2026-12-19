@@ -6,9 +6,9 @@ from unittest.mock import patch
 import numpy as np
 from qtpy import QtCore, QtWidgets
 from QVideo.lib import _settings
-from QVideo.lib.QImageSaver import QImageSaver
-from QVideo.lib.QSnapshot import QSnapshot
-from QVideo.dvr.QDVRWidget import QDVRWidget
+from QVideo.lib.qimagesaver import QImageSaver
+from QVideo.lib.qsnapshot import QSnapshot
+from QVideo.dvr.qdvrwidget import QDVRWidget
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -122,7 +122,7 @@ class TestImageSaverRemembers(Remembering):
 
     def test_a_failed_save_remembers_nothing(self):
         saver = QImageSaver(None, self.folder, key='images')
-        with self.assertLogs('QVideo.lib.QImageSaver', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qimagesaver', 'WARNING'):
             saver.save(np.zeros((4, 6), np.float32), self.target / 'a.png')
         self.assertEqual(_settings.recall('images/directory'), '')
 

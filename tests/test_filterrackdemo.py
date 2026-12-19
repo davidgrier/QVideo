@@ -4,7 +4,7 @@ import numpy as np
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
 from qtpy.QtTest import QSignalSpy
-from QVideo.QCamcorder import QCamcorder
+from QVideo.qcamcorder import QCamcorder
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.filterrackdemo import FilterRackDemo
 from QVideo.dvr import QSourceSelector

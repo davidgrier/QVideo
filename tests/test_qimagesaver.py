@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 from qtpy import QtGui, QtWidgets
-from QVideo.lib.QImageSaver import QImageSaver
+from QVideo.lib.qimagesaver import QImageSaver
 from QVideo.tests.signals import record
 
 
@@ -25,7 +25,7 @@ class TestQImageSaver(unittest.TestCase):
         self.image = np.arange(24, dtype=np.uint8).reshape(4, 6)
 
     def stamp(self, text='20260511_120000'):
-        return patch('QVideo.lib.QImageSaver.datetime.datetime',
+        return patch('QVideo.lib.qimagesaver.datetime.datetime',
                      **{'now.return_value.strftime.return_value': text})
 
     def test_the_default_name_has_a_prefix_and_a_timestamp(self):
@@ -73,14 +73,14 @@ class TestQImageSaver(unittest.TestCase):
 
     def test_failure_is_reported_and_logged(self):
         name = '/nonexistent-folder/image.png'
-        with self.assertLogs('QVideo.lib.QImageSaver', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qimagesaver', 'WARNING'):
             result = self.saver.save(self.image, name)
         self.assertIsNone(result)
         self.assertTrue(
             self.messages[0][0].startswith(f'Could not save {name}: '))
 
     def test_a_bad_image_is_reported(self):
-        with self.assertLogs('QVideo.lib.QImageSaver', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qimagesaver', 'WARNING'):
             result = self.saver.save(np.zeros((4, 6), np.float32))
         self.assertIsNone(result)
         self.assertIn('unsupported dtype', self.messages[0][0])

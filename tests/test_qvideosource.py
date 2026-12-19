@@ -7,7 +7,7 @@ import numpy as np
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets, QtTest
 from QVideo.tests.signals import record
-from QVideo.lib.QVideoSource import QVideoSource
+from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -434,7 +434,7 @@ class TestLostCamera(unittest.TestCase):
         self.source.wait()
 
     def lose(self, reason='unplugged'):
-        with self.assertLogs('QVideo.lib.QCamera', 'ERROR'):
+        with self.assertLogs('QVideo.lib.qcamera', 'ERROR'):
             self.camera._deviceLost(reason)
         self.until(lambda: self.lost or app.processEvents(), 5000)
 

@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from unittest.mock import patch, MagicMock
 from qtpy import QtWidgets
-from QVideo.dvr.QOpenCVReader import QOpenCVReader
+from QVideo.dvr.qopencvreader import QOpenCVReader
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -50,7 +50,7 @@ class TestQOpenCVReaderInit(unittest.TestCase):
         self.assertTrue(reader.isOpen())
 
     def test_fails_if_capture_not_opened(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', level='WARNING'):
             reader = make_reader(opened=False)
         self.assertFalse(reader.isOpen())
 
@@ -114,7 +114,7 @@ class TestQOpenCVReaderRead(unittest.TestCase):
         self.assertIsNone(frame)
 
     def test_read_when_closed_returns_false_none(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', level='WARNING'):
             reader = make_reader(opened=False)
         ok, frame = reader.read()
         self.assertFalse(ok)

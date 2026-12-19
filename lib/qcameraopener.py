@@ -7,7 +7,7 @@ from typing import cast
 from qtpy import QtCore
 
 from QVideo.cameras import chooser
-from QVideo.lib.QCamera import QCamera
+from QVideo.lib.qcamera import QCamera
 
 
 __all__ = ['QCameraOpener']

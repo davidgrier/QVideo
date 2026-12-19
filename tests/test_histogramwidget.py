@@ -2,8 +2,8 @@
 import unittest
 from qtpy import QtWidgets
 import pyqtgraph as pg
-from QVideo.widgets.QHistogramWidget import QHistogramWidget
-from QVideo.lib.QVideoScreen import QVideoScreen
+from QVideo.widgets.qhistogramwidget import QHistogramWidget
+from QVideo.lib.qvideoscreen import QVideoScreen
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

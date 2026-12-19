@@ -93,7 +93,7 @@ class QPyAVReader(QVideoReader):
 
         Counted by the file if it keeps count, and estimated from its
         duration if not, which is exact for the files that
-        :class:`~QVideo.dvr.QPyAVWriter.QPyAVWriter` writes.
+        :class:`~QVideo.dvr.qpyavwriter.QPyAVWriter` writes.
         '''
         stream = self._stream
         if stream.frames:

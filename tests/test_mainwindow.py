@@ -15,7 +15,7 @@ from QVideo.lib import QCameraTree
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
-APPLICATIONS = [('QVideo.QCamcorder', 'QCamcorder', {}),
+APPLICATIONS = [('QVideo.qcamcorder', 'QCamcorder', {}),
                 ('QVideo.demos.demo', 'Demo', {}),
                 ('QVideo.demos.filterdemo', 'FilterDemo',
                  {'filters': ['Smoothing']}),

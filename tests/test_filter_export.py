@@ -2,9 +2,9 @@
 import unittest
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.QVideoFilter import (
+from QVideo.lib.qvideofilter import (
     FilterCode, VideoFilter, QVideoFilter, renderPipeline)
-from QVideo.lib.QFilterRack import QFilterRack
+from QVideo.lib.qfilterrack import QFilterRack
 from QVideo.filters.threshold import ThresholdFilter
 from QVideo.filters.edge import EdgeFilter
 from QVideo.filters.roi import ROIFilter

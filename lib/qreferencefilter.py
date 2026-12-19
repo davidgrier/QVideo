@@ -4,7 +4,7 @@ from pyqtgraph import SpinBox
 from typing import cast
 
 import numpy as np
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
 from QVideo.lib.videotypes import Image
 
 
@@ -32,7 +32,7 @@ class ReferenceFilter(VideoFilter):
     the reference.  Frames pass through unchanged until a capture
     completes, and when their shape or type differs from the reference's.
     A reference is a ``deep`` filter's if the subclass sets
-    :attr:`~QVideo.lib.QVideoFilter.VideoFilter.deep`; then
+    :attr:`~QVideo.lib.qvideofilter.VideoFilter.deep`; then
     :attr:`_referenceType` is the type of the frames that made it.
 
     Parameters

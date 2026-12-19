@@ -3,9 +3,9 @@ import logging
 from qtpy import QtCore
 from QVideo.lib import QVideoSource
 from QVideo.lib._qapp import stopAtQuit
-from QVideo.lib.FrameSink import FrameSink
+from QVideo.lib.framesink import FrameSink
 from . import formats
-from .QBacklogMonitor import QBacklogMonitor
+from .qbacklogmonitor import QBacklogMonitor
 
 
 __all__ = ['QRecorder']
@@ -22,7 +22,7 @@ class QRecorder(FrameSink, QtCore.QObject):
     its extension, on a thread of its own, so the camera and the interface
     do not wait for the encoder.  A recorder must not drop frames, so frames
     queue in memory while the writer is slower than the camera; a
-    :class:`~QVideo.dvr.QBacklogMonitor.QBacklogMonitor` measures the
+    :class:`~QVideo.dvr.qbacklogmonitor.QBacklogMonitor` measures the
     backlog, and by default the recording stops when it passes *lagLimit*,
     so that a slow disk cannot fill memory.  Stopping waits for the writer
     to finish the frames that were captured, so none of them is lost.

@@ -132,7 +132,7 @@ class TestOpenVideo(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
 
     def test_a_missing_file_cannot_be_opened(self):
-        with self.assertLogs('QVideo.lib.QVideoReader', 'WARNING'):
+        with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
             with self.assertRaises(OSError):
                 formats.openVideo(str(self.dir / 'missing.mkv'))
 

@@ -32,7 +32,7 @@ class QBacklogMonitor(QtCore.QObject):
     The allowance is the smaller of *lagLimit* seconds and the time that the
     camera takes to fill *maxMemory* bytes, so one limit serves both.  The
     monitor only measures: what to do about a recording that falls behind is
-    for the application (:class:`~QVideo.dvr.QDVRWidget.QDVRWidget` stops
+    for the application (:class:`~QVideo.dvr.qdvrwidget.QDVRWidget` stops
     it, by default).
 
     Signals

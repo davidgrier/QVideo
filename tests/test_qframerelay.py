@@ -4,7 +4,7 @@ import threading
 import unittest
 import numpy as np
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.QFrameRelay import QFrameRelay
+from QVideo.lib.qframerelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo
 
 

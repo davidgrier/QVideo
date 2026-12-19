@@ -2,7 +2,7 @@
 import numpy as np
 from qtpy import QtCore
 from QVideo.lib import QCamera, QVideoReader
-from .QHDF5Writer import FORMAT_VERSION
+from .qhdf5writer import FORMAT_VERSION
 import logging
 try:
     import h5py
@@ -24,7 +24,7 @@ class QHDF5Reader(QVideoReader):
 
     '''Video reader for HDF5 files.
 
-    Reads the files that :class:`~QVideo.dvr.QHDF5Writer.QHDF5Writer`
+    Reads the files that :class:`~QVideo.dvr.qhdf5writer.QHDF5Writer`
     makes, including a file whose recording was cut short, and the files
     of version 1, which held each frame in a dataset of its own in a group
     named ``images``.

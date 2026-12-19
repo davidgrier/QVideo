@@ -45,9 +45,9 @@ class QPyAVWriter(QVideoWriter):
     filename : str
         Path to the output video file.
     *args :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
 
     Attributes
     ----------
@@ -94,7 +94,7 @@ class QPyAVWriter(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Open the video file using the encoder of its extension.
 
-        Called automatically by :meth:`~QVideo.lib.QVideoWriter.write`
+        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
         on the first frame.
 
         Parameters

@@ -4,7 +4,7 @@ from qtpy import QtWidgets
 import numpy as np
 import QVideo
 from QVideo.interactive import Filter
-from QVideo.lib.QVideoFilter import VideoFilter
+from QVideo.lib.qvideofilter import VideoFilter
 from QVideo.interactive.camera import _CameraProxy
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtWidgets, QtCore
 
-from QVideo.dvr.QCircularBuffer import QCircularBuffer
-from QVideo.dvr.QCircularDVRWidget import QCircularDVRWidget
+from QVideo.dvr.qcircularbuffer import QCircularBuffer
+from QVideo.dvr.qcirculardvrwidget import QCircularDVRWidget
 from QVideo.dvr import formats
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
@@ -159,7 +159,7 @@ class TestSavedSignal(unittest.TestCase):
         spy = []
         widget.saved.connect(spy.append)
         widget._write = MagicMock(return_value=False)
-        with self.assertLogs('QVideo.dvr.QCircularDVRWidget', 'WARNING'):
+        with self.assertLogs('QVideo.dvr.qcirculardvrwidget', 'WARNING'):
             widget._save()
             settle(widget)
         self.assertEqual(spy, [])
@@ -292,7 +292,7 @@ class TestWrite(unittest.TestCase):
         self.assertEqual(FakeWriter.made, [])
 
     def test_an_unsupported_extension_is_reported(self):
-        with self.assertLogs('QVideo.dvr.QCircularDVRWidget', 'ERROR'):
+        with self.assertLogs('QVideo.dvr.qcirculardvrwidget', 'ERROR'):
             self.assertFalse(write(self.widget, 'run.xyz'))
 
     def test_a_writer_that_gives_up_stops_the_save(self):
@@ -339,8 +339,8 @@ class TestRoundTrip(unittest.TestCase):
                 self.check(suffix)
 
     def test_the_opencv_writers_return_every_pixel_too(self):
-        from QVideo.dvr.QOpenCVWriter import QOpenCVWriter
-        from QVideo.dvr.QOpenCVReader import QOpenCVReader
+        from QVideo.dvr.qopencvwriter import QOpenCVWriter
+        from QVideo.dvr.qopencvreader import QOpenCVReader
         with patch.dict(formats.Writer, {'.mkv': QOpenCVWriter}), \
                 patch.dict(formats.Reader, {'.mkv': QOpenCVReader}):
             self.check('.mkv')

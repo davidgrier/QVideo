@@ -131,7 +131,7 @@ class TestProperties(unittest.TestCase):
 
     def test_color_is_read_only(self):
         cam = make_camera()
-        with self.assertLogs('QVideo.lib.QCamera', level='WARNING'):
+        with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.set('color', True)
 
     def test_blacklevel_setter(self):

@@ -21,7 +21,7 @@ This module has four parts, in this order.
 **Who calls what.**  ``lib/_launch.py`` (every demo and application) calls
 :func:`open_camera` and :func:`make_tree`; ``Camera()`` in
 ``interactive/camera.py`` calls :func:`discover`, :func:`open_first` and
-:func:`working`; :class:`~QVideo.widgets.QCameraChooser` calls
+:func:`working`; :class:`~QVideo.widgets.qcamerachooser` calls
 :func:`available_cameras`; the worker of a remote camera reads
 :data:`BACKENDS`.
 
@@ -431,7 +431,7 @@ def camera_parser(parser: ArgumentParser | None = None) -> ArgumentParser:
 
     Adds, to *parser* or to a new one, a group of mutually exclusive
     camera flags (one for every backend of :data:`BACKENDS` that has a
-    flag: ``python QCamcorder.py --help`` lists them), an optional
+    flag: ``python qcamcorder.py --help`` lists them), an optional
     positional ``cameraID``, ``--version`` and ``--log-level``.  An option
     that the parser has already is left as it is.
 

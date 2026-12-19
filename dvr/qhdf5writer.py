@@ -77,7 +77,7 @@ class QHDF5Writer(QVideoWriter):
     The file is written in the single-writer, multiple-reader mode of HDF5
     and flushed about once a second.  If the program dies, the file holds
     the frames up to the last flush, and opens with
-    :class:`~QVideo.dvr.QHDF5Reader.QHDF5Reader` or ``h5py.File(name, 'r',
+    :class:`~QVideo.dvr.qhdf5reader.QHDF5Reader` or ``h5py.File(name, 'r',
     swmr=True)``; another process can also read it while it is written.
 
     The file is created on the first frame, which gives the size and type of
@@ -102,9 +102,9 @@ class QHDF5Writer(QVideoWriter):
         ``'gzip'``, which come with h5py but are slow for large frames, or
         ``None`` for none.  Default: ``'zstd'``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QVideoWriter`.
+        Forwarded to :class:`~QVideo.lib.qvideowriter`.
     '''
 
     def __init__(self, *args,
@@ -125,7 +125,7 @@ class QHDF5Writer(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Create the HDF5 file.
 
-        Called automatically by :meth:`~QVideo.lib.QVideoWriter.write`
+        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
         on the first frame.  The datasets are made with the first frame
         that is written, because the single-writer mode does not let a file
         gain datasets.

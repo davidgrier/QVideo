@@ -5,9 +5,9 @@ from qtpy import QtCore, QtWidgets
 import contextlib
 import logging
 
-from QVideo.lib.QVideoSource import QVideoSource
+from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib._qapp import stopAtQuit
-from .QCircularBuffer import QCircularBuffer
+from .qcircularbuffer import QCircularBuffer
 from . import formats
 
 
@@ -43,17 +43,17 @@ class QCircularDVRWidget(QtWidgets.QWidget):
 
     '''Widget for saving the last N seconds of video to disk on demand.
 
-    Connects to a :class:`~QVideo.lib.QVideoSource.QVideoSource` and
+    Connects to a :class:`~QVideo.lib.qvideosource.QVideoSource` and
     continuously accumulates frames in a
-    :class:`~QVideo.dvr.QCircularBuffer.QCircularBuffer`.  When the user
+    :class:`~QVideo.dvr.qcircularbuffer.QCircularBuffer`.  When the user
     clicks **Save**, the current buffer contents are written to disk in
     one batch.  The file format is determined by the filename extension,
     and the file is written by the same writers as
-    :class:`~QVideo.dvr.QRecorder.QRecorder` uses (the table in
+    :class:`~QVideo.dvr.qrecorder.QRecorder` uses (the table in
     :mod:`~QVideo.dvr.formats`), so every format that it supports is
     available, with PyAV for video files if that is installed.
 
-    Unlike :class:`~QVideo.dvr.QDVRWidget.QDVRWidget` there is no
+    Unlike :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` there is no
     *record* / *stop* cycle — the buffer is always accumulating.  This
     makes it easy to capture unexpected events retrospectively: set a
     duration, let the buffer fill, and click **Save** whenever something
@@ -204,7 +204,7 @@ class QCircularDVRWidget(QtWidgets.QWidget):
 
     @property
     def source(self) -> QVideoSource | None:
-        '''The connected :class:`~QVideo.lib.QVideoSource.QVideoSource`.'''
+        '''The connected :class:`~QVideo.lib.qvideosource.QVideoSource`.'''
         return self._source
 
     @source.setter
@@ -221,5 +221,5 @@ class QCircularDVRWidget(QtWidgets.QWidget):
     @property
     def buffer(self) -> QCircularBuffer:
         '''The underlying
-        :class:`~QVideo.dvr.QCircularBuffer.QCircularBuffer`.'''
+        :class:`~QVideo.dvr.qcircularbuffer.QCircularBuffer`.'''
         return self._buffer

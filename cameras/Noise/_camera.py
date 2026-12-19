@@ -28,9 +28,9 @@ class QNoiseCamera(QCamera):
     whitelevel : int
         Maximum pixel value (exclusive). Default: ``128``.
     *args :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     **kwargs :
-        Forwarded to :class:`~QVideo.lib.QCamera`.
+        Forwarded to :class:`~QVideo.lib.qcamera`.
     '''
 
     def __init__(self, *args,

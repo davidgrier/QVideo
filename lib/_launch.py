@@ -8,7 +8,7 @@ one call to it.  What happens, in order:
 2. **A main window and a splash screen appear** at once.  The splash says
    what the program is doing.
 3. **The camera opens on a thread of its own**
-   (:class:`~QVideo.lib.QCameraOpener.QCameraOpener`), because opening one
+   (:class:`~QVideo.lib.qcameraopener.QCameraOpener`), because opening one
    can take seconds (a GenICam camera starts acquiring and reads its whole
    node map) and the splash screen must not freeze.  The thread hands the
    open camera back to the main thread, which owns it from then on.
@@ -36,14 +36,14 @@ from qtpy import QtGui, QtWidgets
 import pyqtgraph as pg
 
 from QVideo.lib._splash import say, splash
-from QVideo.lib.QCameraOpener import QCameraOpener
+from QVideo.lib.qcameraopener import QCameraOpener
 from QVideo.cameras import chooser
 
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from QVideo.lib.QCamera import QCamera
+    from QVideo.lib.qcamera import QCamera
 
 
 __all__ = ['launch']
@@ -289,7 +289,7 @@ def launch(widget: type[QtWidgets.QWidget],
     widget : type
         Class of the central widget.  It is called with the camera tree as
         its first argument, as :class:`~QVideo.demos.demo.Demo` and
-        :class:`~QVideo.QCamcorder.QCamcorder` expect.
+        :class:`~QVideo.qcamcorder.QCamcorder` expect.
     title : str, optional
         Name of the application and title of the window.  The name is also
         where the application keeps what it remembers from one session to

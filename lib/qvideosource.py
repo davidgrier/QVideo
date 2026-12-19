@@ -7,8 +7,8 @@ from typing import Any, Protocol, TypeAlias, cast
 import numpy as np
 from qtpy import QtCore
 
-from QVideo.lib.QCamera import QCamera
-from QVideo.lib.QVideoReader import QVideoReader
+from QVideo.lib.qcamera import QCamera
+from QVideo.lib.qvideoreader import QVideoReader
 from QVideo.lib.videotypes import FrameInfo, Image
 
 
@@ -22,9 +22,9 @@ class FrameSource(Protocol):
 
     '''What :class:`QVideoSource` needs of the object that it runs.
 
-    :class:`~QVideo.lib.QCamera.QCamera`,
-    :class:`~QVideo.lib.QVideoReader.QVideoReader` and the stage of a
-    :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` provide it.  The
+    :class:`~QVideo.lib.qcamera.QCamera`,
+    :class:`~QVideo.lib.qvideoreader.QVideoReader` and the stage of a
+    :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` provide it.  The
     thread opens the source with its context manager, calls
     :meth:`saferead` until it is stopped, and closes it.  A source may
     also have ``seek(framenumber)`` (readers of files), ``lost`` (a signal
@@ -78,7 +78,7 @@ class QVideoSource(QtCore.QThread):
         argument.
     lost(str)
         The camera has been lost, with the reason: that of the camera
-        (:attr:`~QVideo.lib.QCamera.QCamera.lost`), passed on.  The camera
+        (:attr:`~QVideo.lib.qcamera.QCamera.lost`), passed on.  The camera
         is closed, and the loop waits for :meth:`stop`.
 
     Notes

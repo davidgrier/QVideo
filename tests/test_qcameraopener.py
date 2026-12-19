@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtTest, QtWidgets
 
 from QVideo.lib import QCameraOpener
-from QVideo.lib.QCameraOpener import chooser
+from QVideo.lib.qcameraopener import chooser
 from QVideo.tests.signals import record
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

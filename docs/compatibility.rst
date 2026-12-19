@@ -227,7 +227,7 @@ through Viva.
 For a backend that uses Harvesters, except Flir (see the note above), QVideo
 runs the camera in a process of its own, which has an interpreter lock of its
 own, whenever the chooser opens it (every application, ``Camera()``,
-``python QCamcorder.py -b``; see :doc:`remote`).  There is no flag.  It is
+``python qcamcorder.py -b``; see :doc:`remote`).  There is no flag.  It is
 available on macOS and Linux; on Windows these backends still run in the
 program and have the defect.  The Viva, OpenCV and Raspberry Pi backends do
 not need it.  Creating the class yourself, as in ``QBaslerCamera()``, keeps

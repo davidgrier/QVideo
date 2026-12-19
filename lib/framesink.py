@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from QVideo.lib.QVideoSource import QVideoSource
+    from QVideo.lib.qvideosource import QVideoSource
 
 
 __all__ = ['FrameSink']
@@ -37,7 +37,7 @@ class FrameSink:
             def _detach(self, source):
                 source.newFrame.disconnect(self._show)
 
-    A :class:`~QVideo.lib.QFilterPipeline.QFilterPipeline` is a sink too,
+    A :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` is a sink too,
     but it is also a source, whose ``source`` is the camera that it wraps;
     its sink is called ``upstream``.
     '''

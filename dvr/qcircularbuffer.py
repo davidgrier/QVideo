@@ -26,7 +26,7 @@ class QCircularBuffer(QtCore.QObject):
     oldest frame is discarded.  :meth:`frames` returns the contents, and
     :attr:`actualFps` the rate at which they were captured.  Writing them
     to a file is the job of
-    :class:`~QVideo.dvr.QCircularDVRWidget.QCircularDVRWidget`.
+    :class:`~QVideo.dvr.qcirculardvrwidget.QCircularDVRWidget`.
 
     Parameters
     ----------

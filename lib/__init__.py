@@ -58,26 +58,26 @@ QImageSaver
 '''
 from .videotypes import Image, FrameInfo
 from .clickable import clickable
-from .QCamera import QCamera, PropertySpec
+from .qcamera import QCamera, PropertySpec
 from . import errors
 from .errors import CameraError, DriverError, DeviceError
-from .QVideoSource import QVideoSource, FrameSource
-from .FrameSink import FrameSink
+from .qvideosource import QVideoSource, FrameSource
+from .framesink import FrameSink
 from .remote import QRemoteCamera
-from .QCameraTree import QCameraTree
-from .QVideoScreen import QVideoScreen
-from .QFilterPipeline import QFilterPipeline
-from .QFilterRack import QFilterRack
-from .QFrameRelay import QFrameRelay
-from .QVideoFilter import VideoFilter, QVideoFilter
-from .QReferenceFilter import ReferenceFilter, QReferenceFilter
-from .QOverlayWidget import QOverlayWidget
-from .QVideoReader import QVideoReader
-from .QVideoWriter import QVideoWriter
-from .QCameraOpener import QCameraOpener
+from .qcameratree import QCameraTree
+from .qvideoscreen import QVideoScreen
+from .qfilterpipeline import QFilterPipeline
+from .qfilterrack import QFilterRack
+from .qframerelay import QFrameRelay
+from .qvideofilter import VideoFilter, QVideoFilter
+from .qreferencefilter import ReferenceFilter, QReferenceFilter
+from .qoverlaywidget import QOverlayWidget
+from .qvideoreader import QVideoReader
+from .qvideowriter import QVideoWriter
+from .qcameraopener import QCameraOpener
 from ._launch import launch
-from .QImageSaver import QImageSaver
-from .QSnapshot import QSnapshot
+from .qimagesaver import QImageSaver
+from .qsnapshot import QSnapshot
 
 __all__ = [
     'Image', 'FrameInfo',

@@ -8,10 +8,10 @@ import numpy as np
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtGui, QtTest, QtWidgets
 from QVideo.lib import QFilterPipeline
-from QVideo.lib.QFilterRack import (QFilterRack, _FilterSlot, _FilterPicker,
+from QVideo.lib.qfilterrack import (QFilterRack, _FilterSlot, _FilterPicker,
                                     _DragHandle)
 from QVideo.tests.signals import record
-from QVideo.lib.QVideoFilter import QVideoFilter, VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter, VideoFilter
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.filters import QSmoothingFilter, QEdgeFilter
 
@@ -20,7 +20,7 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 _FRAME = np.zeros((4, 4), dtype=np.uint8)
 
-_module = sys.modules['QVideo.lib.QFilterRack']  # not the class
+_module = sys.modules['QVideo.lib.qfilterrack']  # not the class
 
 
 _racks = []

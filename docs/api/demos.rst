@@ -3,7 +3,7 @@ Demos
 
 Runnable demo applications built on the QVideo framework.
 
-Each demo composes a :class:`~QVideo.lib.QCameraTree.QCameraTree` with one
+Each demo composes a :class:`~QVideo.lib.qcameratree.QCameraTree` with one
 or more QVideo widgets into a standalone window.  All demos use
 :func:`~QVideo.cameras.chooser.choose_camera` to present a camera-selection
 dialog at startup, so no camera-specific code is needed in the demo itself.
@@ -11,7 +11,7 @@ Each demo's entry point is a single call to
 :func:`~QVideo.lib.launch`, which an application of your own can use in the
 same way.
 
-The default application is :class:`~QVideo.QCamcorder.QCamcorder` and can
+The default application is :class:`~QVideo.qcamcorder.QCamcorder` and can
 be launched via the package entry point::
 
     python -m QVideo [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
@@ -54,7 +54,7 @@ all written the same way:
 
 1. A demo is a widget that takes the camera tree as its first argument.
    :class:`~QVideo.demos.demo.Demo` and
-   :class:`~QVideo.QCamcorder.QCamcorder` are the two bases: both make the
+   :class:`~QVideo.qcamcorder.QCamcorder` are the two bases: both make the
    screen and a panel of controls, and both connect the camera to the
    screen.
 2. A demo overrides ``_setupUi()`` and calls ``super()._setupUi()`` first.
@@ -110,7 +110,7 @@ The ladder
    * - :class:`~QVideo.demos.yolodemo.YoloDemo`
      - ``Demo``
      - The same recipe with another detector.
-   * - :class:`~QVideo.QCamcorder.QCamcorder`
+   * - :class:`~QVideo.qcamcorder.QCamcorder`
      - ``QWidget``
      - The camera, the screen and a recorder.
    * - :class:`~QVideo.demos.filterrackdemo.FilterRackDemo`
@@ -220,7 +220,7 @@ FilterRackDemo
 --------------
 
 A camcorder whose frames pass through an editable
-:class:`~QVideo.lib.QFilterRack.QFilterRack`, with three recording modes
+:class:`~QVideo.lib.qfilterrack.QFilterRack`, with three recording modes
 selectable at runtime: **Raw** (unfiltered, at the camera's full rate),
 **Filtered** (the rack's output, at the full rate) and **Display** (the rack's
 output at the throttled display rate).

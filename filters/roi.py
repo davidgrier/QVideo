@@ -1,6 +1,6 @@
 '''ROI crop filter and companion Qt widget.'''
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.QVideoFilter import VideoFilter, QVideoFilter, FilterCode
+from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter, FilterCode
 from pyqtgraph import SpinBox
 from QVideo.lib.videotypes import Image
 

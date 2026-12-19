@@ -18,7 +18,7 @@ class QPlayer(QtCore.QObject):
     '''Plays a video file at its own frame rate, without a window.
 
     The frames are read on a thread of their own by a
-    :class:`~QVideo.lib.QVideoSource.QVideoSource`, so
+    :class:`~QVideo.lib.qvideosource.QVideoSource`, so
     :attr:`source` can be given to a screen, a filter pipeline or anything
     else that takes the frames of a source.  The class that reads the file
     is the one that :mod:`~QVideo.dvr.formats` has for its extension.  When

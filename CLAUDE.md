@@ -192,7 +192,7 @@ in `cameras/chooser.py`.
 in a loop and emitting `newFrame(ndarray)`. It is the standard way to drive a
 camera from the GUI thread.
 
-**`FrameSink`** (`lib/FrameSink.py`) is the consumer side of a source: a mixin
+**`FrameSink`** (`lib/framesink.py`) is the consumer side of a source: a mixin
 with a `source` property whose setter disconnects the old source and connects
 the new one, through two hooks, `_attach(source)` and `_detach(source)`, that
 a consumer overrides.  `QVideoScreen`, `QWebScreen`, `QOverlayWidget` and
@@ -204,7 +204,7 @@ sink side is `upstream`: its `source` is the camera that it wraps.
 `camera.properties` to auto-build a control tree — no manual UI code needed
 per camera. It requires `properties` to be a proper dict (populated via
 `registerProperty`).  A number that has a range (`minimum` and `maximum`, or the
-limits of a GenICam node) is a `'sliderspin'` control: `widgets/QSliderSpinBox`
+limits of a GenICam node) is a `'sliderspin'` control: `widgets/qsliderspinbox`
 is the plain widget, and `lib/_sliderspin.py` makes it a pyqtgraph parameter
 type (the module imports the widget only when a control is made, because
 `QVideo.widgets` imports `QVideo.lib`, and `lib` must not import `widgets` at
@@ -271,7 +271,7 @@ When adding a new backend, update all four of the following:
    help string, and `worker=True` if its library holds the interpreter
    lock), at the position of its priority: `Camera()` tries the backends
    in the order of the table, with the noise camera last.
-2. `QCamcorder.py` — update the flag list in the module docstring.
+2. `qcamcorder.py` — update the flag list in the module docstring.
 3. `demos/__init__.py` — update the flag list in the module docstring.
 4. `tests/test_conformance_<name>.py` — mix `CameraConformance`
    (`tests/conformance.py`) into a `TestCase` that defines `makeCamera()`,
@@ -319,7 +319,7 @@ header and in messages from the page.  It is a `FrameSink` like
 `QVideoScreen` (see `FrameSink` above), so both run on one source.  The old import path
 `QVideo.lib.QWebScreen` still works, with a `DeprecationWarning`.
 
-A browser must pair: `widgets/QWebShareDialog` is a pairing window that
+A browser must pair: `widgets/qwebsharedialog` is a pairing window that
 shows a QR code of `web.pairingUrl` while it is open (`openPairing()`),
 and closing it changes the secret (`closePairing()`); `/join/<secret>`
 sets a session cookie.  Sessions and the secret are guarded by a
@@ -371,7 +371,7 @@ NumPy expressions on whole float images; QVideo does not import numba
 (the `trackpy` extra installs it for trackpy, which finds features about
 five times faster with it).
 
-Filters are applied by `QFilterPipeline` (`lib/QFilterPipeline.py`), a
+Filters are applied by `QFilterPipeline` (`lib/qfilterpipeline.py`), a
 `QVideoSource` whose source is a private stage that filters the frames of
 its `upstream` source, between that source and its consumers (screen, DVR,
 overlays).
@@ -382,12 +382,12 @@ reports a filter that raises, and never touches a widget from the worker
 thread: the rack hands it plain `VideoFilter` objects.
 
 A filter that corrects frames with a reference that the user captures (dark
-frame, flat field) subclasses `ReferenceFilter` (`lib/QReferenceFilter.py`),
+frame, flat field) subclasses `ReferenceFilter` (`lib/qreferencefilter.py`),
 which does the capturing; the subclass implements `_makeReference` and
 `_correct`, and its widget subclasses `QReferenceFilter`.
 
 An overlay's control widget subclasses `QOverlayWidget`
-(`lib/QOverlayWidget.py`), which runs the worker thread; the subclass supplies
+(`lib/qoverlaywidget.py`), which runs the worker thread; the subclass supplies
 the worker, the graphics item and its controls.
 
 `QFilterRack` is a widget that owns a `QFilterPipeline`
@@ -544,8 +544,12 @@ exempt.  A module is named for its main class, in lowercase, with the `Q`
 if the class has one (`qvideosource.py` holds `QVideoSource`;
 `videofilter.py` holds `VideoFilter`), so that the file of a class is found
 by lowercasing its name.  A module of helpers has a short lowercase name.
-The renaming of the modules is in progress (`TODO.md`, step 2): a module
-that still has a CamelCase name is waiting for it.
+`lib/qvideofilter.py` still holds both `VideoFilter` and its widget
+`QVideoFilter` (and `qreferencefilter.py` the pair of `ReferenceFilter`):
+`VideoFilter` gets its own module when it becomes plain Python (`TODO.md`).
+The old CamelCase paths that the documentation or another project used
+(`QVideo._oldnames.MOVED`) import with a `DeprecationWarning` until the
+next major release; do not add to them.
 
 Follow the PyQt camelCase convention for all instance attributes on Qt classes:
 - Use `camelCase` for private attributes (e.g. `self._ignoreSync`,

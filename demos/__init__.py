@@ -1,6 +1,6 @@
 '''Runnable demo applications built on the QVideo framework.
 
-Each demo composes a :class:`~QVideo.lib.QCameraTree.QCameraTree` with one
+Each demo composes a :class:`~QVideo.lib.qcameratree.QCameraTree` with one
 or more QVideo widgets into a standalone window.  All demos use
 :func:`~QVideo.cameras.chooser.choose_camera` to present a camera-selection
 dialog at startup, so no camera-specific code is needed in the demo itself.
@@ -31,7 +31,7 @@ circulardemo
     screen.
 
 filterdemo
-    A fixed :class:`~QVideo.lib.QFilterRack.QFilterRack` of filters that
+    A fixed :class:`~QVideo.lib.qfilterrack.QFilterRack` of filters that
     runs on a worker thread, so that a slow filter leaves the interface
     responsive.
 
@@ -43,11 +43,11 @@ yolodemo
     ONNX model with OpenCV, with no torch.
 
 filterrackdemo
-    A :class:`~QVideo.QCamcorder.QCamcorder` whose frames pass through an
+    A :class:`~QVideo.qcamcorder.QCamcorder` whose frames pass through an
     editable rack, with three recording modes: raw, filtered and displayed.
 
 compositedemo
-    A :class:`~QVideo.QCamcorder.QCamcorder` with a trackpy overlay and a
+    A :class:`~QVideo.qcamcorder.QCamcorder` with a trackpy overlay and a
     checkbox that records the rendered scene, markers included.
 
 combineddemo
@@ -55,11 +55,11 @@ combineddemo
     code: a recipe for combining the ideas above.
 
 roidemo
-    A :class:`~QVideo.QCamcorder.QCamcorder` with a draggable region of
+    A :class:`~QVideo.qcamcorder.QCamcorder` with a draggable region of
     interest; only the pixels inside it are recorded.
 
 webdemo
-    A :class:`~QVideo.QCamcorder.QCamcorder` whose video can also be watched
+    A :class:`~QVideo.qcamcorder.QCamcorder` whose video can also be watched
     on a tablet or phone: a QR code pairs the browser.  Needs
     ``QVideo[stream]``.
 

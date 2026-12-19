@@ -3,7 +3,7 @@ import importlib.util
 import unittest
 from unittest.mock import MagicMock, patch
 from qtpy import QtWidgets
-from QVideo.lib.QCamera import PropertySpec
+from QVideo.lib.qcamera import PropertySpec
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

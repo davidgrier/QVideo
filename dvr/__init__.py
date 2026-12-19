@@ -2,7 +2,7 @@
 
 Provides a composite widget and file I/O classes for recording and
 playing back video streams captured from a
-:class:`~QVideo.lib.QVideoSource.QVideoSource`.
+:class:`~QVideo.lib.qvideosource.QVideoSource`.
 
 Supported formats:
 
@@ -41,19 +41,19 @@ QHDF5Writer
 QHDF5Reader
     HDF5-backed reader for files written by :class:`QHDF5Writer`.
 '''
-from .QDVRWidget import QDVRWidget
-from .QBacklogMonitor import QBacklogMonitor
-from .QSourceSelector import QSourceSelector
-from .QRecorder import QRecorder
-from .QPlayer import QPlayer
-from .QCircularBuffer import QCircularBuffer
-from .QCircularDVRWidget import QCircularDVRWidget
-from .QOpenCVWriter import QOpenCVWriter
-from .QOpenCVReader import QOpenCVReader
-from .QPyAVWriter import QPyAVWriter
-from .QPyAVReader import QPyAVReader
-from .QHDF5Writer import QHDF5Writer
-from .QHDF5Reader import QHDF5Reader
+from .qdvrwidget import QDVRWidget
+from .qbacklogmonitor import QBacklogMonitor
+from .qsourceselector import QSourceSelector
+from .qrecorder import QRecorder
+from .qplayer import QPlayer
+from .qcircularbuffer import QCircularBuffer
+from .qcirculardvrwidget import QCircularDVRWidget
+from .qopencvwriter import QOpenCVWriter
+from .qopencvreader import QOpenCVReader
+from .qpyavwriter import QPyAVWriter
+from .qpyavreader import QPyAVReader
+from .qhdf5writer import QHDF5Writer
+from .qhdf5reader import QHDF5Reader
 
 __all__ = [
     'QDVRWidget',

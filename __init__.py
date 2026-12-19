@@ -6,7 +6,10 @@ except RuntimeError as error:
         'QVideo needs a Qt binding.  Install one with '
         'pip install "QVideo[pyqt6]" (recommended) or '
         'pip install "QVideo[pyqt5]"') from error
+from QVideo import _oldnames
 from QVideo.interactive import Camera, Filter, available_cameras
+
+_oldnames.install()
 
 try:
     __version__ = version('QVideo')

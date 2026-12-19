@@ -7,11 +7,11 @@ Classes
 -------
 QVideoScreen
     A widget that shows the frames in a window, with overlays and mouse
-    handling.  It lives in :mod:`QVideo.lib`.
+    handling.
 QWebScreen
     Serves the frames to web browsers.  See :mod:`QVideo.screens.web`.
 '''
-from QVideo.lib import QVideoScreen
+from QVideo.screens.qvideoscreen import QVideoScreen
 from QVideo.screens.web import QWebScreen
 
 

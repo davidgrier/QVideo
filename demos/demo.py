@@ -8,7 +8,8 @@ Run it directly::
 '''
 
 from qtpy import QtWidgets
-from QVideo.lib import QVideoScreen, QCameraTree, launch
+from QVideo.lib import QCameraTree, launch
+from QVideo.screens import QVideoScreen
 
 
 __all__ = ['Demo']

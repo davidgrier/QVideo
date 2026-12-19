@@ -157,7 +157,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     '''Shows the video of a source in web browsers on the network.
 
-    The counterpart of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` for
+    The counterpart of :class:`~QVideo.screens.qvideoscreen.QVideoScreen` for
     a viewer that is not a Qt window: a tablet, a phone or another computer.
     Several browsers can watch at once.  Tap the page to hide the frame
     readout.  With a ``camera`` the page also offers controls (see below).
@@ -252,7 +252,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
     Notes
     -----
     A frame of more than 8 bits is shown between the levels that it comes
-    with, as :class:`~QVideo.lib.qvideoscreen.QVideoScreen` does: the
+    with, as :class:`~QVideo.screens.qvideoscreen.QVideoScreen` does: the
     explicit :attr:`levels`, then :attr:`autoLevels`, then the levels of the
     frame.  The server needs ``aiohttp``: ``pip install "QVideo[stream]"``.
 

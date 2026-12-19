@@ -3,7 +3,7 @@ Video in a web browser
 
 :class:`~QVideo.screens.web.QWebScreen` serves the video of a source to
 web browsers: a tablet at the bench, a phone, another computer.  It is the
-counterpart of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` for a viewer
+counterpart of :class:`~QVideo.screens.qvideoscreen.QVideoScreen` for a viewer
 that is not a Qt window, and the two can run at the same time on the same
 source.
 

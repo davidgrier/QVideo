@@ -8,7 +8,8 @@ paths that the documentation or another project used, until the next
 major release.  Importing an old path gives the new module itself.
 
 A package that has a class of the old name (``QVideo.lib.QVideoFilter`` is
-the class) keeps it: the import system would bind the module to that
+the class, and so is ``QVideo.lib.QVideoScreen``, which the package makes
+on demand) keeps it: the import system would bind the module to that
 name in the package, so the finder stops that.
 '''
 from __future__ import annotations
@@ -28,8 +29,12 @@ __all__ = ['install', 'MOVED']
 MOVED = {
     'QVideo.QCamcorder': 'QVideo.qcamcorder',
     'QVideo.lib.QVideoFilter': 'QVideo.lib.qvideofilter',
-    'QVideo.lib.QVideoScreen': 'QVideo.lib.qvideoscreen',
+    'QVideo.lib.QVideoScreen': 'QVideo.screens.qvideoscreen',
+    'QVideo.lib.qvideoscreen': 'QVideo.screens.qvideoscreen',
 }
+
+#: The old paths whose last name is also a class that its package keeps.
+_CLASSES = ('QVideo.lib.QVideoFilter', 'QVideo.lib.QVideoScreen')
 
 
 class _KeepsClasses(types.ModuleType):
@@ -37,8 +42,7 @@ class _KeepsClasses(types.ModuleType):
 
     def __setattr__(self, name: str, value: object) -> None:
         old = f'{self.__name__}.{name}'
-        if (old in MOVED and isinstance(value, types.ModuleType)
-                and isinstance(getattr(self, name, None), type)):
+        if old in _CLASSES and isinstance(value, types.ModuleType):
             return
         super().__setattr__(name, value)
 
@@ -70,9 +74,8 @@ class _Finder(importlib.abc.MetaPathFinder):
         if new is None:
             return None
         parent = sys.modules.get(fullname.rpartition('.')[0])
-        if (parent is not None and type(parent) is types.ModuleType
-                and isinstance(getattr(parent, fullname.rpartition('.')[2],
-                                       None), type)):
+        if (fullname in _CLASSES and parent is not None
+                and type(parent) is types.ModuleType):
             parent.__class__ = _KeepsClasses
         return importlib.machinery.ModuleSpec(
             fullname, _Alias(fullname, new))

@@ -1,7 +1,7 @@
 Overlays
 ========
 
-Graphical overlays for :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.
+Graphical overlays for :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
 Each overlay is a :class:`pyqtgraph.GraphicsObject` subclass that renders
 analysis results directly on the live video image.  A companion
@@ -21,7 +21,7 @@ Recording the overlays
 
 Overlays are drawn by the screen, so a recorder connected to the camera does
 not see them.  To record what the screen shows, set
-:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.composite` to ``True`` and
+:attr:`~QVideo.screens.qvideoscreen.QVideoScreen.composite` to ``True`` and
 record from the screen: its ``newFrame`` signal then carries the rendered
 scene (the video frame with the overlays on it) as an ``(H, W, 3)`` RGB
 array, instead of the frame.  The rendering costs time on the interface

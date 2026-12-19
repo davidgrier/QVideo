@@ -41,8 +41,11 @@ OpenCV code.  Steps, in order:
       `screens/web/` (`_screen`, `_page`, `_controls`, `_tailscale`,
       `_qrcode`), `QVideo.lib.QWebScreen` is a shim that warns, the tests,
       docs (`docs/api/screens.rst`), `CLAUDE.md`, READMEs and `pyproject.toml`
-      follow.  *Left:* decide `dnn.py` and `imageops.py`, and when
-      `QVideoScreen` moves to `screens/` (with a lazy re-export in `lib`).
+      follow.  `QVideoScreen` moved to `screens/qvideoscreen.py`
+      (2026-12-19; `QVideo.lib.QVideoScreen` is a lazy alias that warns,
+      and `lib` no longer imports `screens`).  `imageops` is Qt-free.
+      *Left:* decide where `dnn.py` lives (it is plain OpenCV, a helper of
+      the filters and overlays; probably it stays).
       Original text: move the web subsystem (`QWebScreen`,
       `_webpage`, `_webcontrols`, `_qrcode`, `_tailscale`; about 2500
       lines) out of `lib/`, keep `QVideo.lib.QWebScreen` working with a

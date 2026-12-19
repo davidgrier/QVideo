@@ -1,7 +1,8 @@
 '''Finished widgets that an application places beside the video.
 
-Each shows or measures what a :class:`~QVideo.lib.qvideoscreen.QVideoScreen`
-displays, or helps to lay out a window; none is a base class.
+Each shows or measures what a
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen` displays, or helps
+to lay out a window; none is a base class.
 
 Classes
 -------

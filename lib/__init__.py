@@ -27,8 +27,6 @@ QCameraOpener
 QCameraTree
     :class:`~pyqtgraph.parametertree.ParameterTree` widget auto-built
     from a camera's registered properties.
-QVideoScreen
-    Widget that displays frames emitted by a :class:`QVideoSource`.
 VideoFilter
     Base class for composable image-processing filters.
 QFrameRelay
@@ -65,7 +63,6 @@ from .qvideosource import QVideoSource, FrameSource
 from .framesink import FrameSink
 from .remote import QRemoteCamera
 from .qcameratree import QCameraTree
-from .qvideoscreen import QVideoScreen
 from .qfilterpipeline import QFilterPipeline
 from .qfilterrack import QFilterRack
 from .qframerelay import QFrameRelay
@@ -88,7 +85,7 @@ __all__ = [
     'QVideoSource', 'FrameSource', 'FrameSink', 'QCameraTree', 'QRemoteCamera',
     'QCameraOpener',
     'QFilterRack', 'QFilterPipeline', 'QFrameRelay',
-    'QVideoReader', 'QVideoWriter', 'QVideoScreen',
+    'QVideoReader', 'QVideoWriter',
     'QSnapshot', 'QImageSaver',
     'VideoFilter', 'QVideoFilter', 'ReferenceFilter', 'QReferenceFilter',
     'QOverlayWidget',
@@ -96,7 +93,15 @@ __all__ = [
 
 
 def __getattr__(name: str):
-    '''The retired names of the exceptions, which are not Qt objects.'''
+    '''The retired names: the exceptions (not Qt objects) and the screen.'''
     if name in errors._RETIRED:
         return getattr(errors, name)
+    if name == 'QVideoScreen':          # lib must not import screens at load
+        import warnings
+        from QVideo.screens import QVideoScreen
+        warnings.warn('QVideo.lib.QVideoScreen is deprecated and will be '
+                      'removed in the next major release; use '
+                      '"from QVideo.screens import QVideoScreen" instead',
+                      DeprecationWarning, stacklevel=2)
+        return QVideoScreen
     raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

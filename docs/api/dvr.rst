@@ -47,7 +47,7 @@ A recorder does not need a camera.  It takes anything that has a
 frame rate in frames per second.  A
 :class:`~QVideo.lib.qvideosource.QVideoSource` does, as do
 :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` and
-:class:`~QVideo.lib.qvideoscreen.QVideoScreen`, which is how a recording
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen`, which is how a recording
 can hold the filtered frames or the composite scene.
 
 A script records 300 frames of a camera like this::

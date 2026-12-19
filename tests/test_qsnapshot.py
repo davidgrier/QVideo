@@ -6,7 +6,7 @@ import tempfile
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.lib.qsnapshot import QSnapshot
-from QVideo.lib.qvideoscreen import QVideoScreen
+from QVideo.screens.qvideoscreen import QVideoScreen
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 

@@ -6,7 +6,7 @@ from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.demo import Demo
 from QVideo.demos.circulardemo import CircularDemo
 from QVideo.dvr.qcirculardvrwidget import QCircularDVRWidget
-from QVideo.lib.qvideoscreen import QVideoScreen
+from QVideo.screens.qvideoscreen import QVideoScreen
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

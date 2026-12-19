@@ -158,7 +158,7 @@ the frames of a recording as arrays, open it with
 like a list, with no thread and no clock.
 
 :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` and
-:class:`~QVideo.lib.qvideoscreen.QVideoScreen` are latest-wins.  The pipeline
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen` are latest-wins.  The pipeline
 keeps ``depth`` waiting frames (one by default) and reports its drops with
 ``framesDropped``; the screen shows at most one frame per throttle
 interval.
@@ -183,17 +183,17 @@ UI layer
 ``pyqtgraph.ParameterTree`` widget that reads ``camera.properties`` to
 auto-build a control panel — no manual UI code is needed per camera.
 
-:class:`~QVideo.lib.qvideoscreen.QVideoScreen` displays live frames from
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen` displays live frames from
 a :class:`~QVideo.lib.qvideosource.QVideoSource`.  It maintains the
 video aspect ratio by resizing its containing window whenever the frame
 dimensions change.  After each displayed frame it emits ``newFrame``
 carrying either the video frame or, when
-:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.composite` is enabled, the
+:attr:`~QVideo.screens.qvideoscreen.QVideoScreen.composite` is enabled, the
 rendered scene (video + overlays) as an RGBA array.  Its
-:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.fps` property reports the
+:attr:`~QVideo.screens.qvideoscreen.QVideoScreen.fps` property reports the
 effective display rate, so the screen can be used directly as a DVR
 source for composite recording.  Setting
-:attr:`~QVideo.lib.qvideoscreen.QVideoScreen.colormap` applies a
+:attr:`~QVideo.screens.qvideoscreen.QVideoScreen.colormap` applies a
 false-color LUT to grayscale frames at display time without affecting
 the underlying frame data.
 
@@ -211,7 +211,7 @@ Application layer
 -----------------
 
 :class:`~QVideo.qcamcorder.QCamcorder` composes a
-:class:`~QVideo.lib.qvideoscreen.QVideoScreen`,
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen`,
 :class:`~QVideo.lib.qcameratree.QCameraTree`, and
 :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` into a single reusable widget.
 

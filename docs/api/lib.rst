@@ -63,19 +63,13 @@ QCameraTree
 .. automodule:: QVideo.lib.qcameratree
    :members:
 
-QVideoScreen
-------------
-
-.. automodule:: QVideo.lib.qvideoscreen
-   :members:
-
 FrameSink
 ---------
 
 :class:`~QVideo.lib.framesink.FrameSink` is the sink side of a source: a
 mixin with a ``source`` property whose setter connects the new source and
 disconnects the old one.  A screen, a recorder and an overlay widget are
-sinks.  The web screen is in :doc:`screens`.
+sinks.  The screens are in :doc:`screens`.
 
 .. automodule:: QVideo.lib.framesink
    :members:

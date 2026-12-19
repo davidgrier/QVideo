@@ -5,7 +5,7 @@ import unittest
 import warnings
 
 from QVideo import screens
-from QVideo.lib import QVideoScreen
+from QVideo.screens import QVideoScreen
 from QVideo.screens import web
 
 
@@ -16,6 +16,30 @@ class TestScreens(unittest.TestCase):
         self.assertIs(screens.QWebScreen, web.QWebScreen)
         self.assertEqual(sorted(screens.__all__),
                          ['QVideoScreen', 'QWebScreen'])
+
+
+class TestScreenInLib(unittest.TestCase):
+
+    '''QVideo.lib.QVideoScreen still works, and says that it has moved.'''
+
+    def test_the_old_name_warns_and_gives_the_same_class(self):
+        import QVideo.lib
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            old = QVideo.lib.QVideoScreen
+        self.assertIs(old, QVideoScreen)
+        self.assertTrue(any('QVideo.screens' in str(w.message)
+                            for w in caught
+                            if issubclass(w.category, DeprecationWarning)))
+
+    def test_lib_does_not_import_screens_when_it_loads(self):
+        import subprocess
+        import sys
+        code = ('import sys, QVideo.lib\n'
+                'assert "QVideo.screens.qvideoscreen" not in sys.modules\n')
+        result = subprocess.run([sys.executable, '-c', code],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
 
 
 class TestOldHome(unittest.TestCase):

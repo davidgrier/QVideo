@@ -2,7 +2,7 @@
 import unittest
 from qtpy import QtWidgets
 from QVideo.widgets.qhistogramwidget import QHistogramWidget
-from QVideo.lib.qvideoscreen import QVideoScreen
+from QVideo.screens.qvideoscreen import QVideoScreen
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.demo import Demo
 from QVideo.demos.histogramdemo import HistogramDemo

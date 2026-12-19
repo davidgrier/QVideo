@@ -98,7 +98,8 @@ Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 
 ```python
 from QVideo.cameras.Noise import QNoiseCamera
-from QVideo.lib import QVideoScreen, QVideoSource
+from QVideo.lib import QVideoSource
+from QVideo.screens import QVideoScreen
 import pyqtgraph as pg   # after QVideo: QVideo selects the Qt binding
 
 pg.mkQApp()

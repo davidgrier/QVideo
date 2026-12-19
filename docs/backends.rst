@@ -339,7 +339,7 @@ Try it:
 .. code-block:: python
 
    from qtpy import QtWidgets
-   from QVideo.lib import QVideoScreen
+   from QVideo.screens import QVideoScreen
 
    app = QtWidgets.QApplication([])
    tree = QGradientTree().start()

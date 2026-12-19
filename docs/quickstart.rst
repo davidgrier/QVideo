@@ -69,7 +69,8 @@ The minimal wiring is a source connected to a display widget:
 .. code-block:: python
 
    from QVideo.cameras.Noise import QNoiseCamera
-   from QVideo.lib import QVideoScreen, QVideoSource
+   from QVideo.lib import QVideoSource
+   from QVideo.screens import QVideoScreen
    import pyqtgraph as pg   # after QVideo: QVideo selects the Qt binding
 
    app = pg.mkQApp()
@@ -106,7 +107,7 @@ camera and provides the source to display:
 .. code-block:: python
 
    from QVideo.cameras.Noise import QNoiseTree
-   from QVideo.lib import QVideoScreen
+   from QVideo.screens import QVideoScreen
    from qtpy.QtWidgets import QHBoxLayout, QWidget
    import pyqtgraph as pg   # after QVideo and qtpy: they select the binding
 

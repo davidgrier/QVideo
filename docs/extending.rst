@@ -439,7 +439,7 @@ Architecture
 ~~~~~~~~~~~~
 
 Overlays draw analysis results on top of the live video inside
-:class:`~QVideo.lib.qvideoscreen.QVideoScreen`.  Each overlay has three
+:class:`~QVideo.screens.qvideoscreen.QVideoScreen`.  Each overlay has three
 components:
 
 **Worker** (``QObject``, runs in a ``QThread``)
@@ -448,10 +448,10 @@ components:
    analysis off the GUI thread ensures the video display never stutters.
 
 **Graphics item** (``pyqtgraph.GraphicsObject`` or ``pyqtgraph.ScatterPlotItem``)
-   Draws markers in the :class:`~QVideo.lib.qvideoscreen.QVideoScreen` scene.
+   Draws markers in the :class:`~QVideo.screens.qvideoscreen.QVideoScreen` scene.
    Its coordinate system matches the video frame: x increases right, y
    increases downward, with the origin at the top-left corner of the frame.
-   Register it with :meth:`~QVideo.lib.qvideoscreen.QVideoScreen.addOverlay`.
+   Register it with :meth:`~QVideo.screens.qvideoscreen.QVideoScreen.addOverlay`.
 
 **Widget** (:class:`~QVideo.lib.qoverlaywidget.QOverlayWidget`)
    Wires the worker and graphics item together and exposes user-facing
@@ -535,7 +535,8 @@ Wiring an overlay into an application
 
    import pyqtgraph as pg
    from QVideo.cameras.Noise import QNoiseCamera
-   from QVideo.lib import QVideoScreen, QVideoSource
+   from QVideo.lib import QVideoSource
+   from QVideo.screens import QVideoScreen
    from qtpy.QtWidgets import QApplication, QHBoxLayout, QWidget
 
    app = QApplication([])
@@ -557,7 +558,7 @@ Wiring an overlay into an application
    source.start()
    app.exec()
 
-:meth:`~QVideo.lib.qvideoscreen.QVideoScreen.addOverlay` places the graphics
+:meth:`~QVideo.screens.qvideoscreen.QVideoScreen.addOverlay` places the graphics
 item in the screen's coordinate space.  The item is shown and hidden via
 :meth:`~pyqtgraph.Qt.QtWidgets.QGroupBox.toggled` rather than by registering
 or unregistering it, so it appears and disappears without any lag.
@@ -566,7 +567,7 @@ or unregistering it, so it appears and disappears without any lag.
 Composite recording
 ~~~~~~~~~~~~~~~~~~~
 
-When ``screen.composite = True``, :attr:`~QVideo.lib.qvideoscreen.QVideoScreen.newFrame`
+When ``screen.composite = True``, :attr:`~QVideo.screens.qvideoscreen.QVideoScreen.newFrame`
 emits the fully rendered scene — video *and* all overlay markers — as an
 ``(H, W, 4)`` RGBA array.  Connect that signal to a DVR writer to record
 the annotated video:

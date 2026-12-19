@@ -1,11 +1,17 @@
 '''Still-frame capture from a live video stream.'''
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.lib.videotypes import Image
 from QVideo.lib.qimagesaver import QImageSaver
-from QVideo.lib.qvideoscreen import QVideoScreen
 from pathlib import Path
 import numpy as np
 import logging
+
+if TYPE_CHECKING:       # lib does not import screens when it loads
+    from QVideo.screens.qvideoscreen import QVideoScreen
 
 
 logger = logging.getLogger(__name__)

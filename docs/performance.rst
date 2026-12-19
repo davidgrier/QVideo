@@ -222,7 +222,7 @@ What is not measured
 
 * The delay from the camera's hardware timestamp to the pixels of the
   screen.  The *Delay* above ends at the GUI thread, not at the display.
-* The cost of :class:`~QVideo.lib.qvideoscreen.QVideoScreen` (which depends
+* The cost of :class:`~QVideo.screens.qvideoscreen.QVideoScreen` (which depends
   on the window and the graphics system) and of overlays.
 * A camera in a process of its own (``QRemoteCamera``): the start of the
   worker, the copy of each frame through shared memory, and the time that a

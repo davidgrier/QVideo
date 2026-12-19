@@ -2,7 +2,9 @@
 import unittest
 from unittest.mock import MagicMock
 
-from QVideo.lib import FrameSink, QVideoScreen, QOverlayWidget
+from QVideo.lib import FrameSink, QOverlayWidget
+
+from QVideo.screens import QVideoScreen
 from QVideo.dvr.qrecorder import QRecorder
 from QVideo.screens.web import QWebScreen
 

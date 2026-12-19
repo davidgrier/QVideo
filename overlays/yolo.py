@@ -264,7 +264,7 @@ class QYoloOverlay(pg.GraphicsObject):
     A :class:`pyqtgraph.GraphicsObject` that draws axis-aligned
     bounding boxes over detected objects, each with the label of its class
     on a tab at its upper left corner.  Add it to a
-    :class:`~QVideo.lib.qvideoscreen.QVideoScreen` via
+    :class:`~QVideo.screens.qvideoscreen.QVideoScreen` via
     ``screen.addOverlay(widget.overlay)``.
 
     Parameters
@@ -362,7 +362,7 @@ class QYoloWidget(QOverlayWidget):
 
     Runs YOLO inference in a background thread and renders detected
     object bounding boxes as a :class:`QYoloOverlay` on a
-    :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.
+    :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
     Use ``screen.addOverlay(widget.overlay)`` to register the overlay
     graphics item with a screen, and set :attr:`source` to supply video frames.

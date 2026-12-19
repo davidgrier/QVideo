@@ -125,7 +125,7 @@ finished widget that nobody subclasses belongs in `widgets/`.
 `cameras/`, `screens/`, `filters/`, `dvr/` and `overlays/` hold families of
 implementations (`cameras/` also has the table of backends, the code that
 opens a camera from it, and the command-line chooser, all in `chooser.py`;
-`screens/` has the web screen, and `QVideoScreen` stays in `lib/`),
+`screens/` has the window screen, `QVideoScreen`, and the web screen),
 `demos/` the recipes, and `interactive/` the notebook and script front door
 (`Camera()`, `Filter()`).  Update a directory's README when its role or
 contents change.

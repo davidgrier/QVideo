@@ -1,7 +1,8 @@
 '''Unit tests for demos.filterdemo.'''
 import unittest
 from qtpy import QtCore, QtWidgets
-from QVideo.lib import QFilterRack, QFilterPipeline, QVideoScreen
+from QVideo.lib import QFilterRack, QFilterPipeline
+from QVideo.screens import QVideoScreen
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.demo import Demo
 from QVideo.demos.filterdemo import FilterDemo

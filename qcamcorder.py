@@ -26,8 +26,8 @@ If no flag is given, a noise camera is used as a fallback.
 
 import numpy as np
 from qtpy import QtCore, QtWidgets, QtGui
-from QVideo.lib import (QCameraTree, QVideoSource, QVideoScreen, QSnapshot,
-                        launch)
+from QVideo.lib import QCameraTree, QVideoSource, QSnapshot, launch
+from QVideo.screens import QVideoScreen
 from QVideo.widgets import QScrollPanel
 from QVideo.dvr import QDVRWidget
 
@@ -49,7 +49,7 @@ _SHOW_BACKLOG = 0.25
 class QCamcorder(QtWidgets.QWidget):
     '''A widget combining a video screen, camera controls, and DVR.
 
-    Lays out a :class:`~QVideo.lib.qvideoscreen.QVideoScreen` alongside
+    Lays out a :class:`~QVideo.screens.qvideoscreen.QVideoScreen` alongside
     a :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` and an arbitrary
     :class:`~QVideo.lib.qcameratree.QCameraTree` control panel.  Live
     frames from the camera source are routed to the screen; when the DVR

@@ -7,12 +7,12 @@ implementations of one idea:
 
 | Screen | Where | What it does |
 |--------|-------|--------------|
-| `QVideoScreen` | `lib/` (re-exported here) | a widget in a window, with overlays, regions of interest and the mouse |
+| `QVideoScreen` | `qvideoscreen.py` | a widget in a window, with overlays, regions of interest and the mouse |
 | `QWebScreen` | `web/` | serves the frames to web browsers, and lets a paired browser control the camera |
 
-`QVideoScreen` stays in `lib/` for now: applications subclass and import it
-from there, and `lib` must not import widgets from the packages above it when
-it loads.
+`lib` does not import this package when it loads (it is above `lib`);
+`QVideo.lib.QVideoScreen` still works, with a `DeprecationWarning`, until the
+next major release.
 
 `web/` is the web screen: the server (`_screen.py`), the page that it sends
 (`_page.py`), what a page may change (`_controls.py`, the gate between a page

@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.tests.signals import record
-from QVideo.lib.qvideoscreen import QVideoScreen, _AUTO_EVERY
+from QVideo.screens.qvideoscreen import QVideoScreen, _AUTO_EVERY
 from QVideo.lib.videotypes import FrameInfo
 
 

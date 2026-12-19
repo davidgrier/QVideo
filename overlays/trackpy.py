@@ -131,7 +131,7 @@ class QTrackpyOverlay(pg.ScatterPlotItem):
     '''Scatter-plot overlay that marks trackpy particle positions.
 
     A :class:`pyqtgraph.ScatterPlotItem` pre-configured for particle
-    display.  Add it to a :class:`~QVideo.lib.qvideoscreen.QVideoScreen`
+    display.  Add it to a :class:`~QVideo.screens.qvideoscreen.QVideoScreen`
     via ``screen.view.addItem(overlay)``, or use
     ``screen.addOverlay(widget.overlay)``.
     '''
@@ -165,7 +165,7 @@ class QTrackpyWidget(QOverlayWidget):
 
     Runs :func:`trackpy.locate` in a background thread and renders
     detected particle positions as a :class:`QTrackpyOverlay` scatter
-    plot on a :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.
+    plot on a :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
     Use ``screen.addOverlay(widget.overlay)`` to register the overlay
     graphics item with a screen, and set :attr:`source` to supply video frames.

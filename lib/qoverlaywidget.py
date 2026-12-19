@@ -16,7 +16,7 @@ class QOverlayWidget(FrameSink, QtWidgets.QGroupBox):
 
     An overlay analyzes the frames of a source, for example to find
     particles, and draws what it finds on a
-    :class:`~QVideo.lib.qvideoscreen.QVideoScreen`.  The analysis can take
+    :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.  The analysis can take
     longer than a frame, so it runs in a *worker* on a thread of its own.
     This class runs the thread, gives the worker one frame at a time (the
     newest frame that arrives while the worker is busy waits for it),

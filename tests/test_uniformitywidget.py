@@ -4,7 +4,7 @@ import numpy as np
 from qtpy import QtWidgets
 import pyqtgraph as pg
 from QVideo.widgets.quniformitywidget import QUniformityWidget
-from QVideo.lib.qvideoscreen import QVideoScreen
+from QVideo.screens.qvideoscreen import QVideoScreen
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

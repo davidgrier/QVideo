@@ -37,6 +37,17 @@ class TestOldNames(unittest.TestCase):
         self.assertIs(QVideo.lib.QVideoFilter, before)
         self.assertIs(module.QVideoFilter, before)
 
+    def test_the_screen_stays_a_class_in_lib_after_the_old_path(self):
+        module, _ = self.old('QVideo.lib.QVideoScreen')
+        self.addCleanup(sys.modules.pop, 'QVideo.lib.QVideoScreen', None)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            screen = QVideo.lib.QVideoScreen
+        self.assertIsInstance(screen, type)
+        self.assertIs(screen, module.QVideoScreen)
+        self.assertTrue(any(issubclass(w.category, DeprecationWarning)
+                            for w in caught))
+
     def test_from_an_old_path_imports_a_name(self):
         sys.modules.pop('QVideo.lib.QVideoFilter', None)
         self.addCleanup(sys.modules.pop, 'QVideo.lib.QVideoFilter', None)

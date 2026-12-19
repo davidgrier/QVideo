@@ -3,13 +3,14 @@
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.lib._qapp import stopAtQuit
+from QVideo.lib.FrameSink import FrameSink
 from QVideo.lib.videotypes import Image
 
 
 __all__ = ['QOverlayWidget']
 
 
-class QOverlayWidget(QtWidgets.QGroupBox):
+class QOverlayWidget(FrameSink, QtWidgets.QGroupBox):
 
     '''Control widget of an overlay whose analysis runs on a thread.
 
@@ -88,18 +89,11 @@ class QOverlayWidget(QtWidgets.QGroupBox):
         self._layout.setContentsMargins(2, 5, 2, 5)
         self.toggled.connect(self._overlay.setVisible)
 
-    @property
-    def source(self):
-        '''The :class:`~QVideo.lib.QVideoSource.QVideoSource` analyzed.'''
-        return self._source
+    def _detach(self, source) -> None:
+        source.newFrame.disconnect(self._onNewFrame)
 
-    @source.setter
-    def source(self, source) -> None:
-        if self._source is not None:
-            self._source.newFrame.disconnect(self._onNewFrame)
-        self._source = source
-        if source is not None:
-            source.newFrame.connect(self._onNewFrame)
+    def _attach(self, source) -> None:
+        source.newFrame.connect(self._onNewFrame)
 
     @property
     def overlay(self) -> QtWidgets.QGraphicsItem:

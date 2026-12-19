@@ -15,6 +15,9 @@ QCameraError
     ``QDriverError`` and ``QDeviceError``).
 QVideoSource
     Thread that reads frames from a :class:`QCamera` and emits them.
+FrameSink
+    Mixin of what consumes the frames of a source (a screen, a recorder,
+    an overlay): the ``source`` property and its two hooks.
 QRemoteCamera
     A :class:`QCamera` that runs in a process of its own, so that the
     library of a vendor cannot freeze the program.
@@ -58,6 +61,7 @@ from .clickable import clickable
 from .QCamera import QCamera, PropertySpec
 from .errors import QCameraError, QDriverError, QDeviceError
 from .QVideoSource import QVideoSource, FrameSource
+from .FrameSink import FrameSink
 from .remote import QRemoteCamera
 from .QCameraTree import QCameraTree
 from .QVideoScreen import QVideoScreen
@@ -78,7 +82,7 @@ __all__ = [
     'Image', 'FrameInfo',
     'clickable', 'launch',
     'QCamera', 'PropertySpec', 'QCameraError', 'QDriverError', 'QDeviceError',
-    'QVideoSource', 'FrameSource', 'QCameraTree', 'QRemoteCamera',
+    'QVideoSource', 'FrameSource', 'FrameSink', 'QCameraTree', 'QRemoteCamera',
     'QCameraOpener',
     'QFilterRack', 'QFilterPipeline', 'QFrameRelay',
     'QVideoReader', 'QVideoWriter', 'QVideoScreen',

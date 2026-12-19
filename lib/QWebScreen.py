@@ -25,6 +25,7 @@ from qtpy import QtCore
 
 from QVideo.lib import _tailscale, _webcontrols
 from QVideo.lib._qapp import stopAtQuit
+from QVideo.lib.FrameSink import FrameSink
 from QVideo.lib._webpage import DENIED, EXPIRED, PAGE
 from QVideo.lib.imageops import AutoLevels, to8bit
 from QVideo.lib.videotypes import FrameInfo, Image
@@ -152,7 +153,7 @@ class _Client:
             return              # the browser went away
 
 
-class QWebScreen(QtCore.QObject):
+class QWebScreen(FrameSink, QtCore.QObject):
 
     '''Shows the video of a source in web browsers on the network.
 
@@ -347,21 +348,14 @@ class QWebScreen(QtCore.QObject):
     # What to show
     # ------------------------------------------------------------------
 
-    @property
-    def source(self):
-        '''The source whose frames are shown.'''
-        return self._source
+    def _detach(self, source) -> None:
+        source.newFrame.disconnect(self._offer)
 
-    @source.setter
-    def source(self, source) -> None:
-        if self._source is not None:
-            self._source.newFrame.disconnect(self._offer)
-        self._source = source
-        if source is not None:
-            # Direct: the frame is stored in the capture thread, and
-            # encoded in the thread of the server.
-            source.newFrame.connect(
-                self._offer, QtCore.Qt.ConnectionType.DirectConnection)
+    def _attach(self, source) -> None:
+        # Direct: the frame is stored in the capture thread, and encoded
+        # in the thread of the server.
+        source.newFrame.connect(
+            self._offer, QtCore.Qt.ConnectionType.DirectConnection)
 
     @property
     def levels(self) -> tuple[float, float] | None:

@@ -3,6 +3,7 @@ import logging
 from qtpy import QtCore
 from QVideo.lib import QVideoSource
 from QVideo.lib._qapp import stopAtQuit
+from QVideo.lib.FrameSink import FrameSink
 from . import formats
 from .QBacklogMonitor import QBacklogMonitor
 
@@ -13,7 +14,7 @@ __all__ = ['QRecorder']
 logger = logging.getLogger(__name__)
 
 
-class QRecorder(QtCore.QObject):
+class QRecorder(FrameSink, QtCore.QObject):
 
     '''Records the frames of a source to a file, without a window.
 
@@ -114,18 +115,12 @@ class QRecorder(QtCore.QObject):
         self._monitor.behind.connect(self._fellBehind)
         stopAtQuit(self.stop)
 
-    @property
-    def source(self) -> QVideoSource | None:
-        '''The source that supplies the frames.
-
-        Setting it stops a recording that is running.
-        '''
-        return self._source
-
-    @source.setter
-    def source(self, source: QVideoSource | None) -> None:
+    def _detach(self, source: QVideoSource) -> None:
+        '''Changing the source stops a recording that is running.'''
         self.stop()
-        self._source = source
+
+    def _attach(self, source: QVideoSource) -> None:
+        '''Nothing to connect: a recording connects the source itself.'''
 
     @property
     def nframes(self) -> int:

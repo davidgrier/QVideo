@@ -7,6 +7,7 @@ from qtpy import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
 from pyqtgraph import GraphicsLayoutWidget, ImageItem
 
+from QVideo.lib.FrameSink import FrameSink
 from QVideo.lib.QVideoSource import QVideoSource
 from QVideo.lib.QFrameRelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo, Image
@@ -25,7 +26,7 @@ __all__ = ['QVideoScreen']
 _AUTO_EVERY = 5
 
 
-class QVideoScreen(GraphicsLayoutWidget):
+class QVideoScreen(FrameSink, GraphicsLayoutWidget):
 
     '''Video display widget.
 
@@ -134,20 +135,13 @@ class QVideoScreen(GraphicsLayoutWidget):
         self.image = ImageItem(axisOrder='row-major')
         self.view.addItem(self.image)
 
-    @property
-    def source(self) -> QVideoSource | None:
-        '''The video source providing frames to display.'''
-        return self._source
-
-    @source.setter
-    def source(self, source: QVideoSource | None) -> None:
-        if self._source is not None:
-            self._source.shapeChanged.disconnect(self.updateShape)
-        self._source = source
+    def _detach(self, source: QVideoSource) -> None:
+        source.shapeChanged.disconnect(self.updateShape)
         self._relay = None
         self._fitTimer.stop()
-        if source is None:
-            return
+
+    def _attach(self, source: QVideoSource) -> None:
+        self._fitTimer.stop()       # a fit that waits is for the old shape
         self._videoShape = None     # a new source fits the window at once
         self.updateShape(source.shape)
         source.shapeChanged.connect(self.updateShape)

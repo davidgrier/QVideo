@@ -3,9 +3,9 @@ from pathlib import Path
 from time import perf_counter
 
 from QVideo.lib import QCamera
-from QVideo.lib.errors import QDeviceError
+from QVideo.lib.errors import DeviceError
 from QVideo.cameras.OpenCV._devices import (
-    QOpenCVDevices, capture_backend, configure, probe_formats)
+    OpenCVDevices, capture_backend, configure, probe_formats)
 import cv2
 import logging
 
@@ -88,7 +88,7 @@ class QOpenCVCamera(QCamera):
         camera: the unique identifier that the system gives its device, or
         a part of its name (``'C920'``), which must belong to one camera.
         See
-        :meth:`~QVideo.cameras.OpenCV.QOpenCVDevices.devices`.  A path to a
+        :meth:`~QVideo.cameras.OpenCV.OpenCVDevices.devices`.  A path to a
         video file, or the address of a stream, is opened as it is.
         Default: ``0``.
     mirrored : bool
@@ -165,7 +165,7 @@ class QOpenCVCamera(QCamera):
 
         Raises
         ------
-        QDeviceError
+        DeviceError
             If no camera, or more than one, matches the text.
         '''
         if isinstance(spec, int):
@@ -175,11 +175,11 @@ class QOpenCVCamera(QCamera):
             return int(text)
         if '://' in text or Path(text).is_file():
             return spec
-        index = QOpenCVDevices.find(text)
+        index = OpenCVDevices.find(text)
         if index is None:
             known = ', '.join(f'{d.index}: {d.name}'
-                              for d in QOpenCVDevices.devices()) or 'none'
-            raise QDeviceError(
+                              for d in OpenCVDevices.devices()) or 'none'
+            raise DeviceError(
                 f'No single camera matches {text!r}.  The cameras are: '
                 f'{known}.  Give an index, the id of the device, or a part '
                 'of its name that only one camera has.')
@@ -190,7 +190,7 @@ class QOpenCVCamera(QCamera):
         if not isinstance(self._cameraID, int):
             return
         # Never probe: that opens every camera, this one among them.
-        for device in QOpenCVDevices.devices(probe=False):
+        for device in OpenCVDevices.devices(probe=False):
             if device.index == self._cameraID:
                 self._modelName = device.name
                 self.deviceID = device.id or None
@@ -199,7 +199,7 @@ class QOpenCVCamera(QCamera):
     @classmethod
     def deviceNames(cls) -> dict[int, str]:
         '''Return the names of the cameras that the system lists.'''
-        return dict(QOpenCVDevices.cameras())
+        return dict(OpenCVDevices.cameras())
 
     def _initialize(self) -> bool:
         '''Open the OpenCV VideoCapture device and register device properties.

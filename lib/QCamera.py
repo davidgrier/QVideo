@@ -405,7 +405,7 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
 
         Raises
         ------
-        QCameraError
+        CameraError
             If a subclass's :meth:`_initialize` reports why the camera
             cannot be opened by raising it, rather than returning
             ``False``.

@@ -7,15 +7,15 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from QVideo.cameras import gentl
-from QVideo.lib.errors import QCameraError, QDeviceError, QDriverError
+from QVideo.lib.errors import CameraError, DeviceError, DriverError
 
 
 class TestErrors(unittest.TestCase):
 
     def test_hierarchy(self):
-        self.assertTrue(issubclass(QDriverError, QCameraError))
-        self.assertTrue(issubclass(QDeviceError, QCameraError))
-        self.assertTrue(issubclass(QCameraError, RuntimeError))
+        self.assertTrue(issubclass(DriverError, CameraError))
+        self.assertTrue(issubclass(DeviceError, CameraError))
+        self.assertTrue(issubclass(CameraError, RuntimeError))
 
 
 class TestGentlPaths(unittest.TestCase):

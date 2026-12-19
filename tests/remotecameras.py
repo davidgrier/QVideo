@@ -9,7 +9,7 @@ import os
 import numpy as np
 
 from QVideo.cameras.Noise import QNoiseCamera
-from QVideo.lib.errors import QDriverError
+from QVideo.lib.errors import DriverError
 
 __all__ = ('DeepCamera FailingCamera FloatCamera StatesCamera '
            'ShrinkingCamera RefusingCamera ChangingCamera LosingCamera').split()
@@ -20,7 +20,7 @@ class RefusingCamera(QNoiseCamera):
     '''A camera that cannot open, and says why, as one without a producer.'''
 
     def _initialize(self):
-        raise QDriverError('no producer here')
+        raise DriverError('no producer here')
 
 
 class DeepCamera(QNoiseCamera):

@@ -1,4 +1,4 @@
-'''Unit tests for QOpenCVDevices.'''
+'''Unit tests for OpenCVDevices.'''
 import contextlib
 import sys
 import unittest
@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import QVideo.cameras.OpenCV._devices as _devices_module
 from QVideo.cameras.OpenCV._devices import (
-    CameraDevice, QOpenCVDevices, capture_backend)
+    CameraDevice, OpenCVDevices, capture_backend)
 
 
 @contextlib.contextmanager
@@ -87,21 +87,21 @@ class TestCameras(unittest.TestCase):
         ]
         mock_qmd = make_mock_qmediadevices(devs)
         with patch.object(_devices_module, '_QMediaDevices', mock_qmd):
-            result = QOpenCVDevices.cameras()
+            result = OpenCVDevices.cameras()
         self.assertEqual(result, [(0, 'Webcam A'), (1, 'Webcam B')])
 
     def test_cameras_falls_back_to_probe_when_no_qt(self):
         with no_qt_cameras():
-            with patch.object(QOpenCVDevices, '_probe_cameras',
+            with patch.object(OpenCVDevices, '_probe_cameras',
                               return_value=[(0, 'Camera 0')]) as mock_probe:
-                result = QOpenCVDevices.cameras()
+                result = OpenCVDevices.cameras()
         mock_probe.assert_called_once()
         self.assertEqual(result, [(0, 'Camera 0')])
 
     def test_cameras_returns_list(self):
         mock_qmd = make_mock_qmediadevices([])
         with patch.object(_devices_module, '_QMediaDevices', mock_qmd):
-            result = QOpenCVDevices.cameras()
+            result = OpenCVDevices.cameras()
         self.assertIsInstance(result, list)
 
 
@@ -122,18 +122,18 @@ class TestFormats(unittest.TestCase):
         probed = [(640, 480, 1., 30.), (1280, 720, 1., 15.)]
         with patch.object(_devices_module, '_QMediaDevices', mock_qmd):
             with patch('platform.system', return_value='Linux'):
-                with patch.object(QOpenCVDevices, '_probe_formats',
+                with patch.object(OpenCVDevices, '_probe_formats',
                                   return_value=probed) as mock_probe:
-                    result = QOpenCVDevices.formats(0)
+                    result = OpenCVDevices.formats(0)
         # Qt-sourced resolutions are passed to _probe_formats for fps probing
         mock_probe.assert_called_once_with(0, [(640, 480), (1280, 720)])
         self.assertEqual(result, probed)
 
     def test_formats_falls_back_when_no_qt(self):
         with no_qt_cameras():
-            with patch.object(QOpenCVDevices, '_probe_formats',
+            with patch.object(OpenCVDevices, '_probe_formats',
                               return_value=[(640, 480, 1., 30.)]) as mock_probe:
-                result = QOpenCVDevices.formats(0)
+                result = OpenCVDevices.formats(0)
         mock_probe.assert_called_once_with(0, None)
         self.assertEqual(result, [(640, 480, 1., 30.)])
 
@@ -142,16 +142,16 @@ class TestFormats(unittest.TestCase):
         mock_qmd = make_mock_qmediadevices([dev])
         with patch.object(_devices_module, '_QMediaDevices', mock_qmd):
             with patch('platform.system', return_value='Linux'):
-                with patch.object(QOpenCVDevices, '_probe_formats',
+                with patch.object(OpenCVDevices, '_probe_formats',
                                   return_value=[]) as mock_probe:
-                    QOpenCVDevices.formats(0)
+                    OpenCVDevices.formats(0)
         mock_probe.assert_called_once_with(0, None)
 
     def test_formats_returns_list(self):
         with no_qt_cameras():
-            with patch.object(QOpenCVDevices, '_probe_formats',
+            with patch.object(OpenCVDevices, '_probe_formats',
                               return_value=[]):
-                result = QOpenCVDevices.formats(0)
+                result = OpenCVDevices.formats(0)
         self.assertIsInstance(result, list)
 
 
@@ -161,7 +161,7 @@ class TestFindDevice(unittest.TestCase):
         dev0 = make_mock_camera_device(b'/dev/video0', 'Cam0', [])
         dev1 = make_mock_camera_device(b'/dev/video1', 'Cam1', [])
         with patch('platform.system', return_value='Linux'):
-            result = QOpenCVDevices._find_device(1, [dev0, dev1])
+            result = OpenCVDevices._find_device(1, [dev0, dev1])
         self.assertIs(result, dev1)
 
     def test_linux_match_gstreamer_prefixed_id(self):
@@ -169,40 +169,40 @@ class TestFindDevice(unittest.TestCase):
         dev0 = make_mock_camera_device(b'v4l2:///dev/video0', 'Cam0', [])
         dev1 = make_mock_camera_device(b'v4l2:///dev/video1', 'Cam1', [])
         with patch('platform.system', return_value='Linux'):
-            result = QOpenCVDevices._find_device(1, [dev0, dev1])
+            result = OpenCVDevices._find_device(1, [dev0, dev1])
         self.assertIs(result, dev1)
 
     def test_linux_match_null_terminated_id(self):
         '''Handle QByteArray-to-bytes conversion that adds a null byte.'''
         dev0 = make_mock_camera_device(b'/dev/video0\x00', 'Cam0', [])
         with patch('platform.system', return_value='Linux'):
-            result = QOpenCVDevices._find_device(0, [dev0])
+            result = OpenCVDevices._find_device(0, [dev0])
         self.assertIs(result, dev0)
 
     def test_linux_no_match_returns_none(self):
         dev0 = make_mock_camera_device(b'/dev/video0', 'Cam0', [])
         with patch('platform.system', return_value='Linux'):
-            result = QOpenCVDevices._find_device(5, [dev0])
+            result = OpenCVDevices._find_device(5, [dev0])
         self.assertIsNone(result)
 
     def test_non_linux_match_by_index(self):
         dev0 = make_mock_camera_device(b'uid-0', 'Cam0', [])
         dev1 = make_mock_camera_device(b'uid-1', 'Cam1', [])
         with patch('platform.system', return_value='Darwin'):
-            result = QOpenCVDevices._find_device(1, [dev0, dev1])
+            result = OpenCVDevices._find_device(1, [dev0, dev1])
         self.assertIs(result, dev1)
 
     def test_non_linux_out_of_range_returns_none(self):
         dev0 = make_mock_camera_device(b'uid-0', 'Cam0', [])
         with patch('platform.system', return_value='Darwin'):
-            result = QOpenCVDevices._find_device(5, [dev0])
+            result = OpenCVDevices._find_device(5, [dev0])
         self.assertIsNone(result)
 
     def test_windows_match_by_index(self):
         dev0 = make_mock_camera_device(b'uid-0', 'Cam0', [])
         dev1 = make_mock_camera_device(b'uid-1', 'Cam1', [])
         with patch('platform.system', return_value='Windows'):
-            result = QOpenCVDevices._find_device(0, [dev0, dev1])
+            result = OpenCVDevices._find_device(0, [dev0, dev1])
         self.assertIs(result, dev0)
 
 
@@ -211,7 +211,7 @@ class TestFormatsFromDevice(unittest.TestCase):
     def test_single_format(self):
         fmts = [make_mock_format(640, 480, 5., 30.)]
         dev = make_mock_camera_device(b'', 'Cam', fmts)
-        result = QOpenCVDevices._formats_from_device(dev)
+        result = OpenCVDevices._formats_from_device(dev)
         self.assertEqual(result, [(640, 480, 5., 30.)])
 
     def test_multiple_distinct_resolutions(self):
@@ -220,7 +220,7 @@ class TestFormatsFromDevice(unittest.TestCase):
             make_mock_format(1280, 720, 5., 15.),
         ]
         dev = make_mock_camera_device(b'', 'Cam', fmts)
-        result = QOpenCVDevices._formats_from_device(dev)
+        result = OpenCVDevices._formats_from_device(dev)
         self.assertEqual(len(result), 2)
         self.assertIn((640, 480, 5., 30.), result)
         self.assertIn((1280, 720, 5., 15.), result)
@@ -232,7 +232,7 @@ class TestFormatsFromDevice(unittest.TestCase):
             make_mock_format(640, 480, 10., 60.),
         ]
         dev = make_mock_camera_device(b'', 'Cam', fmts)
-        result = QOpenCVDevices._formats_from_device(dev)
+        result = OpenCVDevices._formats_from_device(dev)
         self.assertEqual(len(result), 1)
         w, h, lo, hi = result[0]
         self.assertEqual((w, h), (640, 480))
@@ -246,12 +246,12 @@ class TestFormatsFromDevice(unittest.TestCase):
             make_mock_format(640, 480, 5., 30.),
         ]
         dev = make_mock_camera_device(b'', 'Cam', fmts)
-        result = QOpenCVDevices._formats_from_device(dev)
+        result = OpenCVDevices._formats_from_device(dev)
         self.assertEqual(result, sorted(result))
 
     def test_empty_formats(self):
         dev = make_mock_camera_device(b'', 'Cam', [])
-        result = QOpenCVDevices._formats_from_device(dev)
+        result = OpenCVDevices._formats_from_device(dev)
         self.assertEqual(result, [])
 
 
@@ -265,21 +265,21 @@ class TestProbeCameras(unittest.TestCase):
         cap_fail.isOpened.return_value = False
 
         with patch('cv2.VideoCapture', side_effect=[cap_ok, cap_fail]):
-            result = QOpenCVDevices._probe_cameras()
+            result = OpenCVDevices._probe_cameras()
         self.assertEqual(result, [(0, 'Camera 0')])
 
     def test_returns_list_of_tuples(self):
         cap_fail = MagicMock()
         cap_fail.isOpened.return_value = False
         with patch('cv2.VideoCapture', return_value=cap_fail):
-            result = QOpenCVDevices._probe_cameras()
+            result = OpenCVDevices._probe_cameras()
         self.assertIsInstance(result, list)
 
     def test_empty_when_no_cameras(self):
         cap_fail = MagicMock()
         cap_fail.isOpened.return_value = False
         with patch('cv2.VideoCapture', return_value=cap_fail):
-            result = QOpenCVDevices._probe_cameras()
+            result = OpenCVDevices._probe_cameras()
         self.assertEqual(result, [])
 
 
@@ -289,7 +289,7 @@ class TestProbeFormats(unittest.TestCase):
         cap = MagicMock()
         cap.isOpened.return_value = False
         with patch('cv2.VideoCapture', return_value=cap):
-            result = QOpenCVDevices._probe_formats(0)
+            result = OpenCVDevices._probe_formats(0)
         self.assertEqual(result, [])
 
     def test_uses_v4l2_on_linux(self):
@@ -299,7 +299,7 @@ class TestProbeFormats(unittest.TestCase):
         cap.isOpened.return_value = False
         with patch('platform.system', return_value='Linux'):
             with patch('cv2.VideoCapture', return_value=cap) as mock_cap:
-                QOpenCVDevices._probe_formats(0)
+                OpenCVDevices._probe_formats(0)
         mock_cap.assert_called_once_with(0, cv2.CAP_V4L2)
 
     def test_uses_avfoundation_on_darwin(self):
@@ -308,7 +308,7 @@ class TestProbeFormats(unittest.TestCase):
         cap.isOpened.return_value = False
         with patch('platform.system', return_value='Darwin'):
             with patch('cv2.VideoCapture', return_value=cap) as mock_cap:
-                QOpenCVDevices._probe_formats(0)
+                OpenCVDevices._probe_formats(0)
         mock_cap.assert_called_once_with(0, cv2.CAP_AVFOUNDATION)
 
     def test_uses_msmf_on_windows(self):
@@ -317,7 +317,7 @@ class TestProbeFormats(unittest.TestCase):
         cap.isOpened.return_value = False
         with patch('platform.system', return_value='Windows'):
             with patch('cv2.VideoCapture', return_value=cap) as mock_cap:
-                QOpenCVDevices._probe_formats(0)
+                OpenCVDevices._probe_formats(0)
         mock_cap.assert_called_once_with(0, cv2.CAP_MSMF)
 
     def test_uses_cap_any_elsewhere(self):
@@ -326,7 +326,7 @@ class TestProbeFormats(unittest.TestCase):
         cap.isOpened.return_value = False
         with patch('platform.system', return_value='Java'):
             with patch('cv2.VideoCapture', return_value=cap) as mock_cap:
-                QOpenCVDevices._probe_formats(0)
+                OpenCVDevices._probe_formats(0)
         mock_cap.assert_called_once_with(0, cv2.CAP_ANY)
 
     def test_delegates_to_probe_formats(self):
@@ -337,7 +337,7 @@ class TestProbeFormats(unittest.TestCase):
         with patch('cv2.VideoCapture', return_value=cap):
             with patch('QVideo.cameras.OpenCV._devices.probe_formats',
                        return_value=expected) as mock_pf:
-                result = QOpenCVDevices._probe_formats(0)
+                result = OpenCVDevices._probe_formats(0)
         mock_pf.assert_called_once_with(cap, None)
         self.assertEqual(result, expected)
 
@@ -349,7 +349,7 @@ class TestProbeFormats(unittest.TestCase):
         with patch('cv2.VideoCapture', return_value=cap):
             with patch('QVideo.cameras.OpenCV._devices.probe_formats',
                        return_value=[]) as mock_pf:
-                QOpenCVDevices._probe_formats(0, res)
+                OpenCVDevices._probe_formats(0, res)
         mock_pf.assert_called_once_with(cap, res)
 
     def test_the_device_is_released_when_probing_fails(self):
@@ -359,14 +359,14 @@ class TestProbeFormats(unittest.TestCase):
             with patch('QVideo.cameras.OpenCV._devices.probe_formats',
                        side_effect=RuntimeError('driver error')):
                 with self.assertRaises(RuntimeError):
-                    QOpenCVDevices._probe_formats(0)
+                    OpenCVDevices._probe_formats(0)
         cap.release.assert_called_once_with()
 
     def test_the_device_is_released_when_it_would_not_open(self):
         cap = MagicMock()
         cap.isOpened.return_value = False
         with patch('cv2.VideoCapture', return_value=cap):
-            self.assertEqual(QOpenCVDevices._probe_formats(0), [])
+            self.assertEqual(OpenCVDevices._probe_formats(0), [])
         cap.release.assert_called_once_with()
 
 
@@ -380,7 +380,7 @@ class TestOrdered(unittest.TestCase):
 
     def order(self, system, devices):
         with patch('platform.system', return_value=system):
-            return QOpenCVDevices._ordered(devices)
+            return OpenCVDevices._ordered(devices)
 
     def test_macos_sorts_by_the_unique_id(self):
         # What a MacBook gave with a USB camera: Qt listed the built-in
@@ -421,7 +421,7 @@ class TestDevices(unittest.TestCase):
         with patch('platform.system', return_value=system), \
              patch.object(_devices_module, '_QMediaDevices',
                           make_mock_qmediadevices(qt)):
-            return QOpenCVDevices.devices()
+            return OpenCVDevices.devices()
 
     def test_a_device_has_an_index_a_name_and_an_id(self):
         result = self.devices('Linux', [device(b'/dev/video0', 'Webcam')])
@@ -440,15 +440,15 @@ class TestDevices(unittest.TestCase):
 
     def test_without_qt_the_cameras_have_no_id(self):
         with no_qt_cameras(), \
-             patch.object(QOpenCVDevices, '_probe_cameras',
+             patch.object(OpenCVDevices, '_probe_cameras',
                           return_value=[(0, 'Camera 0')]):
-            result = QOpenCVDevices.devices()
+            result = OpenCVDevices.devices()
         self.assertEqual(result, [CameraDevice(0, 'Camera 0', '')])
 
     def test_without_qt_and_without_probing_there_is_nothing_to_list(self):
         with no_qt_cameras(), \
-             patch.object(QOpenCVDevices, '_probe_cameras') as probe:
-            self.assertEqual(QOpenCVDevices.devices(probe=False), [])
+             patch.object(OpenCVDevices, '_probe_cameras') as probe:
+            self.assertEqual(OpenCVDevices.devices(probe=False), [])
         probe.assert_not_called()
 
     def test_the_formats_are_those_of_the_camera_opencv_opens(self):
@@ -456,7 +456,7 @@ class TestDevices(unittest.TestCase):
         builtin = make_mock_camera_device(b'47B4B64B', 'FaceTime', [])
         usb = make_mock_camera_device(b'0x1110000046d08e5', 'C920', [])
         with patch('platform.system', return_value='Darwin'):
-            self.assertIs(QOpenCVDevices._find_device(0, [builtin, usb]), usb)
+            self.assertIs(OpenCVDevices._find_device(0, [builtin, usb]), usb)
 
 
 class TestFind(unittest.TestCase):
@@ -466,9 +466,9 @@ class TestFind(unittest.TestCase):
                CameraDevice(2, 'HD Pro Webcam C922', '0x1120000046d085c')]
 
     def find(self, spec):
-        with patch.object(QOpenCVDevices, 'devices',
+        with patch.object(OpenCVDevices, 'devices',
                           return_value=self.CAMERAS):
-            return QOpenCVDevices.find(spec)
+            return OpenCVDevices.find(spec)
 
     def test_an_index_that_exists(self):
         self.assertEqual(self.find(1), 1)
@@ -521,6 +521,6 @@ class TestQt5Names(unittest.TestCase):
         with patch.object(_devices_module, '_QMediaDevices', None), \
                 patch.object(_devices_module, '_QCameraInfo', qci), \
                 patch('platform.system', return_value='Darwin'):
-            found = QOpenCVDevices.devices(probe=False)
+            found = OpenCVDevices.devices(probe=False)
         self.assertEqual([(d.index, d.name) for d in found],
                          [(0, 'USB'), (1, 'FaceTime')])

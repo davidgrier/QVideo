@@ -23,7 +23,7 @@ The frames themselves are in a ring of shared memory.
 answer, one request at a time.  The worker answers with ``(REPLY, ok, value)``:
 *value* is the result if *ok* is true, and the text ``'ErrorType: message'`` if
 it is not, which the proxy raises as a
-:class:`~QVideo.lib.errors.QCameraError`.  The worker handles a request in the
+:class:`~QVideo.lib.errors.CameraError`.  The worker handles a request in the
 thread that serves, while another thread reads the camera, and the camera
 serializes the two, so a request waits for the frame that is being read.
 The requests are
@@ -137,7 +137,7 @@ camera and the ring as it does for ``close``, and exits.
 
 *Death of the worker* (a crash of the vendor's library, or a kill).  The
 connection closes, so a request that is waiting fails with a
-:class:`~QVideo.lib.errors.QCameraError`, and so does every request after it.
+:class:`~QVideo.lib.errors.CameraError`, and so does every request after it.
 The proxy remembers that the camera is lost, with the exit code of the process,
 and the next read closes the proxy and emits ``lost``, as a camera in the
 program does.  Nothing waits.

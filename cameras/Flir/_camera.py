@@ -15,7 +15,7 @@ class QFlirCamera(QGenicamCamera):
     environment variable set by the Spinnaker installer.
 
     If the packages, the producer or the camera cannot be found,
-    instantiation raises :exc:`~QVideo.lib.errors.QCameraError` with a
+    instantiation raises :exc:`~QVideo.lib.errors.CameraError` with a
     message describing what is missing.  Run
     ``python -m QVideo.cameras.gentl Spinnaker_GenTL.cti`` for a step-by-step
     diagnosis.

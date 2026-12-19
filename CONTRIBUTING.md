@@ -107,7 +107,7 @@ In outline:
 If the hardware SDK is an optional dependency, import it inside
 `try/except (ImportError, ModuleNotFoundError)` together with every name
 derived from it, and tell the user what to install when it is missing
-(`QDriverError`) or when the camera is not found (`QDeviceError`).
+(`DriverError`) or when the camera is not found (`DeviceError`).
 
 You may not own every camera that you add support for.  Say in the pull
 request what you tested on hardware and what is only tested against a mock;

@@ -6,7 +6,7 @@ import logging
 import re
 import time
 from QVideo.lib import QCamera
-from QVideo.lib.errors import QDeviceError
+from QVideo.lib.errors import DeviceError
 from typing import ClassVar
 
 try:
@@ -169,7 +169,7 @@ class QVivaCamera(QCamera):
         if self._cameraID >= len(devices):
             devices += vg.discover()
         if self._cameraID >= len(devices):
-            raise QDeviceError(
+            raise DeviceError(
                 f'{type(self).__name__}: no camera {self._cameraID} '
                 f'({len(devices)} found by viva-genicam).')
         info = devices[self._cameraID]

@@ -22,7 +22,7 @@ class QMVCamera(QGenicamCamera):
         :class:`~QVideo.cameras.Flir.QFlirCamera` instead.
 
     If mvIMPACT SDK is not installed, or the producer or camera cannot be
-    found, instantiation raises :exc:`~QVideo.lib.errors.QCameraError`
+    found, instantiation raises :exc:`~QVideo.lib.errors.CameraError`
     with a message describing what is missing.  Run
     ``python -m QVideo.cameras.gentl mvGenTLProducer.cti`` for a
     step-by-step diagnosis.

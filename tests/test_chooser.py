@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 from qtpy import QtWidgets
 import QVideo.cameras.chooser as chooser_module
-from QVideo.lib.errors import QDriverError
+from QVideo.lib.errors import DriverError
 from QVideo.cameras.chooser import (camera_parser, choose_camera, make_tree,
                                     open_camera, BACKENDS, _BackendEntry,
                                     _CAMERAS)
@@ -251,7 +251,7 @@ class TestTheWorker(unittest.TestCase):
 
     def test_the_class_may_refuse_before_a_worker_starts(self):
         # No producer: say so here, in milliseconds, not after a process.
-        refusal = QDriverError('no producer')
+        refusal = DriverError('no producer')
         cls = MagicMock()
         cls.precheck.side_effect = refusal
         errors = []
@@ -462,9 +462,9 @@ class TestChooseCameraFallback(unittest.TestCase):
 
     def test_driver_error_reason_is_logged_before_fallback(self):
         from QVideo.cameras.Noise import QNoiseTree
-        from QVideo.lib.errors import QDriverError
+        from QVideo.lib.errors import DriverError
         reason = 'GENICAM_GENTL64_PATH is not set'
-        fake = MagicMock(side_effect=QDriverError(reason))
+        fake = MagicMock(side_effect=DriverError(reason))
         module = MagicMock(QFlirCamera=fake)
         with patch('sys.argv', ['prog', '-f']):
             with patch('QVideo.cameras.chooser.logger') as mock_logger:

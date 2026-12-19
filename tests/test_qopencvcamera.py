@@ -9,8 +9,8 @@ from QVideo.tests.signals import record
 from QVideo.cameras.OpenCV._camera import QOpenCVCamera
 import QVideo.cameras.OpenCV._devices as _devices_module
 
-from QVideo.cameras.OpenCV._devices import CameraDevice, QOpenCVDevices
-from QVideo.lib.errors import QDeviceError
+from QVideo.cameras.OpenCV._devices import CameraDevice, OpenCVDevices
+from QVideo.lib.errors import DeviceError
 
 
 @contextlib.contextmanager
@@ -598,7 +598,7 @@ class TestProbeProperties(unittest.TestCase):
 class TestDeviceNames(unittest.TestCase):
 
     def test_the_system_lists_the_cameras(self):
-        with patch('QVideo.cameras.OpenCV._camera.QOpenCVDevices.cameras',
+        with patch('QVideo.cameras.OpenCV._camera.OpenCVDevices.cameras',
                    return_value=[(0, 'Front'), (1, 'Back')]):
             self.assertEqual(QOpenCVCamera.deviceNames(),
                              {0: 'Front', 1: 'Back'})
@@ -716,7 +716,7 @@ class TestWhichCamera(unittest.TestCase):
                CameraDevice(2, 'HD Pro Webcam C922', '0x1120000046d085c')]
 
     def resolve(self, spec):
-        with patch.object(QOpenCVDevices, 'devices',
+        with patch.object(OpenCVDevices, 'devices',
                           return_value=self.CAMERAS):
             return QOpenCVCamera._resolve(spec)
 
@@ -741,7 +741,7 @@ class TestWhichCamera(unittest.TestCase):
             self.assertEqual(self.resolve(video.name), video.name)
 
     def test_a_name_that_no_camera_has_is_refused_with_the_list(self):
-        with self.assertRaises(QDeviceError) as caught:
+        with self.assertRaises(DeviceError) as caught:
             self.resolve('Logitech')
         message = str(caught.exception)
         self.assertIn("'Logitech'", message)
@@ -749,17 +749,17 @@ class TestWhichCamera(unittest.TestCase):
         self.assertIn('1: FaceTime HD Camera', message)
 
     def test_a_name_that_two_cameras_have_is_refused(self):
-        with self.assertRaises(QDeviceError):
+        with self.assertRaises(DeviceError):
             self.resolve('webcam')
 
     def test_the_camera_opens_the_index_that_the_name_stands_for(self):
-        with patch.object(QOpenCVDevices, 'devices',
+        with patch.object(OpenCVDevices, 'devices',
                           return_value=self.CAMERAS):
             camera = make_camera(cameraID='FaceTime')
         self.assertEqual(camera._cameraID, 1)
 
     def test_an_open_camera_knows_its_name_and_its_id(self):
-        with patch.object(QOpenCVDevices, 'devices',
+        with patch.object(OpenCVDevices, 'devices',
                           return_value=self.CAMERAS):
             camera = make_camera(cameraID=0)
         self.assertEqual(camera.modelName, 'HD Pro Webcam C920')
@@ -767,7 +767,7 @@ class TestWhichCamera(unittest.TestCase):
 
     def test_opening_a_camera_does_not_open_the_others_to_name_it(self):
         with no_qt_cameras():
-            with patch.object(QOpenCVDevices, '_probe_cameras') as probe:
+            with patch.object(OpenCVDevices, '_probe_cameras') as probe:
                 camera = make_camera(cameraID=0)
         probe.assert_not_called()
         self.assertIsNone(camera.deviceID)

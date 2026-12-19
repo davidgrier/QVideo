@@ -51,11 +51,23 @@ OpenCV code.  Steps, in order:
       then consider `dnn.py` and `imageops.py`.  Update `CLAUDE.md`, the
       READMEs, `docs/api/`, `pyproject.toml` (packages and package-dir) and
       the module-versus-class caveat.
-- [ ] **2. One naming convention for modules, and a meaning for `Q`.**  Say
-      in `CLAUDE.md` what `Q` marks (proposal: a `QObject`), and what a
-      module is named after (proposal: its main class, as in `lib/` and
-      `dvr/`; `filters/` names them after their topic).  Document the
-      `VideoFilter`/`QVideoFilter` pair before renaming anything.
+- [ ] **2. One naming convention for modules, and a meaning for `Q`.**
+      *Decided 2026-12-19:* `Q` marks a `QObject`; pure Python has none;
+      applications and recipes are exempt; a module is named for its main
+      class in lowercase, with the `Q` if the class has one (written in
+      `CLAUDE.md`).  The shims go at the next major release, so the final
+      names are used now.  In order, each step green and committed:
+      - [x] classes: `CameraError`, `DriverError`, `DeviceError`,
+            `OpenCVDevices` (the old exception names warn).
+      - [ ] modules of `lib/`, `dvr/` and `widgets/` to lowercase (about
+            40; `core.ignorecase` is true, so `git mv` goes through a
+            temporary name).  A module that held a class without `Q`
+            takes the plain name: `videofilter`, `referencefilter`.
+            The old CamelCase import paths that `docs/` names keep an
+            alias that warns (`sys.modules` hook in the package, since a
+            file cannot stand beside its lowercase twin).
+      - [ ] `VideoFilter`/`QVideoFilter` pair documented, and the
+            `QObject` filters made plain Python in step 3.
 - [ ] **3. A plain-Python `VideoFilter`.**  Qt only in the widget layer, so
       that filters run in scripts, notebooks and worker processes without a
       `QApplication`, and test without one.  Read `VideoFilter` and every

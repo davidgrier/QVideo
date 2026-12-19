@@ -5,7 +5,7 @@ import types
 import unittest
 from unittest.mock import MagicMock, patch
 from qtpy import QtWidgets
-from QVideo.lib.errors import QDeviceError
+from QVideo.lib.errors import DeviceError
 from QVideo.tests.signals import record
 
 try:
@@ -142,7 +142,7 @@ class TestOpen(unittest.TestCase):
     def test_a_missing_camera_is_reported(self):
         with patch.object(MODULE.vg, 'discover_u3v', return_value=[]), \
                 patch.object(MODULE.vg, 'discover', return_value=[]):
-            with self.assertRaises(QDeviceError):
+            with self.assertRaises(DeviceError):
                 QVivaCamera()
 
     def test_the_gige_search_waits_until_usb_has_none_left(self):

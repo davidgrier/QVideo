@@ -10,9 +10,9 @@ QCamera
 PropertySpec
     What a camera says about one of its properties (getter, setter, type
     and limits).
-QCameraError
+CameraError
     Base class for failures to open a camera (see also
-    ``QDriverError`` and ``QDeviceError``).
+    ``DriverError`` and ``DeviceError``).
 QVideoSource
     Thread that reads frames from a :class:`QCamera` and emits them.
 FrameSink
@@ -59,7 +59,8 @@ QImageSaver
 from .videotypes import Image, FrameInfo
 from .clickable import clickable
 from .QCamera import QCamera, PropertySpec
-from .errors import QCameraError, QDriverError, QDeviceError
+from . import errors
+from .errors import CameraError, DriverError, DeviceError
 from .QVideoSource import QVideoSource, FrameSource
 from .FrameSink import FrameSink
 from .remote import QRemoteCamera
@@ -81,7 +82,7 @@ from .QSnapshot import QSnapshot
 __all__ = [
     'Image', 'FrameInfo',
     'clickable', 'launch',
-    'QCamera', 'PropertySpec', 'QCameraError', 'QDriverError', 'QDeviceError',
+    'QCamera', 'PropertySpec', 'CameraError', 'DriverError', 'DeviceError',
     'QVideoSource', 'FrameSource', 'FrameSink', 'QCameraTree', 'QRemoteCamera',
     'QCameraOpener',
     'QFilterRack', 'QFilterPipeline', 'QFrameRelay',
@@ -90,3 +91,10 @@ __all__ = [
     'VideoFilter', 'QVideoFilter', 'ReferenceFilter', 'QReferenceFilter',
     'QOverlayWidget',
 ]
+
+
+def __getattr__(name: str):
+    '''The retired names of the exceptions, which are not Qt objects.'''
+    if name in errors._RETIRED:
+        return getattr(errors, name)
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

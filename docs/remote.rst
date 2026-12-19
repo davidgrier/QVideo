@@ -84,11 +84,11 @@ any other.
 If the worker does not start
 ----------------------------
 
-Opening raises :exc:`~QVideo.lib.errors.QCameraError` with a message that
+Opening raises :exc:`~QVideo.lib.errors.CameraError` with a message that
 begins ``Cannot open the KEY camera``, and the rest says why:
 
 * The camera's own message, for example that no camera was found or that the
-  GenTL producer is missing.  A message that is not a ``QCameraError`` (a
+  GenTL producer is missing.  A message that is not a ``CameraError`` (a
   bug, or a key that the table does not have) prints the traceback of the
   worker on the terminal of the program as well.
 * ``it did not answer``: the worker took more than 30 s.  The vendor's library

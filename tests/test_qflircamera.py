@@ -72,7 +72,7 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
     sys.modules.setdefault(_name, _mod)
 
 import os
-from QVideo.lib.errors import QDeviceError, QDriverError
+from QVideo.lib.errors import DeviceError, DriverError
 from QVideo.cameras.Genicam._camera import QGenicamCamera
 from QVideo.cameras.Flir._camera import QFlirCamera
 
@@ -135,13 +135,13 @@ class TestProducer(unittest.TestCase):
     def test_raises_without_producer(self):
         with patch.object(QFlirCamera, 'producer', None), \
              patch.object(QFlirCamera, '_producerFilenames', ()):
-            with self.assertRaises(QDriverError):
+            with self.assertRaises(DriverError):
                 QFlirCamera()
 
     def test_unset_env_message_names_file_and_hint(self):
         with patch.object(QFlirCamera, 'producer', None), \
              patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(QDriverError) as ctx:
+            with self.assertRaises(DriverError) as ctx:
                 QFlirCamera()
         message = str(ctx.exception)
         self.assertIn('GENICAM_GENTL64_PATH is not set', message)
@@ -151,7 +151,7 @@ class TestProducer(unittest.TestCase):
     def test_missing_cti_message_lists_searched_dirs(self):
         with patch.object(QFlirCamera, 'producer', None), \
              patch.dict(os.environ, {'GENICAM_GENTL64_PATH': '/no/dir'}):
-            with self.assertRaises(QDriverError) as ctx:
+            with self.assertRaises(DriverError) as ctx:
                 QFlirCamera()
         message = str(ctx.exception)
         self.assertIn('Spinnaker_GenTL.cti not found', message)
@@ -163,7 +163,7 @@ class TestProducer(unittest.TestCase):
         harvester.device_info_list = []
         with patch.object(QFlirCamera, 'producer', _PRODUCER), \
              patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaises(QDeviceError) as ctx:
+            with self.assertRaises(DeviceError) as ctx:
                 QFlirCamera()
         self.assertIn('0 found', str(ctx.exception))
 

@@ -13,7 +13,7 @@ import numpy as np
 from qtpy import QtCore
 
 from QVideo.lib.remote.protocol import DTYPES, EVENT, HEADER, NOTICE, REPLY
-from QVideo.lib.errors import QCameraError
+from QVideo.lib.errors import CameraError
 from QVideo.lib.QCamera import QCamera
 
 logger = logging.getLogger(__name__)
@@ -44,11 +44,11 @@ class QRemoteCamera(QCamera):
     **Settings.**  A property is read and written in the worker, and the call
     waits for the answer, which waits for the frame that the worker is reading.
     A failure in the worker raises
-    :exc:`~QVideo.lib.errors.QCameraError` here, with its message.
+    :exc:`~QVideo.lib.errors.CameraError` here, with its message.
 
     **When the worker goes.**  A worker that ends (the vendor's library
     crashed, or the process was killed) makes every request raise
-    :exc:`~QVideo.lib.errors.QCameraError`, and the next read makes the camera
+    :exc:`~QVideo.lib.errors.CameraError`, and the next read makes the camera
     lost, as it does for a camera in the program: the camera closes and emits
     ``lost`` with the reason, and the program goes on.  A failure of the
     worker to read a frame is logged here, with its message, at most once a
@@ -64,7 +64,7 @@ class QRemoteCamera(QCamera):
     :mod:`QVideo.lib.remote.protocol`.
 
     It is available on macOS and Linux.  On Windows opening it raises
-    :exc:`~QVideo.lib.errors.QCameraError`.
+    :exc:`~QVideo.lib.errors.CameraError`.
 
     Parameters
     ----------
@@ -81,7 +81,7 @@ class QRemoteCamera(QCamera):
 
     Raises
     ------
-    QVideo.lib.errors.QCameraError
+    QVideo.lib.errors.CameraError
         If the worker does not open the camera within :attr:`OPENING`
         seconds, or ends first, or says that it cannot (no camera, no
         producer), or on Windows.
@@ -136,7 +136,7 @@ class QRemoteCamera(QCamera):
         '''Start the worker, wait for it to open the camera and copy its
         properties and methods.'''
         if sys.platform == 'win32':
-            raise QCameraError('A camera in a process of its own is not '
+            raise CameraError('A camera in a process of its own is not '
                                'available on Windows yet')
         self._ended = self._closing = self._opened = False
         self._replies = queue.Queue()
@@ -166,7 +166,7 @@ class QRemoteCamera(QCamera):
         if not ok:
             self._kill()
             self._release()
-            raise QCameraError(f'Cannot open the {self._key} camera: '
+            raise CameraError(f'Cannot open the {self._key} camera: '
                                f'{message}')
         self._opened = True
         self._register(self._call('describe'))
@@ -205,7 +205,7 @@ class QRemoteCamera(QCamera):
 
     def _deinitialize(self) -> None:
         self._closing = True            # the end of the worker is expected
-        with contextlib.suppress(QCameraError, EOFError, OSError):
+        with contextlib.suppress(CameraError, EOFError, OSError):
             self._call('close')
         process = self._process
         if process is not None:
@@ -248,10 +248,10 @@ class QRemoteCamera(QCamera):
                 self._rpc.send((op, args))
                 ok, value = self._receive()
         except (EOFError, OSError) as ex:
-            raise QCameraError(f'The {self._key} camera process '
+            raise CameraError(f'The {self._key} camera process '
                                f'has ended ({op})') from ex
         if not ok:
-            raise QCameraError(f'{self._remoteName}.{op}: {value}')
+            raise CameraError(f'{self._remoteName}.{op}: {value}')
         return value
 
     def _receive(self, timeout: float | None = None) -> tuple:
@@ -445,7 +445,7 @@ class QRemoteCamera(QCamera):
         if ring is None or generation != self._generation:
             try:
                 name, self._capacity, self._generation = self._call('ring')
-            except QCameraError as ex:      # the worker has gone
+            except CameraError as ex:      # the worker has gone
                 logger.warning(f'No ring for the frame: {ex}')
                 return False, None
             if ring is not None:

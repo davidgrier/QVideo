@@ -50,7 +50,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 
 from QVideo.lib import QCamera
-from QVideo.lib.errors import QDeviceError, QDriverError
+from QVideo.lib.errors import DeviceError, DriverError
 from QVideo.cameras import gentl
 
 if TYPE_CHECKING:
@@ -104,7 +104,7 @@ class QGenicamCamera(QCamera):
     Subclasses **must** set the :attr:`producer` class attribute to the path
     of the appropriate ``.cti`` file before instantiating.  Attempting to
     instantiate :class:`QGenicamCamera` directly raises
-    :exc:`~QVideo.lib.errors.QDriverError`.
+    :exc:`~QVideo.lib.errors.DriverError`.
 
     Every access to the node map holds the camera lock, which
     serializes it with the reads of frames (see the module docstring).
@@ -229,14 +229,14 @@ class QGenicamCamera(QCamera):
             self._harvester.add_file(producer)
             self._harvester.update()
         except Exception as ex:
-            raise QDriverError(
+            raise DriverError(
                 f'{type(self).__name__}: cannot load GenTL producer '
                 f'{producer}: {ex}') from ex
         try:
             self._device = self._harvester.create(self._cameraID)
         except Exception as ex:
             count = len(self._harvester.device_info_list)
-            raise QDeviceError(
+            raise DeviceError(
                 f'{type(self).__name__}: cannot open camera '
                 f'{self._cameraID} ({count} found via {Path(producer).name}'
                 f'): {ex}\n'
@@ -253,7 +253,7 @@ class QGenicamCamera(QCamera):
                      'loading manually from device port')
         self._nodeMap = self._loadNodeMap(self._device)
         if self._nodeMap is None:
-            raise QDeviceError(
+            raise DeviceError(
                 f'{type(self).__name__}: cannot read the GenICam '
                 'node map from the camera')
 
@@ -312,7 +312,7 @@ class QGenicamCamera(QCamera):
 
         Raises
         ------
-        QDriverError
+        DriverError
             If no producer is configured, ``GENICAM_GENTL64_PATH`` is
             unset, or the producer file is not on that path.
         '''
@@ -320,17 +320,17 @@ class QGenicamCamera(QCamera):
             return str(cls.producer)
         name = cls.__name__
         if not cls._producerFilenames:
-            raise QDriverError(f'{name}: no GenTL producer configured')
+            raise DriverError(f'{name}: no GenTL producer configured')
         wanted = ' or '.join(cls._producerFilenames)
         hint = f'\n{cls._producerHint}' if cls._producerHint else ''
         if not gentl.gentlPaths():
-            raise QDriverError(
+            raise DriverError(
                 f'{name}: {gentl.ENV} is not set, so {wanted} cannot be '
                 f'located.{hint}')
         found = cls._findProducer(*cls._producerFilenames)
         if found is None:
             searched = os.pathsep.join(gentl.gentlPaths())
-            raise QDriverError(
+            raise DriverError(
                 f'{name}: {wanted} not found in {gentl.ENV} '
                 f'({searched}).{hint}')
         return found
@@ -427,7 +427,7 @@ class QGenicamCamera(QCamera):
 
         Raises
         ------
-        QDriverError
+        DriverError
             If no producer is configured, ``GENICAM_GENTL64_PATH`` is
             unset, or the producer file is not on that path.
         '''

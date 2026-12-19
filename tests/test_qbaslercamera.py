@@ -72,7 +72,7 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
                     ('genicam.gentl',   _mock_gentl)]:
     sys.modules.setdefault(_name, _mod)
 
-from QVideo.lib.errors import QDriverError
+from QVideo.lib.errors import DriverError
 from QVideo.cameras.Genicam._camera import QGenicamCamera
 from QVideo.cameras.Basler._camera import QBaslerCamera
 
@@ -134,7 +134,7 @@ class TestProducer(unittest.TestCase):
 
     def test_raises_without_producer(self):
         with patch.object(QBaslerCamera, 'producer', None):
-            with self.assertRaises(QDriverError):
+            with self.assertRaises(DriverError):
                 QBaslerCamera()
 
     def test_opens_with_mocked_hardware(self):

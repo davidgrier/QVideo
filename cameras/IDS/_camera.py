@@ -15,7 +15,7 @@ class QIDSCamera(QGenicamCamera):
     environment variable set by the IDS peak installer.
 
     If IDS peak is not installed, or the producer or camera cannot be
-    found, instantiation raises :exc:`~QVideo.lib.errors.QCameraError`
+    found, instantiation raises :exc:`~QVideo.lib.errors.CameraError`
     with a message describing what is missing.  Run
     ``python -m QVideo.cameras.gentl ids_u3vgentl.cti`` for a
     step-by-step diagnosis.

@@ -473,7 +473,7 @@ pages — the top navbar handles navigation for small sites.
 ## OpenCV camera configuration
 
 Resolution and format utilities live in `cameras/OpenCV/_devices.py` alongside
-`QOpenCVDevices`.  The key functions are `probe_formats`, `probe_resolutions`,
+`OpenCVDevices`.  The key functions are `probe_formats`, `probe_resolutions`,
 and `configure`.
 
 `QOpenCVCamera` configures resolution and frame rate once at device-open time
@@ -535,6 +535,17 @@ per-file ignores to re-exports in `__init__.py` and the stubs and mocks of
 the tests.  A class-level list or dict is a tuple or a `ClassVar`.
 
 ## Naming conventions
+
+**`Q` means a Qt object.**  A library class that is a `QObject` (a widget,
+a thread, a camera) has a leading `Q`; a class of pure Python does not
+(`VideoFilter`, `FrameSink`, `CameraError`).  Applications and recipes
+(`QCamcorder`, the classes of `demos/`) are named for what they are and are
+exempt.  A module is named for its main class, in lowercase, with the `Q`
+if the class has one (`qvideosource.py` holds `QVideoSource`;
+`videofilter.py` holds `VideoFilter`), so that the file of a class is found
+by lowercasing its name.  A module of helpers has a short lowercase name.
+The renaming of the modules is in progress (`TODO.md`, step 2): a module
+that still has a CamelCase name is waiting for it.
 
 Follow the PyQt camelCase convention for all instance attributes on Qt classes:
 - Use `camelCase` for private attributes (e.g. `self._ignoreSync`,

@@ -17,7 +17,7 @@ except (NameError, AttributeError):
     _QCameraInfo = None
 
 
-__all__ = ['QOpenCVDevices', 'CameraDevice', 'COMMON_RESOLUTIONS',
+__all__ = ['OpenCVDevices', 'CameraDevice', 'COMMON_RESOLUTIONS',
            'capture_backend', 'probe_resolutions', 'probe_formats',
            'configure']
 
@@ -260,7 +260,7 @@ def _videoInputs() -> list | None:
     return None
 
 
-class QOpenCVDevices:
+class OpenCVDevices:
     '''Camera discovery and format enumeration for OpenCV cameras.
 
     Uses :class:`QtMultimedia.QMediaDevices` when available to enumerate
@@ -299,9 +299,9 @@ class QOpenCVDevices:
             if not probe:
                 return []
             return [CameraDevice(i, name, '')
-                    for i, name in QOpenCVDevices._probe_cameras()]
+                    for i, name in OpenCVDevices._probe_cameras()]
         return [CameraDevice(i, dev.description(), _deviceID(dev))
-                for i, dev in QOpenCVDevices._ordered(inputs)]
+                for i, dev in OpenCVDevices._ordered(inputs)]
 
     @staticmethod
     def cameras() -> list[tuple[int, str]]:
@@ -317,7 +317,7 @@ class QOpenCVDevices:
             ``(cameraID, description)`` for each detected camera, sorted
             by *cameraID*.
         '''
-        return [(d.index, d.name) for d in QOpenCVDevices.devices()]
+        return [(d.index, d.name) for d in OpenCVDevices.devices()]
 
     @staticmethod
     def find(spec: int | str) -> int | None:
@@ -336,7 +336,7 @@ class QOpenCVDevices:
             The *cameraID* for OpenCV, or ``None`` if no camera matches, or
             if a part of a name matches two cameras.
         '''
-        devices = QOpenCVDevices.devices()
+        devices = OpenCVDevices.devices()
         if isinstance(spec, int):
             return spec if any(d.index == spec for d in devices) else None
         text = str(spec).strip().lower()
@@ -405,13 +405,13 @@ class QOpenCVDevices:
         '''
         qt_resolutions = None
         if _QMediaDevices is not None:
-            device = QOpenCVDevices._find_device(
+            device = OpenCVDevices._find_device(
                 cameraID, _QMediaDevices.videoInputs())
             if device is not None:
                 qt_resolutions = [(w, h)
                                   for w, h, *_ in
-                                  QOpenCVDevices._formats_from_device(device)]
-        return QOpenCVDevices._probe_formats(cameraID, qt_resolutions)
+                                  OpenCVDevices._formats_from_device(device)]
+        return OpenCVDevices._probe_formats(cameraID, qt_resolutions)
 
     @staticmethod
     def _find_device(cameraID: int, devices) -> object | None:
@@ -431,7 +431,7 @@ class QOpenCVDevices:
             The device that OpenCV opens as *cameraID* (see
             :meth:`_ordered`), or ``None`` if there is none.
         '''
-        for index, dev in QOpenCVDevices._ordered(devices):
+        for index, dev in OpenCVDevices._ordered(devices):
             if index == cameraID:
                 return dev
         return None

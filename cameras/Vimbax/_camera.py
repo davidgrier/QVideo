@@ -17,7 +17,7 @@ class QVimbaXCamera(QGenicamCamera):
     ``GENICAM_GENTL64_PATH`` environment variable set by the VimbaX installer.
 
     If VimbaX is not installed, or the producer or camera cannot be
-    found, instantiation raises :exc:`~QVideo.lib.errors.QCameraError`
+    found, instantiation raises :exc:`~QVideo.lib.errors.CameraError`
     with a message describing what is missing.  Run
     ``python -m QVideo.cameras.gentl VimbaUSBTL.cti`` for a step-by-step
     diagnosis.

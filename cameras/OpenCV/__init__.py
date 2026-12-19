@@ -14,15 +14,15 @@ QOpenCVCamera
     Camera backed by OpenCV's ``VideoCapture``.
 QOpenCVTree
     Parameter tree widget for :class:`QOpenCVCamera` controls.
-QOpenCVDevices
+OpenCVDevices
     Utility class for probing connected OpenCV-accessible devices.
 '''
 from ._camera import QOpenCVCamera
 from ._tree import QOpenCVTree
-from ._devices import CameraDevice, QOpenCVDevices
+from ._devices import CameraDevice, OpenCVDevices
 from QVideo.cameras._deprecated import deprecated_sources
 
 #: The retired ``Q<Name>Source`` classes, until the next major release.
 __getattr__ = deprecated_sources(__name__, QOpenCVSource=QOpenCVCamera)
 
-__all__ = 'QOpenCVCamera QOpenCVTree QOpenCVDevices CameraDevice'.split()
+__all__ = 'QOpenCVCamera QOpenCVTree OpenCVDevices CameraDevice'.split()

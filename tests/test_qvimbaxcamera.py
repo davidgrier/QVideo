@@ -77,7 +77,7 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
     sys.modules.setdefault(_name, _mod)
 
 # Import directly from the submodule to avoid pulling in QVimbaXTree
-from QVideo.lib.errors import QDriverError
+from QVideo.lib.errors import DriverError
 from QVideo.cameras.Genicam._camera import QGenicamCamera
 from QVideo.cameras.Vimbax._camera import QVimbaXCamera
 
@@ -206,7 +206,7 @@ class TestQVimbaXCamera(unittest.TestCase):
     def test_raises_when_producer_is_none(self):
         with patch.object(QVimbaXCamera, 'producer', None), \
              patch.object(QVimbaXCamera, '_producerFilenames', ()):
-            with self.assertRaises(QDriverError):
+            with self.assertRaises(DriverError):
                 QVimbaXCamera()
 
     def test_opens_on_init(self):
@@ -239,7 +239,7 @@ class TestProducerMessages(unittest.TestCase):
 
     def test_unset_env_names_file_and_hint(self):
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(QDriverError) as ctx:
+            with self.assertRaises(DriverError) as ctx:
                 QVimbaXCamera()
         message = str(ctx.exception)
         self.assertIn('GENICAM_GENTL64_PATH is not set', message)

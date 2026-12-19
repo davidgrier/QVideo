@@ -16,7 +16,7 @@ class QBaslerCamera(QGenicamCamera):
     set by the pylon installer.
 
     If pylon is not installed, or the producer or camera cannot be
-    found, instantiation raises :exc:`~QVideo.lib.errors.QCameraError`
+    found, instantiation raises :exc:`~QVideo.lib.errors.CameraError`
     with a message describing what is missing.  Run
     ``python -m QVideo.cameras.gentl ProducerU3V.cti`` for a
     step-by-step diagnosis.

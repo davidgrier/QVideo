@@ -90,7 +90,7 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
 from QVideo.tests.signals import record
 from QVideo.cameras.Genicam._camera import QGenicamCamera, _pixelLevels
 from QVideo.lib.QCamera import QCamera
-from QVideo.lib.errors import QDeviceError, QDriverError
+from QVideo.lib.errors import DeviceError, DriverError
 # Retrieve the module object directly — the `import ... as` form resolves
 # through attribute access and lands on the class (shadowed by __init__.py).
 _cam_module = sys.modules['QVideo.cameras.Genicam._camera']
@@ -217,7 +217,7 @@ class TestInit(unittest.TestCase):
     def test_raises_when_no_producer_configured(self):
         class _NullProducer(QGenicamCamera):
             producer = None
-        with self.assertRaisesRegex(QDriverError, 'no GenTL producer'):
+        with self.assertRaisesRegex(DriverError, 'no GenTL producer'):
             _NullProducer()
 
     def test_producerFilenames_resolved_lazily(self):
@@ -239,7 +239,7 @@ class TestInit(unittest.TestCase):
             _producerFilenames = ('missing.cti',)
             _producerHint = 'Install the SDK.'
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(QDriverError) as ctx:
+            with self.assertRaises(DriverError) as ctx:
                 _LazyProducer()
         message = str(ctx.exception)
         self.assertIn('GENICAM_GENTL64_PATH is not set', message)
@@ -251,7 +251,7 @@ class TestInit(unittest.TestCase):
             producer = None
             _producerFilenames = ('missing.cti',)
         with patch.dict(os.environ, {'GENICAM_GENTL64_PATH': ''}):
-            with self.assertRaisesRegex(QDriverError, 'is not set'):
+            with self.assertRaisesRegex(DriverError, 'is not set'):
                 _LazyProducer()
 
     def test_raises_when_filenames_not_found(self):
@@ -259,7 +259,7 @@ class TestInit(unittest.TestCase):
             producer = None
             _producerFilenames = ('missing.cti',)
         with patch.dict(os.environ, {'GENICAM_GENTL64_PATH': '/no/dir'}):
-            with self.assertRaises(QDriverError) as ctx:
+            with self.assertRaises(DriverError) as ctx:
                 _LazyProducer()
         self.assertIn('missing.cti not found', str(ctx.exception))
         self.assertIn('/no/dir', str(ctx.exception))
@@ -278,7 +278,7 @@ class TestInit(unittest.TestCase):
                               'missing.cti not found')):
             with self.subTest(message), \
                     patch.dict(os.environ, env, clear=True):
-                with self.assertRaisesRegex(QDriverError, message):
+                with self.assertRaisesRegex(DriverError, message):
                     _Lazy.precheck()
 
     def test_precheck_does_not_open_anything(self):
@@ -368,14 +368,14 @@ class TestInitialize(unittest.TestCase):
         harvester = MagicMock()
         harvester.create.side_effect = ValueError('no camera')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaisesRegex(QDeviceError, 'cannot open camera 0'):
+            with self.assertRaisesRegex(DeviceError, 'cannot open camera 0'):
                 _ConcreteCamera()
 
     def test_harvester_reset_called_when_no_camera_found(self):
         harvester = MagicMock()
         harvester.create.side_effect = ValueError('no camera')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaises(QDeviceError):
+            with self.assertRaises(DeviceError):
                 _ConcreteCamera()
         harvester.reset.assert_called_once()
 
@@ -383,14 +383,14 @@ class TestInitialize(unittest.TestCase):
         harvester = MagicMock()
         harvester.add_file.side_effect = OSError('file not found')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaisesRegex(QDriverError, 'cannot load GenTL producer'):
+            with self.assertRaisesRegex(DriverError, 'cannot load GenTL producer'):
                 _ConcreteCamera()
 
     def test_harvester_reset_called_when_producer_fails_to_load(self):
         harvester = MagicMock()
         harvester.add_file.side_effect = OSError('file not found')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaises(QDriverError):
+            with self.assertRaises(DriverError):
                 _ConcreteCamera()
         harvester.reset.assert_called_once()
 
@@ -398,14 +398,14 @@ class TestInitialize(unittest.TestCase):
         harvester = MagicMock()
         harvester.update.side_effect = RuntimeError('bad cti')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaisesRegex(QDriverError, 'bad cti'):
+            with self.assertRaisesRegex(DriverError, 'bad cti'):
                 _ConcreteCamera()
 
     def test_raises_when_create_raises_non_value_error(self):
         harvester = MagicMock()
         harvester.create.side_effect = RuntimeError('driver error')
         with patch.object(_cam_module, 'Harvester', return_value=harvester):
-            with self.assertRaisesRegex(QDeviceError, 'driver error'):
+            with self.assertRaisesRegex(DeviceError, 'driver error'):
                 _ConcreteCamera()
 
 
@@ -560,7 +560,7 @@ class TestUnconnectedNodeMap(unittest.TestCase):
                           return_value=None):
             with self.assertLogs('QVideo.cameras.Genicam._camera',
                                  level='DEBUG'):
-                with self.assertRaises(QDeviceError):
+                with self.assertRaises(DeviceError):
                     make_camera(device=_make_device(node_map))
 
 
@@ -618,7 +618,7 @@ class TestFailedOpen(unittest.TestCase):
         harvester.create.side_effect = IndexError('list index out of range')
         with patch.object(_cam_module, 'Harvester',
                           return_value=harvester):
-            with self.assertRaises(QDeviceError):
+            with self.assertRaises(DeviceError):
                 _ConcreteCamera()
         harvester.reset.assert_called_once()
 

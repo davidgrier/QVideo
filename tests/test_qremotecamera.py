@@ -15,7 +15,7 @@ from multiprocessing.connection import Connection
 import numpy as np
 from qtpy import QtWidgets
 
-from QVideo.lib import QCameraError, QCameraTree, QVideoSource
+from QVideo.lib import CameraError, QCameraTree, QVideoSource
 from QVideo.lib.remote.protocol import EVENT, REPLY
 from QVideo.lib.remote import QRemoteCamera
 from QVideo.tests.signals import record
@@ -183,7 +183,7 @@ class TestRemoteCamera(unittest.TestCase):
         self.assertEqual(self.camera._copy(*notice), (False, None))
 
     def test_unknown_request_is_reported(self):
-        with self.assertRaises(QCameraError):
+        with self.assertRaises(CameraError):
             self.camera._call('nothing')
 
     def test_close_ends_the_worker(self):
@@ -196,7 +196,7 @@ class TestRemoteCamera(unittest.TestCase):
         lost = record(self.camera.lost)
         self.camera._process.kill()
         self.camera._process.wait()
-        with self.assertRaises(QCameraError):
+        with self.assertRaises(CameraError):
             self.camera.get('fps')
 
         # The listener thread notes the death, and the next read makes it
@@ -317,7 +317,7 @@ class TestTheWorkerOpening(unittest.TestCase):
             code, reply = self.run_worker(self.REFUSING)
         self.assertEqual(code, 1)
         self.assertEqual(reply[:2], (REPLY, False))
-        self.assertIn('QDriverError: no producer here', reply[2])
+        self.assertIn('DriverError: no producer here', reply[2])
 
     def test_any_other_failure_keeps_its_traceback(self):
         with self.assertLogs('QVideo.remote.worker', 'ERROR') as logs:
@@ -327,7 +327,7 @@ class TestTheWorkerOpening(unittest.TestCase):
         self.assertIsNotNone(logs.records[0].exc_info)
 
     def test_the_proxy_reports_the_message(self):
-        with self.assertRaisesRegex(QCameraError, 'no producer here'):
+        with self.assertRaisesRegex(CameraError, 'no producer here'):
             QRemoteCamera(self.REFUSING)
 
 
@@ -547,7 +547,7 @@ class TestTheWorkerSpeaks(unittest.TestCase):
         # may end meanwhile.
         before = set(threading.enumerate())
         with self.assertNoLogs(LOGGER, 'ERROR'):
-            with self.assertRaises(QCameraError):
+            with self.assertRaises(CameraError):
                 QRemoteCamera('nothing')
         self.assertEqual(set(threading.enumerate()) - before, set())
 

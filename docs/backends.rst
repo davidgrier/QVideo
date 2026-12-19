@@ -51,7 +51,7 @@ A camera implements three methods and nothing else is required.
 ``_initialize() -> bool``
    Open the device and register its properties.  Return ``True`` on
    success.  If the camera cannot be opened, raise a
-   :class:`~QVideo.lib.errors.QCameraError` whose message tells a
+   :class:`~QVideo.lib.errors.CameraError` whose message tells a
    scientist what is wrong and what to do about it (see
    `Failing helpfully`_), rather than returning ``False``.
 
@@ -190,9 +190,9 @@ Failing helpfully
 Most support questions about cameras are about drivers.  Make your backend
 explain itself:
 
-- Raise :class:`~QVideo.lib.errors.QDriverError` when the software that is
+- Raise :class:`~QVideo.lib.errors.DriverError` when the software that is
   needed is missing: "Install the Foo SDK from ... and set ...".
-- Raise :class:`~QVideo.lib.errors.QDeviceError` when the driver works and
+- Raise :class:`~QVideo.lib.errors.DeviceError` when the driver works and
   the camera does not: "No Foo camera was found; check the cable, and that
   no other program has it open".
 - Say what to do, in the words a graduate student will understand at 11 pm.
@@ -206,7 +206,7 @@ before any camera is open.  Both have defaults in
 it has something to say:
 
 ``precheck()``
-   Raise :class:`~QVideo.lib.errors.QDriverError` if the camera cannot
+   Raise :class:`~QVideo.lib.errors.DriverError` if the camera cannot
    possibly open on this machine (the SDK is not installed, a library is
    missing).  The chooser calls it before it starts a worker process, so
    the message appears at once.  The default accepts everything.
@@ -433,7 +433,7 @@ Before you open a pull request:
 - ``read`` returns a new RGB or gray ``uint8``/``uint16`` array each time.
 - ``width``, ``height`` and ``fps`` are registered, or are aliases of
   properties that are.
-- Failing to open raises ``QDriverError`` or ``QDeviceError`` with advice.
+- Failing to open raises ``DriverError`` or ``DeviceError`` with advice.
 - ``_deinitialize`` really frees the device, and ``open`` works again.
 - The conformance suite passes on a simulated device.
 - If the library can tell that the device is gone, ``_deviceLost`` is called

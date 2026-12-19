@@ -12,9 +12,6 @@ from QVideo.lib.referencefilter import ReferenceFilter
 
 __all__ = ['QReferenceFilter']
 
-#: How often [ms] the widget asks whether a capture is complete.
-_WATCH_EVERY = 100
-
 
 class QReferenceFilter(QVideoFilter):
 
@@ -22,8 +19,8 @@ class QReferenceFilter(QVideoFilter):
 
     A checkable group box with a *frames* spinbox that sets how many
     frames are averaged, a *Capture* button that starts the capture and a
-    *Reset* button that forgets the reference.  *Capture* is disabled
-    while frames are being averaged.
+    *Reset* button that forgets the reference.  Pressing *Capture* again
+    during a capture starts the average over.
 
     A subclass sets :attr:`display_name`, which is also the title of the
     box, and :attr:`filterClass`::
@@ -68,17 +65,12 @@ class QReferenceFilter(QVideoFilter):
         self._layout.addWidget(self._captureButton)
         self._resetButton = QtWidgets.QPushButton('Reset', self)
         self._layout.addWidget(self._resetButton)
-        # The filter finishes a capture in the thread of the pipeline, and
-        # a plain filter cannot queue a call to this one: the widget asks.
-        self._watch = QtCore.QTimer(self)
-        self._watch.setInterval(_WATCH_EVERY)
 
     def _connectSignals(self) -> None:
         super()._connectSignals()
         self._nFramesBox.valueChanged.connect(self._setNFrames)
         self._captureButton.clicked.connect(self._capture)
         self._resetButton.clicked.connect(self._reset)
-        self._watch.timeout.connect(self._onTimeout)
 
     @QtCore.Slot(object)
     def _setNFrames(self, value: int) -> None:
@@ -88,18 +80,8 @@ class QReferenceFilter(QVideoFilter):
 
     @QtCore.Slot(bool)
     def _capture(self, _checked: bool = False) -> None:
-        self._captureButton.setEnabled(False)
         self.videoFilter.capture()
-        self._watch.start()
-
-    @QtCore.Slot()
-    def _onTimeout(self) -> None:
-        '''Enable *Capture* again when the filter has what it needs.'''
-        if not self.videoFilter.isCapturing:
-            self._watch.stop()
-            self._captureButton.setEnabled(True)
 
     @QtCore.Slot(bool)
     def _reset(self, _checked: bool = False) -> None:
         self.videoFilter.reset()
-        self._onTimeout()           # a capture in progress is over

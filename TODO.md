@@ -73,9 +73,9 @@ OpenCV code.  Steps, in order:
 - [x] **3. A plain-Python `VideoFilter`** (2026-12-19).  `lib/videofilter.py`
       (`VideoFilter`, `FilterCode`, `prepare`, `renderPipeline`) and
       `lib/referencefilter.py` have no Qt object; the widgets stay in
-      `qvideofilter.py` and `qreferencefilter.py`.  `ReferenceFilter.captured`
-      is a `Notifier` (`connect`, `disconnect`, `emit`, in the emitting
-      thread); `QReferenceFilter` watches `isCapturing` with a timer.  A
+      `qvideofilter.py` and `qreferencefilter.py`.  `ReferenceFilter` has no
+      `captured` signal (its only use was to grey out *Capture*, which
+      now stays enabled: pressing it again starts over).  A
       filter runs and pickles without a `QApplication`.  *Left, optional:*
       `Filter()` still builds the widget to get its filter, so it needs a
       `QApplication`: a filter class on each widget would remove that; and

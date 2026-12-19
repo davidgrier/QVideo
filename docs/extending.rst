@@ -298,10 +298,8 @@ cannot serve as one (a flat field whose mean is zero, for example).
 ``_correct`` receives a frame and the reference, which have the same shape;
 frames of another shape pass through unchanged, as do all frames until the
 first capture completes.  The filter has ``capture()``, ``reset()``,
-``nFrames``, ``isCapturing``, ``reference`` and ``captured`` without any
-further code.  ``captured`` is not a Qt signal: ``f.captured.connect(fn)``
-calls ``fn()`` when a capture completes, in the thread that supplied the
-last frame, so a function that touches a widget must not be connected.
+``nFrames``, ``isCapturing`` (``False`` again when a capture completes),
+``reference`` and no more code of your own.
 
 Add the filter to ``filters/__init__.py``, with its tests, as for any other
 filter.

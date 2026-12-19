@@ -6,41 +6,12 @@ process.  Its widget is
 '''
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import numpy as np
 from QVideo.lib.videofilter import VideoFilter
 from QVideo.lib.videotypes import Image
 
 
-__all__ = ['ReferenceFilter', 'Notifier']
-
-
-class Notifier:
-
-    '''A signal without Qt: functions that are called when something happens.
-
-    ``connect`` adds a function, ``disconnect`` removes it and ``emit``
-    calls each one, in the thread that emits.  A function that must run in
-    another thread (a widget) cannot be connected: it asks the object that
-    owns the notifier instead, as :class:`QReferenceFilter` does.
-    '''
-
-    def __init__(self) -> None:
-        self._functions: list[Callable[..., object]] = []
-
-    def connect(self, function: Callable[..., object]) -> None:
-        '''Call *function* at every emission.'''
-        self._functions.append(function)
-
-    def disconnect(self, function: Callable[..., object]) -> None:
-        '''Stop calling *function*.'''
-        self._functions.remove(function)
-
-    def emit(self, *args: object) -> None:
-        '''Call each connected function with *args*.'''
-        for function in tuple(self._functions):
-            function(*args)
+__all__ = ['ReferenceFilter']
 
 
 class ReferenceFilter(VideoFilter):
@@ -72,13 +43,6 @@ class ReferenceFilter(VideoFilter):
     nFrames : int
         Number of frames to average during capture.  Default: ``16``.
 
-    Attributes
-    ----------
-    captured : Notifier
-        Calls the functions that are connected to it when a capture
-        completes, in the thread that supplied the last frame (the thread
-        of the filter pipeline), not in the interface thread.
-
     Examples
     --------
     A bias frame, subtracted from every frame::
@@ -94,7 +58,6 @@ class ReferenceFilter(VideoFilter):
 
     def __init__(self, nFrames: int = 16) -> None:
         super().__init__()
-        self.captured = Notifier()
         self._reference: np.ndarray | None = None
         self._referenceType: np.dtype | None = None
         self._accumulator: np.ndarray | None = None
@@ -123,8 +86,9 @@ class ReferenceFilter(VideoFilter):
     def capture(self) -> None:
         '''Start averaging the next :attr:`nFrames` frames into a reference.
 
-        The stored reference stays in force until the capture completes,
-        and :attr:`captured` is emitted then.
+        The stored reference stays in force until the capture completes
+        (:attr:`isCapturing` is ``False`` again).  Calling it during a
+        capture starts the average over.
         '''
         self._accumulator = None
         self._captureCount = self._nFrames
@@ -158,7 +122,6 @@ class ReferenceFilter(VideoFilter):
                 self._accumulator = None
                 self._referenceType = data.dtype
                 self._reference = self._makeReference(mean)
-                self.captured.emit()
         self.data = data
 
     def get(self) -> Image | None:

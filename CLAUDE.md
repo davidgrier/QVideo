@@ -385,9 +385,10 @@ A filter that corrects frames with a reference that the user captures (dark
 frame, flat field) subclasses `ReferenceFilter` (`lib/referencefilter.py`),
 which does the capturing; the subclass implements `_makeReference` and
 `_correct`, and its widget subclasses `QReferenceFilter`
-(`lib/qreferencefilter.py`), which watches `isCapturing` with a timer
-because a plain filter cannot queue a call to the GUI thread (its
-`captured` is a `Notifier`, called in the thread that finishes the capture).
+(`lib/qreferencefilter.py`).  There is no signal when a capture ends: a
+plain filter cannot queue a call to the GUI thread, and `capture()` may
+be called again at any time (it starts over), so *Capture* is never
+disabled; a script reads `isCapturing`.
 
 A `VideoFilter` is plain Python (no `QObject`): it runs without a
 `QApplication`, in a script or a worker process, and pickles.  Keep Qt out

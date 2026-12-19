@@ -5,9 +5,7 @@ import numpy as np
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.tests.signals import record
 from QVideo.lib import ReferenceFilter, QReferenceFilter, VideoFilter
-from QVideo.lib.referencefilter import Notifier
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -124,19 +122,6 @@ class TestReferenceFilterCapture(unittest.TestCase):
         f = _Unusable(nFrames=1)
         _capture(f, _DARK)
         self.assertIsNone(f.reference)
-
-    def test_captured_signal_emitted(self):
-        f = make_filter(nFrames=2)
-        spy = record(f.captured)
-        _capture(f, _DARK)
-        self.assertEqual(len(spy), 1)
-
-    def test_captured_signal_not_emitted_before_complete(self):
-        f = make_filter(nFrames=4)
-        spy = record(f.captured)
-        f.capture()
-        f.add(_DARK)
-        self.assertEqual(len(spy), 0)
 
     def test_accumulator_cleared_after_capture(self):
         f = make_filter(nFrames=2)
@@ -264,52 +249,11 @@ class TestQReferenceFilterSlots(unittest.TestCase):
             w._capture()
         mock_cap.assert_called_once()
 
-    def test_the_button_stays_off_while_a_capture_is_running(self):
-        w = make_widget()
-        w._capture()
-        w._onTimeout()
-        self.assertFalse(w._captureButton.isEnabled())
-        self.assertTrue(w._watch.isActive())
-
-    def test_the_button_comes_back_when_the_capture_is_complete(self):
-        w = make_widget()
-        w._nFramesBox.setValue(2)
-        w._capture()
-        for frame in (_DARK, _DARK):
-            w.videoFilter.add(frame)
-        w._onTimeout()
-        self.assertTrue(w._captureButton.isEnabled())
-        self.assertFalse(w._watch.isActive())
-
-    def test_the_timer_finds_a_complete_capture_by_itself(self):
-        w = make_widget()
-        w._nFramesBox.setValue(1)
-        w._capture()
-        w.videoFilter.add(_DARK)
-        deadline = QtCore.QDeadlineTimer(2000)
-        while (not w._captureButton.isEnabled()
-               and not deadline.hasExpired()):
-            app.processEvents()
-        self.assertTrue(w._captureButton.isEnabled())
-
-    def test_reset_ends_a_capture_and_enables_the_button(self):
-        w = make_widget()
-        w._capture()
-        w._reset()
-        self.assertTrue(w._captureButton.isEnabled())
-        self.assertFalse(w._watch.isActive())
-
     def test_reset_calls_filter_reset(self):
         w = make_widget()
         with patch.object(w.videoFilter, 'reset') as mock_reset:
             w._reset()
         mock_reset.assert_called_once()
-
-    def test_capture_button_click_disables_button(self):
-        w = make_widget()
-        with patch.object(w.videoFilter, 'capture'):
-            w._captureButton.click()
-        self.assertFalse(w._captureButton.isEnabled())
 
     def test_reset_button_click_calls_filter_reset(self):
         w = make_widget()
@@ -324,42 +268,30 @@ class TestQReferenceFilterSlots(unittest.TestCase):
 
 
 
-class TestNotifier(unittest.TestCase):
+class TestCaptureWidget(unittest.TestCase):
 
-    '''The signal of a plain filter: functions called where it is emitted.'''
+    '''*Capture* is always available: pressing it again starts over.'''
 
-    def test_every_connected_function_gets_the_arguments_in_order(self):
-        notifier, calls = Notifier(), []
-        notifier.connect(lambda *a: calls.append(('first', a)))
-        notifier.connect(lambda *a: calls.append(('second', a)))
-        notifier.emit(1, 2)
-        self.assertEqual(calls, [('first', (1, 2)), ('second', (1, 2))])
+    def test_the_button_is_never_disabled(self):
+        w = make_widget()
+        w.setChecked(True)
+        w._captureButton.click()
+        self.assertTrue(w._captureButton.isEnabled())
 
-    def test_a_disconnected_function_is_not_called(self):
-        notifier, calls = Notifier(), []
-        function = calls.append
-        notifier.connect(function)
-        notifier.disconnect(function)
-        notifier.emit(1)
-        self.assertEqual(calls, [])
-
-    def test_a_function_may_disconnect_itself_while_it_is_called(self):
-        notifier, calls = Notifier(), []
-
-        def once():
-            calls.append(1)
-            notifier.disconnect(once)
-
-        notifier.connect(once)
-        notifier.connect(lambda: calls.append(2))
-        notifier.emit()
-        notifier.emit()
-        self.assertEqual(calls, [1, 2, 2])
-
-    def test_a_reference_filter_has_a_notifier_of_its_own(self):
-        a, b = make_filter(), make_filter()
-        self.assertIsInstance(a.captured, Notifier)
-        self.assertIsNot(a.captured, b.captured)
+    def test_pressing_capture_again_starts_the_average_over(self):
+        w = make_widget()
+        w.setChecked(True)
+        w._nFramesBox.setValue(3)
+        w._captureButton.click()
+        w.videoFilter.add(_DARK)
+        w._captureButton.click()
+        self.assertTrue(w.videoFilter.isCapturing)
+        for _ in range(2):
+            w.videoFilter.add(_BRIGHT)
+        self.assertTrue(w.videoFilter.isCapturing)
+        w.videoFilter.add(_BRIGHT)
+        self.assertFalse(w.videoFilter.isCapturing)
+        np.testing.assert_array_equal(w.videoFilter.reference, _BRIGHT)
 
 
 class TestPlainPython(unittest.TestCase):

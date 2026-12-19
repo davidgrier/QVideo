@@ -356,9 +356,7 @@ explains it yet.
 
 ---
 
-## Capture that does not freeze the process (GenICam and the interpreter lock)  **Resolved 2026-11-06**
-
-**Resolved 2026-11-06** for both the official GenICam stack (Harvesters)
+## Capture that does not freeze the process (GenICam and the interpreter lock)  **Resolved 2026-11-06** for both the official GenICam stack (Harvesters)
 and viva-genicam: capture no longer freezes the GUI.  The text below is the
 record of the problem and of how it was approached.  Its unchecked items
 were written before the resolution; review each one and delete it, or keep
@@ -429,9 +427,7 @@ Plan, with a gate before each large step:
       and beats OpenCV's figures above.  Interactive use of `qhot -fr` (the
       `-r` is gone now) was
       smooth at 170 Hz and at 5 Hz.
-- [ ] Audit what touches a camera: the trees (`QCameraTree`, `QGenicamTree`
-      call `settings`, `set`, `node`, `hasNode`, `states`, `properties`,
-      `name`, `model_name`, `isOpen`), the DVR, the sources, the filters.
+- [x] Merged 2026-12-19 into the audit of the other trees (below).
 - [x] `QRemoteCamera`, the worker, the protocol, the ring; lifecycle: start,
       clean shutdown, death of the parent (the child exits and unlinks the
       shared memory), crash of the child (`read()` fails, the source says so).
@@ -467,20 +463,23 @@ these is a reason not to make it the default today:
       `nodeTree`, `hasNode` and `states` (4.12.0), and the worker pushes the
       states that the tree watches (`watch()`), so the tree does not wait for
       the worker.
-- [ ] **The trees of the other backends**: audit any other call that a
-      backend's tree makes beyond the registry of properties, in
-      `tests/test_vendor_trees.py` and the tree of each backend.  Only plain
-      values cross the process: a backend that hands out callbacks or native
-      objects needs a reply of plain data.
+- [ ] **The trees of the other backends** (merged 2026-12-19 with the
+      audit of what touches a camera): the conformance tests send the whole
+      contract through the worker, and Flir runs in the program since
+      4.31.0, so what is left is the Basler, IDS, MV and VimbaX trees, which
+      have never run through the worker on hardware.  Audit any call that
+      those trees make beyond the registry of properties (the trees,
+      `QCameraTree`, `QGenicamTree`: `settings`, `set`, `node`, `hasNode`,
+      `states`, `properties`, `name`, `model_name`, `isOpen`; and
+      `tests/test_vendor_trees.py`).  Only plain values cross the process.
 - [x] **Announce a change of shape from the worker**: done.  The worker
       compares the shape of each frame with the last one that it announced
       and sends a `shape` event ahead of the first frame of a new shape.
       `tests/test_qremotecamera.py::TestTheCameraChangesTheShape`.
-- [ ] **Windows.**  There is no file descriptor to pass to a child.  Use
-      `multiprocessing.connection` (named pipes), shared memory by name, and
-      a second connection in place of the datagrams, so that the same code
-      runs on every platform; then remove the skips of the tests and the
-      error that `QRemoteCamera` raises.
+- [x] Decided 2026-12-19, not built: **Windows.**  The worker rewrite
+      (`multiprocessing.connection`, named pipes) would serve only the four
+      Harvesters backends that have never run on hardware, since Flir left
+      the worker in 4.31.0.  Windows keeps them in the program.
 - [ ] **macOS camera permission** for a worker that a packaged application
       starts: the permission belongs to the application that is responsible
       for the process.  Try it from an application bundle; if it fails, say
@@ -490,29 +489,32 @@ these is a reason not to make it the default today:
       `lost`, and `QCamcorder` and the tree say so.  A way to run the very
       same camera in the program for a debugger exists: create the class,
       `QFlirCamera()`.
-- [ ] **Errors and debugging.**  Forward the logging of the worker to the
-      logging of the program, with the traceback of an exception as text.  (The
-      worker logs under `QVideo.remote.worker`; whether that reaches the
-      program's log is not recorded.)
-- [ ] **What it costs**, measured and written down: the start of the worker
-      (3.7 s for OpenCV), the copy of a frame in and out of the ring, the
-      latency of a frame and of a setting, and the highest rate at the largest
-      frame (a 6 MB color frame at 30 frames a second is cheap; a fast
-      camera at its full resolution may not be).
+- [x] **Errors and debugging** (checked 2026-12-19, no change): the worker
+      inherits the standard error stream of the program, so its warnings and
+      the traceback of an exception (`logger.exception` under
+      `QVideo.remote.worker`) reach the terminal through Python's last-resort
+      handler.  What does not cross is the level (`--log-level info` does not
+      reach the worker) and the handlers of the program.  Forward the level
+      only if someone needs the INFO messages of a worker.
+- [x] Decided 2026-12-19, not built: **what it costs.**  The worker has
+      no consumer that needs the figures now that Flir opens in the program.
+      The measurement above (a median wait of 4.6 ms remote) stands.
 - [x] **Defaults** (2026-11-03).  The `worker` field of each entry in
       `BACKENDS` says whether a backend opens in a worker: the Harvesters
       backends (Flir, Basler, IDS, MV, VimbaX) on macOS and Linux, the rest
       in the program.  There is no `-r` and no `--local`; creating the class
       (`QFlirCamera()`) keeps a camera in the program.  QHOT dropped its
       stopgap (`SWITCH_INTERVAL`, `readsGenicam`, `shareTheInterpreter`);
-      it needs the QVideo release that has this.  [ ] Say in the interface
-      which one a camera got (for example `QFlirCamera (own process)` in the
-      title of the tree).  [ ] Windows.
-- [ ] **Unknown options.**  `launch` reads the command line with
-      `parse_known_args`, so a flag that it does not know (a stale `-r`, or
-      a typo such as `-cx`) is ignored without a word, and a program then
-      runs a camera that the user did not ask for.  Stop on an option that
-      no part of the program claims, or at least warn.
+      it needs the QVideo release that has this.  Decided 2026-12-19, not
+      built: saying in the interface which one a camera got, and Windows.
+- [x] **Unknown options** (fixed 2026-12-19).  `launch` read the command
+      line with `parse_known_args`, so a flag that it did not know (a stale
+      `-r`, a typo) was ignored and a program ran a camera that the user did
+      not ask for.  It now uses `parse_args` and ends with the usage and
+      `unrecognized arguments`.  A program with options of its own passes
+      its parser (`launch(..., parser=)`, as `demos/yolodemo.py` does).  Qt's
+      own options (`-platform`, `-style`) are not accepted on the command
+      line any more; use `QT_QPA_PLATFORM` and `QT_STYLE_OVERRIDE`.
 
 - [x] **Decision, 2026-11-03: the worker is for Harvesters only.**  Viva is
       the preferred GenICam interface (documented), so the worker is
@@ -536,10 +538,10 @@ Cheaper, and worth doing whatever else is decided:
 
 - [x] `QGenicamTree._pollCamera`: removed (2026-11-08); see the change
       reporting above.
-- [ ] Add what we know to genicam/harvesters #508 (see
-      `docs/compatibility.rst`): that `_gentl.so` and `_genapi.so` import no
-      `PyEval_SaveThread`, that a longer wait is worse, and that the node
-      reads are affected too.
+- [x] Done by others, 2026-12-19: genicam/harvesters #508.  `genicam`
+      1.6.1b1 releases the lock, and a user confirmed it in the issue
+      (still open); Flir opens in the program since 4.31.0.  There is
+      nothing for us to add.
 
 Fallback if the spike fails: `sys.setswitchinterval(0.0005)` in the program
 took the Flir in QHOT to a median wait of 5.9 ms and 9.7 holograms a second

@@ -102,7 +102,8 @@ a test fails there and not under PyQt: a lambda that is connected to the
 signal of an object in another thread runs in that thread, and the override
 of a slot is not called when the sender lives in another thread (connect to
 a slot that is not overridden, as `QCameraTree._onPropertiesChanged`).  CI
-runs PySide6 as an allowed-failure job.  Abstract
+runs PySide6 weekly, with Python 3.15 and Windows, in `experimental.yml`,
+not on each push.  Abstract
 `QObject` classes use the shared `QABCMeta` (`lib/_qabc.py`) rather than
 defining their own metaclass, and `__setattr__` overrides on `QObject`
 subclasses must use `super().__setattr__` (`object.__setattr__` is rejected

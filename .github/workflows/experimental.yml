@@ -1,0 +1,43 @@
+name: Experimental
+
+# Combinations that do not gate a change: the next Python, PySide6 (flaky
+# crashes, see TODO.md), Windows (untested by hand) and the Pythons between
+# the oldest and newest supported ones.  Weekly, and on request.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} / ${{ matrix.qt }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      QT_QPA_PLATFORM: offscreen
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python-version: "3.15", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.12", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.13", qt: pyqt6, os: ubuntu-latest}
+          - {python-version: "3.14", qt: pyqt5, os: ubuntu-latest}
+          - {python-version: "3.12", qt: pyside6, os: ubuntu-latest}
+          - {python-version: "3.12", qt: pyqt6, os: windows-latest}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q \
+            libgl1 \
+            libegl1 \
+            libglib2.0-0 \
+            libxkbcommon0
+      - run: pip install -e ".[dev-${{ matrix.qt }}]"
+      - run: python -X faulthandler -m pytest --tb=short -v

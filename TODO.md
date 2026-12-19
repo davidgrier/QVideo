@@ -530,9 +530,12 @@ these is a reason not to make it the default today:
       on the Blackfly S, is the newer and in principle experimental one:
       keeping the four costs little, and removing them would strand anyone
       whose camera needs a producer.  The earlier plan (mark them
-      unverified, warn, remove in a major version) is dropped.  Open: the
-      docs and the `-g` help call Viva "the preferred GenICam interface";
-      that wording may need to agree with this.
+      unverified, warn, remove in a major version) is dropped.  Settled
+      2026-12-19: the wording agrees.  Viva is "the preferred GenICam
+      interface" because it works out of the box for any GenICam camera,
+      with no drivers to install and no environment variables to set; the
+      Harvesters backends stay for the cameras whose vendors require a
+      producer.
 
 Cheaper, and worth doing whatever else is decided:
 

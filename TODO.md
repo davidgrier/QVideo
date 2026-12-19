@@ -4,6 +4,75 @@ Ideas for upgrades and extensions, in no particular order.
 
 ---
 
+## Review of 2026-12-19: a plan  **Open; decide 0, then do 1 to 6**
+
+A review of the whole project (architecture, names, API, missing
+capabilities).  It found a sound design, with a registration-based camera
+abstraction and a source, filter, consumer flow that are the strengths, and
+organization that has outgrown itself.  Evidence: `lib/` has 38 files and
+more than 9000 lines (the camera base classes, but also the whole web
+subsystem, `dnn.py`, `imageops.py` and the launcher); module names follow
+three conventions; the `Q` prefix marks widgets, plain `QObject`s and
+threads alike; `VideoFilter` (logic) and `QVideoFilter` (widget) are easy to
+confuse; `VideoFilter` is a `QObject`, which drags Qt into pure NumPy and
+OpenCV code.  Steps, in order:
+
+- [ ] **0. Decide the vocabulary: sources and sinks, or cameras and
+      screens?**  Recommendation: keep the hardware nouns for what a user
+      touches (`QCamera`, `QVideoScreen`, the recorder), and make the
+      producer and consumer structure explicit underneath.  The contract
+      already is `newFrame(ndarray, FrameInfo)` and the `FrameSource`
+      protocol; what is implicit and inconsistent is the sink side
+      (`screen.source = x`, `QWebScreen(source)`, the recorder, `QSnapshot`
+      on a signal, overlays, the pipeline's `upstream`).  So: a `FrameSink`
+      protocol, a `source` property that connects and disconnects
+      `newFrame` (the rule "never bypass the source setter" in one place,
+      in a small mixin), and a family package `screens/` beside `cameras/`,
+      `filters/`, `dvr/` and `overlays/`, with `QVideoScreen` (Qt) and
+      `QWebScreen` (web) as its two members.  Do not name anything
+      `QScreen` (Qt has one).  A third kind of screen is not needed to
+      justify the base class: two implementations share `source`,
+      `framerate` and the newest-frame rule.
+- [ ] **1. Split `lib/`.**  Move the web subsystem (`QWebScreen`,
+      `_webpage`, `_webcontrols`, `_qrcode`, `_tailscale`; about 2500
+      lines) out of `lib/`, keep `QVideo.lib.QWebScreen` working with a
+      `DeprecationWarning` (it is documented in `docs/streaming.rst`, and
+      the tests patch its module constants, so the tests move with it),
+      then consider `dnn.py` and `imageops.py`.  Update `CLAUDE.md`, the
+      READMEs, `docs/api/`, `pyproject.toml` (packages and package-dir) and
+      the module-versus-class caveat.
+- [ ] **2. One naming convention for modules, and a meaning for `Q`.**  Say
+      in `CLAUDE.md` what `Q` marks (proposal: a `QObject`), and what a
+      module is named after (proposal: its main class, as in `lib/` and
+      `dvr/`; `filters/` names them after their topic).  Document the
+      `VideoFilter`/`QVideoFilter` pair before renaming anything.
+- [ ] **3. A plain-Python `VideoFilter`.**  Qt only in the widget layer, so
+      that filters run in scripts, notebooks and worker processes without a
+      `QApplication`, and test without one.  Read `VideoFilter` and every
+      user of it first (`QFilterPipeline`, `QFilterRack`, `Filter()`,
+      `ReferenceFilter`, the async filters) and estimate before starting.
+- [ ] **4. Missing capabilities, in this order:** a documented recipe for
+      hardware trigger and strobe (many GenICam cameras expose them as
+      properties already); a saturation indicator on the screen; spatial
+      calibration (pixel size, a scale bar, a measurement overlay; ideas #4
+      and #6 of the feature list); frames paired across cameras by hardware
+      timestamp (wait for a collaborator who needs it).
+- [ ] **5. `@Slot` methods instead of plain-method and lambda connections**
+      in `filters/` and `lib/` where sender and receiver are `QObject`s.
+      A plain method or a lambda makes a `PyQtSlotProxy`, and destroying
+      the sender queues a call to it (see "Flaky CI jobs"); a `@Slot`
+      method is a direct connection and queues nothing.  Large, but it
+      removes the hazard at its source.
+- [ ] **6. Decide what the web screen is:** a sub-package of `screens/`, or
+      its own optional package.  It is about 2500 lines, provisional, and
+      the area with the most open items that need real devices.
+
+Small items found on the way, not worth a step: the README says "23
+filters" and there are 24 filter widgets in 23 modules; `lib/
+_writequeue.py~` is an editor backup in the working tree (ignored by git).
+
+---
+
 ## Flaky CI jobs  **Open: a hazard in the pipeline; the crash near `test_launch.py` is mitigated in the tests (2026-12-19)**
 
 Crashes of the suite in CI have had three causes so far (one is fixed).

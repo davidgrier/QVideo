@@ -338,6 +338,35 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn('invalid choice', done.stderr)
 
+    def test_an_unknown_option_ends_with_a_message(self):
+        # '-cx' is '-c' and an unknown '-x'
+        for option, said in (('-r', '-r'), ('-cx', '-x'),
+                             ('--nonsense', '--nonsense')):
+            with self.subTest(option=option):
+                done = self.launch(option)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn('unrecognized arguments', done.stderr)
+                self.assertIn(said, done.stderr)
+
+    def test_an_option_of_the_program_is_known(self):
+        script = ('from argparse import ArgumentParser\n'
+                  'from QVideo.lib import launch\n'
+                  'from QVideo.lib._launch import argumentParser\n'
+                  'from QVideo.QCamcorder import QCamcorder\n'
+                  'parser = argumentParser(QCamcorder)\n'
+                  'parser.add_argument("--mine")\n'
+                  'launch(QCamcorder, "QCamcorder", parser=parser)\n')
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+        done = subprocess.run([sys.executable, '-c', script, '--bad'],
+                              capture_output=True, text=True, timeout=60,
+                              env=env)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn('--bad', done.stderr)
+        done = subprocess.run([sys.executable, '-c', script, '-h'],
+                              capture_output=True, text=True, timeout=60,
+                              env=env)
+        self.assertIn('--mine', done.stdout)
+
     def test_help_says_what_the_program_is(self):
         done = self.launch('-h')
         self.assertIn('A widget combining a video screen', done.stdout)

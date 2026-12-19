@@ -10,6 +10,7 @@ describe the model.  See :mod:`QVideo.overlays.yolo` for how to prepare the
 file and for literature references.
 '''
 
+from argparse import ArgumentParser
 from collections.abc import Sequence
 
 from QVideo.demos.demo import Demo
@@ -74,11 +75,12 @@ class YoloDemo(Demo):
         self._controls.addWidget(self.yolo)
 
 
-def options(argv: Sequence[str] | None = None) -> dict:
-    '''Return the keyword arguments of :class:`YoloDemo` from *argv*.
+def makeParser() -> ArgumentParser:
+    '''Return the parser of the command line of the YOLO demo.
 
-    The parser has the camera flags too, so that ``--help`` lists everything;
-    the camera is chosen from the same command line by ``launch``.
+    It has the camera flags too, so that ``--help`` lists everything; the
+    camera is chosen from the same command line by ``launch``, which is
+    given this parser so that it knows the options of the model.
     '''
     parser = argumentParser(YoloDemo, examples=(
         ('--model yolo11n.onnx', 'an ONNX model, run by OpenCV'),
@@ -93,10 +95,15 @@ def options(argv: Sequence[str] | None = None) -> dict:
     model.add_argument('--names', metavar='A,B,...',
                        help='comma-separated class names of the model '
                        '(default: COCO if the network has 80 classes)')
-    args, _ = parser.parse_known_args(argv)
+    return parser
+
+
+def options(argv: Sequence[str] | None = None) -> dict:
+    '''Return the keyword arguments of :class:`YoloDemo` from *argv*.'''
+    args, _ = makeParser().parse_known_args(argv)
     return dict(model_name=args.model, imgsz=args.imgsz, labels=args.labels,
                 names=args.names.split(',') if args.names else None)
 
 
 if __name__ == '__main__':  # pragma: no cover
-    launch(YoloDemo, 'YOLO Demo', **options())
+    launch(YoloDemo, 'YOLO Demo', parser=makeParser(), **options())

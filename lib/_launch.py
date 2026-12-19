@@ -69,6 +69,9 @@ class _Launcher:
         Name of the application and title of the window.
     kwargs : dict
         Keyword arguments for *widget*.
+    parser : ArgumentParser, optional
+        The parser of the command line of the program; the default is
+        :func:`argumentParser` of *widget*.
 
     Attributes
     ----------
@@ -78,10 +81,12 @@ class _Launcher:
 
     def __init__(self, app: QtWidgets.QApplication,
                  widget: type[QtWidgets.QWidget],
-                 title: str | None, kwargs: dict) -> None:
+                 title: str | None, kwargs: dict,
+                 parser: ArgumentParser | None = None) -> None:
         self.app = app
         self.widget = widget
         self.kwargs = kwargs
+        self.parser = parser or argumentParser(widget)
         self.problems: list[str] = []
         self.window = QtWidgets.QMainWindow()
         self.window.setWindowTitle(title or '')
@@ -123,7 +128,7 @@ class _Launcher:
         bool
             ``False`` if the user cancelled, which ends the program.
         '''
-        args, _ = argumentParser(self.widget).parse_known_args()
+        args, _ = self.parser.parse_known_args()
         found = chooser.choices(chooser._model(args), args.cameraID)
         if not found:
             return True
@@ -261,6 +266,7 @@ def configureLogging(level: str | None) -> None:
 
 def launch(widget: type[QtWidgets.QWidget],
            title: str | None = None,
+           *, parser: ArgumentParser | None = None,
            **kwargs) -> None:
     '''Show *widget* for a camera chosen on the command line, and run it.
 
@@ -289,6 +295,14 @@ def launch(widget: type[QtWidgets.QWidget],
         where the application keeps what it remembers from one session to
         the next (the directory of its snapshots and the file of its
         recordings); without one, it remembers nothing.
+    parser : ArgumentParser, optional
+        The parser of the command line of a program that has options of its
+        own, made with :func:`argumentParser` and extended (see
+        :mod:`QVideo.demos.yolodemo`).  Without one, the command line has
+        the camera options only.  An option that the parser does not know
+        ends the program with a message and the usage, so that a typo or an
+        option that has been retired does not run a camera that the user did
+        not ask for.
     **kwargs :
         Further keyword arguments for *widget*.
 
@@ -304,9 +318,10 @@ def launch(widget: type[QtWidgets.QWidget],
     # -h and a bad value end the program here, on the main thread: argparse
     # exits by raising SystemExit, which would only end the opener's thread
     # and leave the splash screen waiting for a camera.
-    args, _ = argumentParser(widget).parse_known_args()
+    parser = parser or argumentParser(widget)
+    args = parser.parse_args()
     configureLogging(getattr(args, 'log_level', None))
-    launcher = _Launcher(pg.mkQApp(title), widget, title, kwargs)
+    launcher = _Launcher(pg.mkQApp(title), widget, title, kwargs, parser)
     launcher.run()
     if launcher.problems:
         sys.exit(launcher.problems[0])

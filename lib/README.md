@@ -20,7 +20,8 @@ that reads a camera (`QVideoSource`), the display (`QVideoScreen`), the
 property, the filter pipeline and rack, the frame types and the errors.
 The web screen is in `screens/web/`.  `imageops` and `dnn` are plain helpers
 without Qt: `dnn.DNN` runs a network with OpenCV for the filters and
-overlays that need one.
+overlays that need one.  `imagefile` writes an image to a file with Qt's
+`QImage`.
 
 **A file belongs here if it is a base class, or the machinery of one:**
 the classes that applications subclass, and what every application

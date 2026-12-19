@@ -1,7 +1,7 @@
 '''Save an image to a file, with a default name and a report.'''
 from qtpy import QtCore, QtWidgets
 from QVideo.lib.videotypes import Image
-from QVideo.lib.imageops import save_image
+from QVideo.lib.imagefile import save_image
 from QVideo.lib import _settings
 from pathlib import Path
 import datetime
@@ -97,7 +97,7 @@ class QImageSaver(QtCore.QObject):
         Parameters
         ----------
         image : Image
-            See :func:`~QVideo.lib.imageops.save_image`.
+            See :func:`~QVideo.lib.imagefile.save_image`.
         filename : str or Path, optional
             Where to save it.  Default: a generated name, which is also the
             suggestion when *ask* is set.

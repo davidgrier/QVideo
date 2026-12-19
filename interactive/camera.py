@@ -24,7 +24,7 @@ from QVideo.cameras import chooser
 from QVideo.cameras.chooser import BACKENDS, available_cameras, discover
 from QVideo.lib.videofilter import prepare
 from QVideo.lib.qimagesaver import QImageSaver
-from QVideo.lib.imageops import save_image
+from QVideo.lib.imagefile import save_image
 from QVideo.lib.videotypes import FrameInfo
 
 if TYPE_CHECKING:
@@ -266,7 +266,7 @@ class _CameraProxy:
         A gray frame of more than 8 bits goes to a 16 bit PNG or TIFF,
         stretched so that the levels of the camera run from 0 to 65535;
         in any other format it gets 8 bits.  See
-        :func:`~QVideo.lib.imageops.save_image`.
+        :func:`~QVideo.lib.imagefile.save_image`.
         '''
         if image is None:
             image = self.read()

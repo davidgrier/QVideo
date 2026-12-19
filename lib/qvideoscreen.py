@@ -11,7 +11,8 @@ from QVideo.lib.framesink import FrameSink
 from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.qframerelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo, Image
-from QVideo.lib.imageops import AutoLevels, ImageFormat
+from QVideo.lib.imagefile import ImageFormat
+from QVideo.lib.imageops import AutoLevels
 
 
 logger = logging.getLogger(__name__)

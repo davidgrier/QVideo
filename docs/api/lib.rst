@@ -37,6 +37,9 @@ Image operations
 .. automodule:: QVideo.lib.imageops
    :members:
 
+.. automodule:: QVideo.lib.imagefile
+   :members:
+
 Neural networks
 ---------------
 

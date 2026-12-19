@@ -79,8 +79,7 @@ OpenCV code.  Steps, in order:
       filter runs and pickles without a `QApplication`.  *Left, optional:*
       `Filter()` still builds the widget to get its filter, so it needs a
       `QApplication`: a filter class on each widget would remove that; and
-      `imageops` imports `qtpy.QtGui`, so the filter modules still import a
-      Qt binding (no object is made).
+      `imageops` is Qt-free now (`imagefile` writes files).
 - [ ] **4. Missing capabilities, in this order:** a documented recipe for
       hardware trigger and strobe (many GenICam cameras expose them as
       properties already); a saturation indicator on the screen; spatial

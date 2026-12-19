@@ -1,6 +1,6 @@
 '''The camera properties that a web page may show and change.
 
-:class:`~QVideo.lib.QWebScreen.QWebScreen` sends the page a description of
+:class:`~QVideo.screens.web.QWebScreen` sends the page a description of
 the properties that it exposes, built from the
 :class:`~QVideo.lib.QCamera.PropertySpec` of the camera, and checks every
 value that the page sends back.  This module holds both, with no Qt and no

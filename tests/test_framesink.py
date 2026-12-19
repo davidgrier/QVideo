@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 from QVideo.lib import FrameSink, QVideoScreen, QOverlayWidget
 from QVideo.dvr.QRecorder import QRecorder
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import QWebScreen
 
 
 class Sink(FrameSink):

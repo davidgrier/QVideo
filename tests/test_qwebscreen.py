@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 from qtpy import QtCore, QtWidgets
 
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import QWebScreen
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 
@@ -230,7 +230,7 @@ class TestFrames(ServerCase):
     def test_an_unsupported_frame_is_logged_and_skipped(self):
         def bad():
             self.source.send(np.zeros((8, 8), np.float32))
-        with self.assertLogs('QVideo.lib.QWebScreen', 'ERROR'):
+        with self.assertLogs('QVideo.screens.web._screen', 'ERROR'):
             self.assertEqual(self.run_client(self.frames, bad, 1, 0.5), [])
         header, picture = self.one(gradient())      # the server goes on
         self.assertEqual(picture.shape, (48, 64))
@@ -519,7 +519,7 @@ class TestAccess(unittest.TestCase):
         self.assertEqual(other.pairingUrl, other.url)
 
     def test_the_device_is_named(self):
-        from QVideo.lib.QWebScreen import _deviceName
+        from QVideo.screens.web._screen import _deviceName
         self.assertEqual(_deviceName('Mozilla/5.0 (iPad; CPU OS 17)'), 'iPad')
         self.assertEqual(_deviceName('curl/8'), 'browser')
 
@@ -642,7 +642,7 @@ class TestTls(unittest.TestCase):
     def restart(self, renew=None):
         '''Serve again, and look at the files every 50 ms.'''
         self.web.stop()
-        patcher = patch('QVideo.lib.QWebScreen._CERT_EVERY', 0.05)
+        patcher = patch('QVideo.screens.web._screen._CERT_EVERY', 0.05)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.web = QWebScreen(_Source(), host='127.0.0.1', port=0,
@@ -675,7 +675,7 @@ class TestTls(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         other, _ = makeCertificate(directory.name)
         shutil.copyfile(other, self.cert)               # the key is not its
-        with self.assertLogs('QVideo.lib.QWebScreen', 'ERROR'):
+        with self.assertLogs('QVideo.screens.web._screen', 'ERROR'):
             self.assertFalse(self.web.reloadCertificate())
         self.assertEqual(self.served(), before)
 

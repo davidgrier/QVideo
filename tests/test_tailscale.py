@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from QVideo.lib import _tailscale
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import _tailscale
+from QVideo.screens.web import QWebScreen
 
 
 def completed(args, stdout='', stderr='', code=0):

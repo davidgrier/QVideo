@@ -8,9 +8,9 @@ import unittest.mock
 from qtpy import QtCore, QtWidgets
 
 from QVideo.cameras.Noise import QNoiseCamera
-from QVideo.lib import _webcontrols
+from QVideo.screens.web import _controls as _webcontrols
 from QVideo.lib.QCamera import PropertySpec
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import QWebScreen
 from QVideo.tests.signals import record
 
 try:
@@ -442,7 +442,7 @@ class TestControl(unittest.TestCase):
         # A hold that is long next to the time that a busy machine needs to
         # hand 20 changes to the server thread: with the real 100 ms the
         # server sometimes sent the changes that had arrived by then.
-        with unittest.mock.patch('QVideo.lib.QWebScreen._VALUES_EVERY', 1.):
+        with unittest.mock.patch('QVideo.screens.web._screen._VALUES_EVERY', 1.):
             first, second = self.ask(work)
         self.assertEqual(first['values'], {'fps': 20.})   # the newest
         self.assertIsNone(second)

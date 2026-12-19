@@ -5,8 +5,8 @@ import logging
 
 from qtpy import QtCore, QtGui, QtWidgets
 
-from QVideo.lib import _qrcode
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import _qrcode
+from QVideo.screens.web import QWebScreen
 
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ _CONTROL = QtCore.Qt.ItemDataRole.UserRole + 1
 class QWebShareDialog(QtWidgets.QDialog):
 
     '''The window for pairing a tablet with a
-    :class:`~QVideo.lib.QWebScreen.QWebScreen`.
+    :class:`~QVideo.screens.web.QWebScreen`.
 
     While the window is open the web screen accepts the code that it shows:
     point the camera of a tablet or phone at it, and the browser opens the
@@ -36,7 +36,7 @@ class QWebShareDialog(QtWidgets.QDialog):
     that paired stay paired until they are disconnected here.
 
     A paired browser can ask to control the camera (see
-    :class:`~QVideo.lib.QWebScreen.QWebScreen`).  The dialog asks the
+    :class:`~QVideo.screens.web.QWebScreen`).  The dialog asks the
     operator, with a message box that appears whether or not the dialog is
     showing, and lists who controls.  **Take back control** ends it.
 

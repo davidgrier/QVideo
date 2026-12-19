@@ -17,8 +17,12 @@ threads alike; `VideoFilter` (logic) and `QVideoFilter` (widget) are easy to
 confuse; `VideoFilter` is a `QObject`, which drags Qt into pure NumPy and
 OpenCV code.  Steps, in order:
 
-- [ ] **0. Decide the vocabulary: sources and sinks, or cameras and
-      screens?**  Recommendation: keep the hardware nouns for what a user
+- [x] **0. Decided 2026-12-19: sources and sinks, with the hardware nouns
+      kept.**  `lib/FrameSink.py` is built: the `source` property and the
+      hooks `_attach` and `_detach`, used by `QVideoScreen`, `QWebScreen`,
+      `QOverlayWidget` and `QRecorder` (`QFilterPipeline` keeps `upstream`).
+      The `screens/` family exists with `QVideoScreen` (re-exported from
+      `lib/`) and `QWebScreen`.  Recommendation, as it was made: keep the hardware nouns for what a user
       touches (`QCamera`, `QVideoScreen`, the recorder), and make the
       producer and consumer structure explicit underneath.  The contract
       already is `newFrame(ndarray, FrameInfo)` and the `FrameSource`
@@ -33,7 +37,13 @@ OpenCV code.  Steps, in order:
       `QScreen` (Qt has one).  A third kind of screen is not needed to
       justify the base class: two implementations share `source`,
       `framerate` and the newest-frame rule.
-- [ ] **1. Split `lib/`.**  Move the web subsystem (`QWebScreen`,
+- [ ] **1. Split `lib/`.**  *Web subsystem done 2026-12-19:* it is in
+      `screens/web/` (`_screen`, `_page`, `_controls`, `_tailscale`,
+      `_qrcode`), `QVideo.lib.QWebScreen` is a shim that warns, the tests,
+      docs (`docs/api/screens.rst`), `CLAUDE.md`, READMEs and `pyproject.toml`
+      follow.  *Left:* decide `dnn.py` and `imageops.py`, and when
+      `QVideoScreen` moves to `screens/` (with a lazy re-export in `lib`).
+      Original text: move the web subsystem (`QWebScreen`,
       `_webpage`, `_webcontrols`, `_qrcode`, `_tailscale`; about 2500
       lines) out of `lib/`, keep `QVideo.lib.QWebScreen` working with a
       `DeprecationWarning` (it is documented in `docs/streaming.rst`, and

@@ -29,6 +29,7 @@ Run the full camcorder application directly::
    api/lib
    api/interactive
    api/cameras
+   api/screens
    api/filters
    api/overlays
    api/widgets

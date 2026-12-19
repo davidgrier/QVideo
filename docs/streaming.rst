@@ -1,7 +1,7 @@
 Video in a web browser
 ======================
 
-:class:`~QVideo.lib.QWebScreen.QWebScreen` serves the video of a source to
+:class:`~QVideo.screens.web.QWebScreen` serves the video of a source to
 web browsers: a tablet at the bench, a phone, another computer.  It is the
 counterpart of :class:`~QVideo.lib.QVideoScreen.QVideoScreen` for a viewer
 that is not a Qt window, and the two can run at the same time on the same
@@ -31,7 +31,7 @@ Using it
 ::
 
     from QVideo.lib import QVideoSource
-    from QVideo.lib.QWebScreen import QWebScreen
+    from QVideo.screens.web import QWebScreen
 
     source = QVideoSource(camera).start()
     web = QWebScreen(source).start()
@@ -48,7 +48,7 @@ properties (:ref:`streaming-control`)::
 To show what the filters make, connect it to the pipeline, as for a screen:
 ``web.source = rack.pipeline``.  ``python -m QVideo.demos.webdemo`` shows the
 window and the web page together, and says where to find the page.
-``python -m QVideo.lib.QWebScreen -g`` serves a camera and nothing else.
+``python -m QVideo.screens.web -g`` serves a camera and nothing else.
 
 The page is one small file that fits the video to the window.  Tapping it
 hides the frame readout, and the *Full screen* button hides the bars of the
@@ -104,7 +104,7 @@ can watch**, and that the window is a *pairing window*:
 Without a window, ``web.openPairing()`` and ``web.closePairing()`` do the
 same, ``web.pairingUrl`` is the address, ``web.viewers`` lists the paired
 browsers and ``web.revoke(id)`` removes one.
-``python -m QVideo.lib.QWebScreen -g`` opens pairing and prints the QR code
+``python -m QVideo.screens.web -g`` opens pairing and prints the QR code
 in the terminal.  ``QWebScreen(access=False)`` turns pairing off, for a
 machine that only you can reach.
 

@@ -8,7 +8,7 @@ from qtpy import QtWidgets
 from QVideo.cameras.Noise._tree import QNoiseTree
 from QVideo.demos.webdemo import WebDemo
 from QVideo.lib import QVideoScreen
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import QWebScreen
 
 try:
     import aiohttp

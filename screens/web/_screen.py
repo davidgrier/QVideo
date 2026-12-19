@@ -23,10 +23,10 @@ import cv2
 import numpy as np
 from qtpy import QtCore
 
-from QVideo.lib import _tailscale, _webcontrols
+from QVideo.screens.web import _controls, _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.FrameSink import FrameSink
-from QVideo.lib._webpage import DENIED, EXPIRED, PAGE
+from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
 from QVideo.lib.imageops import AutoLevels, to8bit
 from QVideo.lib.videotypes import FrameInfo, Image
 
@@ -239,8 +239,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
     properties : sequence of str, optional
         The names of the properties that the page may change.  Default
         ``None``: the usual ones that the camera has and lets us write
-        (:data:`~QVideo.lib._webcontrols.COMMON`).  An empty sequence turns
-        control off.
+        (:data:`~QVideo.screens.web._controls.COMMON`).  An empty sequence
+        turns control off.
     controlOverHttp : bool
         Allow control without a certificate.  Default ``False``.  Anyone
         who can read the network can then take the cookie of the browser
@@ -528,7 +528,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         '''Return the names of the properties that a page may change.'''
         if self._camera is None:
             return []
-        return _webcontrols.choose(self._camera.properties, self.properties)
+        return _controls.choose(self._camera.properties, self.properties)
 
     @property
     def controlNames(self) -> list[str]:
@@ -686,7 +686,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
             loop = asyncio.get_running_loop()
             values = await loop.run_in_executor(
                 self._pool, camera.snapshot, names)
-            entries = _webcontrols.describe(camera.properties, names, values)
+            entries = _controls.describe(camera.properties, names, values)
         viewer = client.viewer
         client.tell(json.dumps(
             dict(type='hello', secure=self.secure, available=available,
@@ -745,7 +745,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
                 or name not in self._exposed()):
             return
         try:
-            value = _webcontrols.coerce(camera.properties[name], value)
+            value = _controls.coerce(camera.properties[name], value)
         except ValueError as error:
             logger.debug(f'QWebScreen: {name}: {error}')
             return
@@ -919,7 +919,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
         Raises
         ------
-        QVideo.lib._tailscale.TailscaleError
+        QVideo.screens.web._tailscale.TailscaleError
             Tailscale is not installed or signed in, or HTTPS Certificates
             are off for the tailnet.
         '''
@@ -1199,7 +1199,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         web.openPairing()
         print(f'Scan this code, or open {web.pairingUrl}  Ctrl-C stops.')
         try:
-            from QVideo.lib._qrcode import terminal
+            from QVideo.screens.web._qrcode import terminal
             print(terminal(web.pairingUrl))
         except ImportError:
             pass

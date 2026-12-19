@@ -232,7 +232,7 @@ control tree answers by disabling its controls and
 :class:`~QVideo.QCamcorder.QCamcorder` by saying so.  A recording that is
 running is stopped by its :class:`~QVideo.dvr.QRecorder.QRecorder`, which keeps
 the frames recorded so far and reports the reason through ``stopped``.  A
-:class:`~QVideo.lib.QWebScreen.QWebScreen` that has the camera tells its pages
+:class:`~QVideo.screens.web.QWebScreen` that has the camera tells its pages
 (they show "camera lost" in place of the frame counter), takes control back
 from the browser that has it and offers no control after that.  Afterwards
 ``saferead()`` returns ``(False, None)``, ``get`` returns ``None``, and

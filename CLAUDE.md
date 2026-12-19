@@ -122,9 +122,10 @@ Each top-level directory has a short `README.md` that says what it is for.
 `lib/` holds the base classes that applications, backends and filters
 subclass, and the machinery that they run on (`launch()`, `QSnapshot`); a
 finished widget that nobody subclasses belongs in `widgets/`.
-`cameras/`, `filters/`, `dvr/` and `overlays/` hold families of
+`cameras/`, `screens/`, `filters/`, `dvr/` and `overlays/` hold families of
 implementations (`cameras/` also has the table of backends, the code that
-opens a camera from it, and the command-line chooser, all in `chooser.py`),
+opens a camera from it, and the command-line chooser, all in `chooser.py`;
+`screens/` has the web screen, and `QVideoScreen` stays in `lib/`),
 `demos/` the recipes, and `interactive/` the notebook and script front door
 (`Camera()`, `Filter()`).  Update a directory's README when its role or
 contents change.
@@ -190,6 +191,14 @@ in `cameras/chooser.py`.
 **`QVideoSource`** wraps a camera in a `QThread`, calling `camera.saferead()`
 in a loop and emitting `newFrame(ndarray)`. It is the standard way to drive a
 camera from the GUI thread.
+
+**`FrameSink`** (`lib/FrameSink.py`) is the consumer side of a source: a mixin
+with a `source` property whose setter disconnects the old source and connects
+the new one, through two hooks, `_attach(source)` and `_detach(source)`, that
+a consumer overrides.  `QVideoScreen`, `QWebScreen`, `QOverlayWidget` and
+`QRecorder` are sinks; assign `x.source = source` and never connect a sink to
+a source by hand.  `QFilterPipeline` is a sink and a source at once, so its
+sink side is `upstream`: its `source` is the camera that it wraps.
 
 **`QCameraTree`** is a `pyqtgraph.parametertree` widget. It reads
 `camera.properties` to auto-build a control tree — no manual UI code needed
@@ -298,16 +307,17 @@ both bases connect the camera before it runs; signal connections go in
 `_connectSignals()`.  Combining extensions is application code (see
 `demos/combineddemo.py`), not a framework feature.
 
-### Web screen (`lib/QWebScreen.py`)
+### Web screen (`screens/web/`)
 
 `QWebScreen` serves a source's frames to web browsers (a tablet): an aiohttp
 server in a thread of its own, one WebSocket message per frame (a 4 byte
 header length, a JSON header, a JPEG), the newest frame only for a slow
 browser, no encoding while nobody watches.  It needs the `stream` extra
 (`aiohttp`, `segno`) and imports `aiohttp` only in `start()`.  The page is
-`lib/_webpage.py`.  View only for now; overlays and touch will ride in the
-header and in messages from the page.  It is a consumer of `newFrame` like
-`QVideoScreen`, so both run on one source.
+`screens/web/_page.py`.  View only for now; overlays and touch will ride in the
+header and in messages from the page.  It is a `FrameSink` like
+`QVideoScreen` (see `FrameSink` above), so both run on one source.  The old import path
+`QVideo.lib.QWebScreen` still works, with a `DeprecationWarning`.
 
 A browser must pair: `widgets/QWebShareDialog` is a pairing window that
 shows a QR code of `web.pairingUrl` while it is open (`openPairing()`),
@@ -323,7 +333,7 @@ Do not log the secret.
 Control from a page (`camera=`): a paired browser asks, the operator
 answers (`controlRequested`, `grantControl`, `denyControl`; the prompt is in
 `QWebShareDialog`), one browser holds control, and it needs https unless
-`controlOverHttp`.  `lib/_webcontrols.py` is the gate: it chooses the
+`controlOverHttp`.  `screens/web/_controls.py` is the gate: it chooses the
 exposed properties from `PropertySpec`, describes them for the page and
 `coerce`s every value that a page sends; the page is never trusted.  Camera
 calls run in a worker thread of the server (`_pool`), never in the loop or

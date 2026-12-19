@@ -16,7 +16,7 @@ import logging
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.QCamcorder import QCamcorder
 from QVideo.lib import launch
-from QVideo.lib.QWebScreen import QWebScreen
+from QVideo.screens.web import QWebScreen
 from QVideo.widgets.QWebShareDialog import QWebShareDialog
 
 
@@ -36,7 +36,7 @@ class WebDemo(QCamcorder):
               \\-> web screen -> browsers
 
     The recipe is one object that watches the same source as the screen:
-    :class:`~QVideo.lib.QWebScreen.QWebScreen`.  It serves a page that shows
+    :class:`~QVideo.screens.web.QWebScreen`.  It serves a page that shows
     the video to browsers that have paired, and the panel has a Share button
     that opens the QR code
     (:class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog`) and says how
@@ -55,7 +55,7 @@ class WebDemo(QCamcorder):
     #: A demo is tier 1 (plain http, a network that you trust): it lets a
     #: tablet control the camera without a certificate, to try it.  An
     #: application should leave this ``False`` or give a certificate: see
-    #: :class:`~QVideo.lib.QWebScreen.QWebScreen`.
+    #: :class:`~QVideo.screens.web.QWebScreen`.
     controlOverHttp: bool = True
 
     def _setupUi(self) -> None:

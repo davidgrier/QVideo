@@ -4,7 +4,7 @@
 for the name that the tailnet gives this machine (``scope1.tailnet.ts.net``).
 Every browser trusts it, and a device that runs Tailscale reaches the
 machine by that name.  This module runs the two commands and returns the
-files and the name for :class:`~QVideo.lib.QWebScreen.QWebScreen`.  It needs
+files and the name for :class:`~QVideo.screens.web.QWebScreen`.  It needs
 Tailscale installed and signed in, and *HTTPS Certificates* turned on for the
 tailnet (in the admin console, under DNS).
 '''

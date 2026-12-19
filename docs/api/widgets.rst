@@ -60,7 +60,7 @@ QWebShareDialog
 ---------------
 
 :class:`~QVideo.widgets.QWebShareDialog.QWebShareDialog` is the window that
-pairs a tablet with a :class:`~QVideo.lib.QWebScreen.QWebScreen` (see
+pairs a tablet with a :class:`~QVideo.screens.web.QWebScreen` (see
 :doc:`../streaming`).  It shows a QR code while it is open, lists the
 browsers that have paired and disconnects them, and closing it changes the
 code.  It needs the ``stream`` extra for ``segno``.

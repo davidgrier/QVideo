@@ -6,8 +6,9 @@ from qtpy import QtWidgets
 
 from QVideo.cameras.Noise import QNoiseCamera
 
-from QVideo.lib import _qrcode
-from QVideo.lib.QWebScreen import QWebScreen, _Viewer
+from QVideo.screens.web import _qrcode
+from QVideo.screens.web import QWebScreen
+from QVideo.screens.web._screen import _Viewer
 from QVideo.widgets.QWebShareDialog import QWebShareDialog
 
 try:

@@ -96,6 +96,8 @@ packages = [
     "QVideo.interactive",
     "QVideo.lib",
     "QVideo.lib.remote",
+    "QVideo.screens",
+    "QVideo.screens.web",
     "QVideo.overlays",
     "QVideo.widgets",
 ]
@@ -121,6 +123,7 @@ packages = [
 "QVideo.filters"            = "filters"
 "QVideo.interactive"        = "interactive"
 "QVideo.lib"                = "lib"
+"QVideo.screens"            = "screens"
 "QVideo.overlays"           = "overlays"
 "QVideo.widgets"            = "widgets"
 

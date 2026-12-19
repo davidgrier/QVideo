@@ -66,12 +66,15 @@ QVideoScreen
 .. automodule:: QVideo.lib.QVideoScreen
    :members:
 
-QWebScreen
-----------
+FrameSink
+---------
 
-Serves the video to web browsers (:doc:`../streaming`).
+:class:`~QVideo.lib.FrameSink.FrameSink` is the sink side of a source: a
+mixin with a ``source`` property whose setter connects the new source and
+disconnects the old one.  A screen, a recorder and an overlay widget are
+sinks.  The web screen is in :doc:`screens`.
 
-.. automodule:: QVideo.lib.QWebScreen
+.. automodule:: QVideo.lib.FrameSink
    :members:
 
 VideoFilter

@@ -1,4 +1,4 @@
-'''The web page that :class:`~QVideo.lib.QWebScreen.QWebScreen` serves.
+'''The web page that :class:`~QVideo.screens.web.QWebScreen` serves.
 
 One self-contained page: no framework and nothing to install.  It opens a
 WebSocket to ``/ws``, draws each frame on a canvas that fits the window, and

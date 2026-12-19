@@ -16,7 +16,9 @@ extend.
 
 The rest of `lib` is what these classes need to work together: the thread
 that reads a camera (`QVideoSource`), the display (`QVideoScreen`), the
-filter pipeline and rack, the frame types and the errors.  `imageops` and `dnn` are plain helpers
+`FrameSink` mixin that gives every consumer of frames the same `source`
+property, the filter pipeline and rack, the frame types and the errors.
+The web screen is in `screens/web/`.  `imageops` and `dnn` are plain helpers
 without Qt: `dnn.DNN` runs a network with OpenCV for the filters and
 overlays that need one.
 

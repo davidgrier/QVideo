@@ -251,6 +251,18 @@ class TestQOpenCVWriterDeep(unittest.TestCase):
         self.assertEqual(written.dtype, np.uint8)
         self.assertEqual(int(written[0, 0]), 255)
 
+    def test_deep_color_is_refused_not_cut_to_8_bits(self):
+        frame = np.zeros((480, 640, 3), dtype=np.uint16)
+        for name in ('test.avi', 'test.mkv', 'test.mp4'):
+            with self.subTest(name=name):
+                writer = make_writer(name)
+                with patch('cv2.VideoWriter') as mock_cls:
+                    with self.assertLogs('QVideo.dvr.QOpenCVWriter',
+                                         'WARNING') as logged:
+                        self.assertFalse(writer.open(frame))
+                self.assertFalse(mock_cls.called)
+                self.assertIn('8-bit color only', logged.output[0])
+
     def test_explicit_codec_is_honored_for_deep_frames(self):
         writer = make_writer('test.avi', codec='FFV1')
         with patch('cv2.VideoWriter') as mock_cls:

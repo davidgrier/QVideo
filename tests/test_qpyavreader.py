@@ -101,6 +101,18 @@ class TestQPyAVReader(unittest.TestCase):
         self.assertEqual(frame.dtype, np.uint16)
         np.testing.assert_array_equal(frame, self.frames[0])
 
+    def test_returns_16_bit_color_as_16_bit(self):
+        for suffix in ('.mkv', '.avi'):
+            with self.subTest(suffix=suffix):
+                reader = self.video(f'deep{suffix}', shape=(48, 64, 3),
+                                    dtype=np.uint16)
+                ok, frame = reader.read()
+                self.assertEqual(frame.dtype, np.uint16)
+                np.testing.assert_array_equal(frame, self.frames[0])
+                reader.seek(5)
+                ok, frame = reader.read()
+                np.testing.assert_array_equal(frame, self.frames[5])
+
     def test_returns_color_as_rgb(self):
         reader = self.video(shape=(48, 64, 3))
         ok, frame = reader.read()

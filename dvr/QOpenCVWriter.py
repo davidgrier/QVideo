@@ -36,7 +36,9 @@ class QOpenCVWriter(QVideoWriter):
     loss by FFV1 when OpenCV is 4.7 or newer and has FFmpeg; no other
     codec is tried unless *codec* names one.  :class:`QOpenCVReader` reads
     them back as ``uint16``.  ``.mp4`` files cannot hold them: the frames
-    are scaled between their levels to 8 bits.
+    are scaled between their levels to 8 bits.  OpenCV cannot write
+    16-bit color: the file is not opened, and the log says to use PyAV or
+    an ``.h5`` file.
 
     Parameters
     ----------
@@ -107,6 +109,11 @@ class QOpenCVWriter(QVideoWriter):
             ``False`` otherwise.
         '''
         color = (frame.ndim == 3)
+        if color and frame.dtype != np.uint8:
+            logger.warning(f'OpenCV writes 8-bit color only, not '
+                           f'{frame.dtype}: record {self.filename!r} with '
+                           f'PyAV (pip install av) or to an .h5 file')
+            return False
         deep = (frame.ndim == 2 and frame.dtype == np.uint16)
         self._to8bit = (deep and Path(self.filename).suffix == '.mp4')
         if self._to8bit:

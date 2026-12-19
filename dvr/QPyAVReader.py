@@ -11,10 +11,10 @@ class QPyAVReader(QVideoReader):
     '''Video reader that uses PyAV, the Python binding of FFmpeg.
 
     Reads the frames of any video file that FFmpeg can decode, and
-    returns 8-bit and 16-bit gray frames as such and everything else as
-    8-bit RGB.  Seeking is exact for the codecs that store every frame
-    whole, such as FFV1; for the others the reader decodes forward from
-    the key frame before the requested one.
+    returns 8-bit and 16-bit gray frames and 16-bit RGB frames as such and
+    everything else as 8-bit RGB.  Seeking is exact for the codecs that
+    store every frame whole, such as FFV1; for the others the reader
+    decodes forward from the key frame before the requested one.
 
     The ``av`` package is optional: it is imported when the file is
     opened.
@@ -34,8 +34,12 @@ class QPyAVReader(QVideoReader):
             return False
         self._stream.thread_type = 'AUTO'
         pixelFormat = self._stream.codec_context.pix_fmt
-        self._format = (pixelFormat if pixelFormat in ('gray', 'gray16le')
-                        else 'rgb24')
+        if pixelFormat in ('gray', 'gray16le'):
+            self._format = pixelFormat
+        elif pixelFormat in ('rgb48le', 'gbrp16le'):  # FFV1 reports planes
+            self._format = 'rgb48le'
+        else:
+            self._format = 'rgb24'
         self._start = self._stream.start_time or 0
         self._framenumber = 0
         self._decode(float('-inf'))

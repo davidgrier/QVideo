@@ -17,7 +17,8 @@ logger = logging.getLogger(__name__)
 #: The pixel format that PyAV is given, by number of dimensions and dtype.
 _FORMATS = {(2, np.uint8): 'gray',
             (2, np.uint16): 'gray16le',
-            (3, np.uint8): 'rgb24'}
+            (3, np.uint8): 'rgb24',
+            (3, np.uint16): 'rgb48le'}
 
 
 class QPyAVWriter(QVideoWriter):
@@ -25,11 +26,12 @@ class QPyAVWriter(QVideoWriter):
     '''Video file writer that uses PyAV, the Python binding of FFmpeg.
 
     ``.avi`` and ``.mkv`` files are compressed without loss by FFV1, which
-    returns every pixel of 8-bit gray, 16-bit gray and 8-bit color frames
+    returns every pixel of 8-bit and 16-bit gray and color frames
     as it was written, and is several times faster than the same codec in
     OpenCV.  FFV1 is slow on 16-bit gray frames, so an ``.avi`` file of
     them is compressed by FFVHuff instead, also without loss and about 3.5
-    times faster; a 16-bit ``.mkv`` file stays on FFV1.  ``.mp4`` files are
+    times faster; a 16-bit ``.mkv`` file stays on FFV1, and so does 16-bit
+    color in either (FFVHuff cannot hold it).  ``.mp4`` files are
     compressed by H.264, with a small loss, and hold 8 bits: 16-bit frames
     are scaled between their levels first.
     The file is opened lazily on the first frame so that frame dimensions
@@ -83,7 +85,7 @@ class QPyAVWriter(QVideoWriter):
 
     def remedy(self) -> str:
         '''Suggest what to try when the encoder cannot keep up.'''
-        if (self._format == 'gray16le'
+        if (self._format in ('gray16le', 'rgb48le')
                 and str(self.filename).endswith('.mkv')):
             return ('record 16-bit video to an .avi or .h5 file, '
                     'which is faster, or lower the frame size or rate')
@@ -118,11 +120,12 @@ class QPyAVWriter(QVideoWriter):
         if self._format == 'gray16le':
             codec, options = self.CODEC_MAP_GRAY16.get(suffix,
                                                        (codec, options))
-        self._to8bit = (self._format == 'gray16le' and codec == 'libx264')
+        self._to8bit = (self._format in ('gray16le', 'rgb48le')
+                        and codec == 'libx264')
         if self._to8bit:
             logger.info(f'{suffix} files hold 8 bits: the frames of '
                         f'{self.filename!r} are scaled between their levels')
-            self._format = 'gray'
+            self._format = 'gray' if self._format == 'gray16le' else 'rgb24'
         try:
             container = av.open(self.filename, 'w')
             stream = container.add_stream(

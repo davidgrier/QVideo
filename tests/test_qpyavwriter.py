@@ -83,7 +83,8 @@ class TestQPyAVWriter(unittest.TestCase):
     def test_every_pixel_comes_back(self):
         cases = {'gray': ((48, 64), np.uint8),
                  'gray16': ((48, 64), np.uint16),
-                 'color': ((48, 64, 3), np.uint8)}
+                 'color': ((48, 64, 3), np.uint8),
+                 'color16': ((48, 64, 3), np.uint16)}
         for suffix in ('.mkv', '.avi'):
             for name, (shape, dtype) in cases.items():
                 with self.subTest(suffix=suffix, frames=name):
@@ -95,14 +96,20 @@ class TestQPyAVWriter(unittest.TestCase):
                         np.testing.assert_array_equal(sent, got)
 
     def test_the_codec_follows_the_pixels_and_the_container(self):
-        cases = [('.avi', np.uint8, 'ffv1'), ('.avi', np.uint16, 'ffvhuff'),
-                 ('.mkv', np.uint8, 'ffv1'), ('.mkv', np.uint16, 'ffv1')]
-        for suffix, dtype, codec in cases:
-            with self.subTest(suffix=suffix, dtype=dtype.__name__):
+        # 16-bit color stays on FFV1: FFVHuff cannot hold it
+        cases = [('.avi', (48, 64), np.uint8, 'ffv1'),
+                 ('.avi', (48, 64), np.uint16, 'ffvhuff'),
+                 ('.avi', (48, 64, 3), np.uint16, 'ffv1'),
+                 ('.mkv', (48, 64), np.uint8, 'ffv1'),
+                 ('.mkv', (48, 64), np.uint16, 'ffv1'),
+                 ('.mkv', (48, 64, 3), np.uint16, 'ffv1')]
+        for suffix, shape, dtype, codec in cases:
+            with self.subTest(suffix=suffix, shape=shape,
+                              dtype=dtype.__name__):
                 writer = QPyAVWriter(str(self.dir / f'a{suffix}'), fps=30)
                 self.addCleanup(writer.close)
                 self.assertTrue(
-                    writer.open(self.frames((48, 64), dtype)[0]))
+                    writer.open(self.frames(shape, dtype)[0]))
                 self.assertEqual(writer._stream.codec_context.name, codec)
                 writer.close()
 
@@ -117,6 +124,20 @@ class TestQPyAVWriter(unittest.TestCase):
         writer.close()
         back = self.read(str(self.dir / 'deep.mp4'))
         self.assertEqual(len(back), 5)
+        self.assertGreater(float(np.mean(back[0])), 200)
+
+    def test_mp4_holds_8_bits_so_deep_color_is_scaled(self):
+        from QVideo.lib.videotypes import FrameInfo
+        frames = [np.full((48, 64, 3), 4095, np.uint16) for _ in range(5)]
+        writer = QPyAVWriter(str(self.dir / 'deep.mp4'), fps=30)
+        with self.assertLogs('QVideo.dvr.QPyAVWriter', 'INFO'):
+            writer.open(frames[0])
+        for index, frame in enumerate(frames):
+            writer._write(frame, FrameInfo(index, 0., levels=(0., 4095.)))
+        writer.close()
+        back = self.read(str(self.dir / 'deep.mp4'))
+        self.assertEqual(len(back), 5)
+        self.assertEqual(back[0].dtype, np.uint8)
         self.assertGreater(float(np.mean(back[0])), 200)
 
     def test_mp4_keeps_the_number_of_frames(self):

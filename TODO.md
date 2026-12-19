@@ -91,13 +91,22 @@ like the one that `CLAUDE.md` describes, and none is in the pipeline):
   listener first.  The same commit had the PySide6 job segfault at 22% of the
   run, after `tests/test_filterrackdemo.py`, and the next commit's at 95%, in
   `tests/test_uniformitywidget.py`, so PySide6 still crashes at random in
-  places other than the ones found, and the job stays allowed to fail.
+  places other than the ones found.  Since 2026-12-19 the PySide6 job runs
+  weekly, not on each push (see "Other jobs").
 
 Other jobs:
 
+- **The matrix was trimmed 2026-12-19** (12 jobs to 6).  `test.yml` runs on
+  each push: Lint, Types, Python 3.11 and 3.14 / PyQt6, 3.12 / PyQt6 with
+  `yolo` (coverage), and 3.11 / PyQt5.  `experimental.yml` runs weekly (Monday
+  06:00 UTC) and on request: Python 3.15, 3.12 and 3.13 / PyQt6, 3.14 /
+  PyQt5, 3.12 / PySide6 and 3.12 / Windows.  Fewer jobs per push means fewer
+  chances to meet the open crashes above; it does not fix them.  The first
+  run of the trimmed workflow passed all 6 jobs.  The weekly workflow has not
+  run yet; check its first result.
 - Python 3.11 / PyQt5 has failed intermittently.
-- Python 3.15 fails to install: `h5py` has no wheel there and needs HDF5.  It
-  is allowed to fail, and so is PySide6 (until it has been green for a few
+- Python 3.15 fails to install: `h5py` has no wheel there and needs HDF5.
+  It runs weekly, and so does PySide6 (until it has been green for a few
   releases).
 - Two flakes that were the tests' own are fixed: the page that waits 100 ms
   for changes to arrive (`test_changes_that_come_fast_reach_a_page_...`, a

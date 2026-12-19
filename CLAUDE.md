@@ -382,9 +382,16 @@ reports a filter that raises, and never touches a widget from the worker
 thread: the rack hands it plain `VideoFilter` objects.
 
 A filter that corrects frames with a reference that the user captures (dark
-frame, flat field) subclasses `ReferenceFilter` (`lib/qreferencefilter.py`),
+frame, flat field) subclasses `ReferenceFilter` (`lib/referencefilter.py`),
 which does the capturing; the subclass implements `_makeReference` and
-`_correct`, and its widget subclasses `QReferenceFilter`.
+`_correct`, and its widget subclasses `QReferenceFilter`
+(`lib/qreferencefilter.py`), which watches `isCapturing` with a timer
+because a plain filter cannot queue a call to the GUI thread (its
+`captured` is a `Notifier`, called in the thread that finishes the capture).
+
+A `VideoFilter` is plain Python (no `QObject`): it runs without a
+`QApplication`, in a script or a worker process, and pickles.  Keep Qt out
+of it; whatever must touch a widget belongs in its `QVideoFilter`.
 
 An overlay's control widget subclasses `QOverlayWidget`
 (`lib/qoverlaywidget.py`), which runs the worker thread; the subclass supplies
@@ -544,9 +551,9 @@ exempt.  A module is named for its main class, in lowercase, with the `Q`
 if the class has one (`qvideosource.py` holds `QVideoSource`;
 `videofilter.py` holds `VideoFilter`), so that the file of a class is found
 by lowercasing its name.  A module of helpers has a short lowercase name.
-`lib/qvideofilter.py` still holds both `VideoFilter` and its widget
-`QVideoFilter` (and `qreferencefilter.py` the pair of `ReferenceFilter`):
-`VideoFilter` gets its own module when it becomes plain Python (`TODO.md`).
+A filter and its widget are two classes in two modules: `VideoFilter`
+(`lib/videofilter.py`) and `ReferenceFilter` (`lib/referencefilter.py`) are
+plain Python, `QVideoFilter` and `QReferenceFilter` are the widgets.
 The old CamelCase paths that the documentation or another project used
 (`QVideo._oldnames.MOVED`) import with a `DeprecationWarning` until the
 next major release; do not add to them.
@@ -557,7 +564,9 @@ Follow the PyQt camelCase convention for all instance attributes on Qt classes:
 - Use `snake_case` only for pure-Python, non-Qt classes, and for the public
   parameters of filters (`sigma_s`, `block_size`, `low_sigma`): those are
   constructor keywords that keep the names of OpenCV and the literature.
-  `VideoFilter` is a `QObject`, so its private attributes are `camelCase`.
+  A filter is plain Python now, but keeps the `camelCase` private
+  attributes that it had as a `QObject`: renaming them would touch every
+  filter and its tests for no gain.
 - A public attribute that is a plain compound word of long standing
   (`QVideoWriter.framenumber`) keeps its name; it is documented API, and the
   signal `frameNumber` (an event, not a count) is a different thing.

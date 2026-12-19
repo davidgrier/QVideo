@@ -1,13 +1,13 @@
 Filters
 =======
 
-All filters subclass :class:`~QVideo.lib.qvideofilter.VideoFilter` and are
+All filters subclass :class:`~QVideo.lib.videofilter.VideoFilter` and are
 callable: ``filtered = f(frame)``.  The ``Q``-prefixed variants add a
 :class:`~pyqtgraph.parametertree` control panel so they can be inserted into a
 :class:`~QVideo.lib.qfilterrack.QFilterRack`.
 
 Stateless filters also implement
-:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` and participate in
+:meth:`~QVideo.lib.videofilter.VideoFilter.to_code` and participate in
 :meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline`,
 which generates
 a standalone ``filter.py`` from the rack's current settings.  Stateful
@@ -22,7 +22,7 @@ pixel values reflect the true signal rather than hardware artifacts.
 Apply them early in the pipeline — typically as the first two filters
 — before any feature-detection or enhancement steps.
 
-Both are :class:`~QVideo.lib.qreferencefilter.ReferenceFilter` filters,
+Both are :class:`~QVideo.lib.referencefilter.ReferenceFilter` filters,
 which average the frames that you capture into a reference.
 
 :class:`~QVideo.filters.darkframe.DarkFrameFilter` subtracts a stored

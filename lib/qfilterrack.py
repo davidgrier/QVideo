@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING, cast
 from qtpy import QtCore, QtWidgets, QtGui
 import pyqtgraph as pg
 
-from QVideo.lib.qvideofilter import (
-    QVideoFilter, VideoFilter, prepare, renderPipeline)
+from QVideo.lib.videofilter import VideoFilter, prepare, renderPipeline
+
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.qfilterpipeline import QFilterPipeline
 from QVideo.lib.videotypes import Image
 

@@ -69,8 +69,10 @@ from .qvideoscreen import QVideoScreen
 from .qfilterpipeline import QFilterPipeline
 from .qfilterrack import QFilterRack
 from .qframerelay import QFrameRelay
-from .qvideofilter import VideoFilter, QVideoFilter
-from .qreferencefilter import ReferenceFilter, QReferenceFilter
+from .videofilter import VideoFilter
+from .qvideofilter import QVideoFilter
+from .referencefilter import ReferenceFilter
+from .qreferencefilter import QReferenceFilter
 from .qoverlaywidget import QOverlayWidget
 from .qvideoreader import QVideoReader
 from .qvideowriter import QVideoWriter

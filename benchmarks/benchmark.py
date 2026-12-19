@@ -269,7 +269,7 @@ def benchmarkFilters(repeats: int = 9) -> list[dict]:
     '''Time every filter of :mod:`QVideo.filters` on two frame sizes.'''
     import inspect
     import QVideo.filters as filters
-    from QVideo.lib.qvideofilter import VideoFilter
+    from QVideo.lib.videofilter import VideoFilter
     QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     rng = np.random.default_rng(0)
     frames = {'720p gray': rng.integers(0, 256, (720, 1280), np.uint8),

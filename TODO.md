@@ -51,7 +51,7 @@ OpenCV code.  Steps, in order:
       then consider `dnn.py` and `imageops.py`.  Update `CLAUDE.md`, the
       READMEs, `docs/api/`, `pyproject.toml` (packages and package-dir) and
       the module-versus-class caveat.
-- [ ] **2. One naming convention for modules, and a meaning for `Q`.**
+- [x] **2. One naming convention for modules, and a meaning for `Q`.**
       *Decided 2026-12-19:* `Q` marks a `QObject`; pure Python has none;
       applications and recipes are exempt; a module is named for its main
       class in lowercase, with the `Q` if the class has one (written in
@@ -69,13 +69,18 @@ OpenCV code.  Steps, in order:
             `QVideo.lib.QVideoScreen` path: it should use
             `from QVideo.lib import QVideoScreen`.  *Left:* `VideoFilter`
             takes the module `videofilter.py` in step 3.
-      - [ ] `VideoFilter`/`QVideoFilter` pair documented, and the
-            `QObject` filters made plain Python in step 3.
-- [ ] **3. A plain-Python `VideoFilter`.**  Qt only in the widget layer, so
-      that filters run in scripts, notebooks and worker processes without a
-      `QApplication`, and test without one.  Read `VideoFilter` and every
-      user of it first (`QFilterPipeline`, `QFilterRack`, `Filter()`,
-      `ReferenceFilter`, the async filters) and estimate before starting.
+      - [x] `VideoFilter`/`QVideoFilter` pair: two modules (step 3).
+- [x] **3. A plain-Python `VideoFilter`** (2026-12-19).  `lib/videofilter.py`
+      (`VideoFilter`, `FilterCode`, `prepare`, `renderPipeline`) and
+      `lib/referencefilter.py` have no Qt object; the widgets stay in
+      `qvideofilter.py` and `qreferencefilter.py`.  `ReferenceFilter.captured`
+      is a `Notifier` (`connect`, `disconnect`, `emit`, in the emitting
+      thread); `QReferenceFilter` watches `isCapturing` with a timer.  A
+      filter runs and pickles without a `QApplication`.  *Left, optional:*
+      `Filter()` still builds the widget to get its filter, so it needs a
+      `QApplication`: a filter class on each widget would remove that; and
+      `imageops` imports `qtpy.QtGui`, so the filter modules still import a
+      Qt binding (no object is made).
 - [ ] **4. Missing capabilities, in this order:** a documented recipe for
       hardware trigger and strobe (many GenICam cameras expose them as
       properties already); a saturation indicator on the screen; spatial

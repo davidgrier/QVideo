@@ -1,7 +1,8 @@
 '''Dejitter filter using phase-correlation image stabilization.'''
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.imageops import grayscale
 from QVideo.lib.videotypes import Image
 import numpy as np

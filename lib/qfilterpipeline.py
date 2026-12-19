@@ -10,7 +10,7 @@ import numpy as np
 from qtpy import QtCore
 
 from QVideo.lib._qapp import stopAtQuit
-from QVideo.lib.qvideofilter import VideoFilter, prepare
+from QVideo.lib.videofilter import VideoFilter, prepare
 from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.videotypes import Image, FrameInfo
 

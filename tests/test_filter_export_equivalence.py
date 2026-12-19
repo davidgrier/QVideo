@@ -23,7 +23,7 @@ from QVideo.filters.smoothing import SmoothingFilter
 from QVideo.filters.sobel import SobelFilter
 from QVideo.filters.threshold import ThresholdFilter
 from QVideo.filters.unsharp import UnsharpFilter
-from QVideo.lib.qvideofilter import GRAY_LINES, VideoFilter, renderPipeline
+from QVideo.lib.videofilter import GRAY_LINES, VideoFilter, renderPipeline
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 

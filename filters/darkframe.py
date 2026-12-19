@@ -1,5 +1,6 @@
 '''Dark frame subtraction filter and companion Qt widget.'''
-from QVideo.lib.qreferencefilter import ReferenceFilter, QReferenceFilter
+from QVideo.lib.referencefilter import ReferenceFilter
+from QVideo.lib.qreferencefilter import QReferenceFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 

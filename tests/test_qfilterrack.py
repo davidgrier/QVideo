@@ -11,7 +11,8 @@ from QVideo.lib import QFilterPipeline
 from QVideo.lib.qfilterrack import (QFilterRack, _FilterSlot, _FilterPicker,
                                     _DragHandle)
 from QVideo.tests.signals import record
-from QVideo.lib.qvideofilter import QVideoFilter, VideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.filters import QSmoothingFilter, QEdgeFilter
 

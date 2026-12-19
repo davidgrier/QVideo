@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from qtpy import QtWidgets
 from QVideo.lib.qfilterpipeline import QFilterPipeline
-from QVideo.lib.qvideofilter import VideoFilter, prepare
+from QVideo.lib.videofilter import VideoFilter, prepare
 from QVideo.lib.qfilterrack import QFilterRack
 from QVideo.filters import QInvertFilter, QThresholdFilter
 from QVideo.interactive import camera as camera_module

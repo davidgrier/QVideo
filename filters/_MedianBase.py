@@ -1,5 +1,5 @@
 '''Shared base of the streaming median (remedian) estimators.'''
-from QVideo.lib.qvideofilter import VideoFilter
+from QVideo.lib.videofilter import VideoFilter
 from QVideo.lib.videotypes import Image
 import numpy as np
 

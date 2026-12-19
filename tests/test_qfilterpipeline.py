@@ -13,7 +13,8 @@ import qtpy
 from qtpy import QtCore, QtTest, QtWidgets
 from QVideo.lib.qfilterpipeline import QFilterPipeline
 from QVideo.lib.qfilterrack import QFilterRack
-from QVideo.lib.qvideofilter import QVideoFilter, VideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import FrameInfo
 
 

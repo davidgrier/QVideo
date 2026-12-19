@@ -47,7 +47,7 @@ logic stays separate from UI concerns.
    (a horizontal :class:`~pyqtgraph.Qt.QtWidgets.QHBoxLayout`).
 
 :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`
-   Runs :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, in order, on
+   Runs :class:`~QVideo.lib.videofilter.VideoFilter` objects, in order, on
    a worker thread between a source and its consumers.  The pipeline is a
    :class:`~QVideo.lib.qvideosource.QVideoSource` that filters the frames of
    its ``upstream`` source, so a screen or a recorder uses it as its
@@ -107,7 +107,7 @@ method) and ``ThresholdFilter`` (global method).  Every other filter gets
 the 8 bit copy.
 
 Anything that applies filters outside the pipeline does the same:
-:func:`~QVideo.lib.qvideofilter.prepare` gives a filter the frame that it
+:func:`~QVideo.lib.videofilter.prepare` gives a filter the frame that it
 wants, and a rack (``rack(frame, levels)``) and the notebook ``Camera()``
 use it.
 
@@ -116,7 +116,7 @@ Writing a stateless filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A stateless filter transforms each frame independently.  Override only
-:meth:`~QVideo.lib.qvideofilter.VideoFilter.process`, which receives a frame
+:meth:`~QVideo.lib.videofilter.VideoFilter.process`, which receives a frame
 and returns the filtered frame.
 
 The example below inverts a frame:
@@ -124,7 +124,8 @@ The example below inverts a frame:
 .. code-block:: python
 
    import numpy as np
-   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+   from QVideo.lib.videofilter import VideoFilter
+   from QVideo.lib.qvideofilter import QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -161,7 +162,8 @@ Override :meth:`_setupUi` to add spinboxes, sliders, or any other widget.
    import numpy as np
    from qtpy import QtCore, QtWidgets
    from pyqtgraph import SpinBox
-   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+   from QVideo.lib.videofilter import VideoFilter
+   from QVideo.lib.qvideofilter import QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -221,7 +223,8 @@ The example below computes a frame-by-frame difference:
 .. code-block:: python
 
    import numpy as np
-   from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+   from QVideo.lib.videofilter import VideoFilter
+   from QVideo.lib.qvideofilter import QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -263,7 +266,7 @@ Some corrections need a *reference* that the user captures: a dark frame
 to subtract, a flat field to divide by.  They all work the same way: the
 user clicks *Capture*, the filter averages a number of frames into the
 reference, and every later frame is corrected with it.
-:class:`~QVideo.lib.qreferencefilter.ReferenceFilter` does the capturing,
+:class:`~QVideo.lib.referencefilter.ReferenceFilter` does the capturing,
 so a new calibration filter is two short methods, and
 :class:`~QVideo.lib.qreferencefilter.QReferenceFilter` supplies the
 widget.
@@ -295,8 +298,10 @@ cannot serve as one (a flat field whose mean is zero, for example).
 ``_correct`` receives a frame and the reference, which have the same shape;
 frames of another shape pass through unchanged, as do all frames until the
 first capture completes.  The filter has ``capture()``, ``reset()``,
-``nFrames``, ``isCapturing``, ``reference`` and a ``captured`` signal
-without any further code.
+``nFrames``, ``isCapturing``, ``reference`` and ``captured`` without any
+further code.  ``captured`` is not a Qt signal: ``f.captured.connect(fn)``
+calls ``fn()`` when a capture completes, in the thread that supplied the
+last frame, so a function that touches a widget must not be connected.
 
 Add the filter to ``filters/__init__.py``, with its tests, as for any other
 filter.
@@ -309,12 +314,12 @@ Supporting pipeline export
 :meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline`
 generates a
 standalone Python file from the rack's current settings.  It calls
-:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` on each enabled filter
+:meth:`~QVideo.lib.videofilter.VideoFilter.to_code` on each enabled filter
 and assembles the results.  The default implementation returns ``None``, which
 means the filter is silently omitted.  Implementing ``to_code`` makes a
 custom filter participate in export.
 
-``to_code`` returns a :class:`~QVideo.lib.qvideofilter.FilterCode` instance
+``to_code`` returns a :class:`~QVideo.lib.videofilter.FilterCode` instance
 with three fields:
 
 ``imports``
@@ -327,7 +332,7 @@ with three fields:
   ``image`` holds the current frame on entry and must hold the result on exit.
   Temporary variables should use a leading underscore to avoid collisions
   with the surrounding function scope.  A filter that works on a gray
-  image starts with :data:`~QVideo.lib.qvideofilter.GRAY_LINES`.
+  image starts with :data:`~QVideo.lib.videofilter.GRAY_LINES`.
 
 ``comment``
   An optional one-line description included as a ``# comment`` above the
@@ -337,7 +342,8 @@ with three fields:
 
 .. code-block:: python
 
-   from QVideo.lib.qvideofilter import VideoFilter, FilterCode, QVideoFilter
+   from QVideo.lib.videofilter import VideoFilter, FilterCode
+   from QVideo.lib.qvideofilter import QVideoFilter
    from QVideo.lib.videotypes import Image
 
 
@@ -403,7 +409,7 @@ and a recorder share one filtered stream):
    screen.source = pipeline
    dvr.source = pipeline
 
-A pipeline takes :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, or
+A pipeline takes :class:`~QVideo.lib.videofilter.VideoFilter` objects, or
 a rack widget through ``rack=``.
 
 **By name, with a rack** (when the filter class is not imported directly):

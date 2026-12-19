@@ -1,7 +1,8 @@
 '''Bayer-mosaic demosaicing filter and companion Qt widget.'''
 from typing import ClassVar
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter, FilterCode
+from QVideo.lib.videofilter import VideoFilter, FilterCode
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
 import cv2
 

@@ -22,7 +22,7 @@ import numpy as np
 
 from QVideo.cameras import chooser
 from QVideo.cameras.chooser import BACKENDS, available_cameras, discover
-from QVideo.lib.qvideofilter import prepare
+from QVideo.lib.videofilter import prepare
 from QVideo.lib.qimagesaver import QImageSaver
 from QVideo.lib.imageops import save_image
 from QVideo.lib.videotypes import FrameInfo

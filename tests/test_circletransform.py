@@ -4,7 +4,8 @@ import unittest
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.qvideofilter import QVideoFilter, VideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.filters.circletransform import (
     CircleTransformFilter, QCircleTransformFilter)
 

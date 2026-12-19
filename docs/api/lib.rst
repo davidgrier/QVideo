@@ -80,19 +80,26 @@ sinks.  The web screen is in :doc:`screens`.
 VideoFilter
 -----------
 
-:class:`~QVideo.lib.qvideofilter.VideoFilter` is the base class for all
-image-processing filters.  Its ``add`` / ``get`` interface separates frame
+:class:`~QVideo.lib.videofilter.VideoFilter` is the base class for all
+image-processing filters.  It is plain Python, not a Qt object: a filter
+runs in a script, a notebook or a worker process without a
+``QApplication``, and it can be pickled.  Its widget,
+:class:`~QVideo.lib.qvideofilter.QVideoFilter`, is the Qt layer.  Its
+``add`` / ``get`` interface separates frame
 ingestion from result production, supporting both stateless transforms
 (override ``process`` only) and stateful accumulators (override both ``add``
 and ``get``).
 
 Stateless filters can also implement
-:meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code`, which returns a
-:class:`~QVideo.lib.qvideofilter.FilterCode` fragment describing the OpenCV
+:meth:`~QVideo.lib.videofilter.VideoFilter.to_code`, which returns a
+:class:`~QVideo.lib.videofilter.FilterCode` fragment describing the OpenCV
 and NumPy calls the filter makes.
 :meth:`~QVideo.lib.qfilterrack.QFilterRack.exportPipeline` collects these
 fragments to produce a standalone ``filter.py`` file.  See
 :ref:`extending-export` for how to add export support to a custom filter.
+
+.. automodule:: QVideo.lib.videofilter
+   :members:
 
 .. automodule:: QVideo.lib.qvideofilter
    :members:
@@ -100,7 +107,7 @@ fragments to produce a standalone ``filter.py`` file.  See
 ReferenceFilter
 ---------------
 
-:class:`~QVideo.lib.qreferencefilter.ReferenceFilter` is the base of the
+:class:`~QVideo.lib.referencefilter.ReferenceFilter` is the base of the
 filters that correct every frame with a reference that the user captures:
 :class:`~QVideo.filters.darkframe.DarkFrameFilter` and
 :class:`~QVideo.filters.flatfield.FlatFieldFilter` are two.  It averages
@@ -109,6 +116,9 @@ say what the reference is and how it corrects a frame.
 :class:`~QVideo.lib.qreferencefilter.QReferenceFilter` is its widget, with
 the *frames* spinbox and the *Capture* and *Reset* buttons.  See
 :ref:`extending-reference` for an example.
+
+.. automodule:: QVideo.lib.referencefilter
+   :members:
 
 .. automodule:: QVideo.lib.qreferencefilter
    :members:
@@ -191,7 +201,7 @@ The toolbar provides two buttons:
 **Export…**
   Saves the current pipeline as a standalone Python source file.  Only
   *enabled* (checked) filters are included.  Each filter's
-  :meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` method provides the
+  :meth:`~QVideo.lib.videofilter.VideoFilter.to_code` method provides the
   code fragment and import set; the rack assembles them into a module with a
   ``filter(image: np.ndarray) -> np.ndarray`` function.  Filters that return
   ``None`` from ``to_code`` — typically stateful accumulators such as

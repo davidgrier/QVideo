@@ -2,7 +2,8 @@
 import unittest
 import numpy as np
 from qtpy import QtWidgets
-from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

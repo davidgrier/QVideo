@@ -1,11 +1,13 @@
 '''Unit tests for ReferenceFilter and QReferenceFilter.'''
+import pickle
 import unittest
 import numpy as np
 from unittest.mock import patch
-from qtpy import QtWidgets
+from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
 from QVideo.tests.signals import record
-from QVideo.lib import ReferenceFilter, QReferenceFilter
+from QVideo.lib import ReferenceFilter, QReferenceFilter, VideoFilter
+from QVideo.lib.referencefilter import Notifier
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -262,11 +264,40 @@ class TestQReferenceFilterSlots(unittest.TestCase):
             w._capture()
         mock_cap.assert_called_once()
 
-    def test_on_captured_re_enables_button(self):
+    def test_the_button_stays_off_while_a_capture_is_running(self):
         w = make_widget()
-        w._captureButton.setEnabled(False)
-        w._onCaptured()
+        w._capture()
+        w._onTimeout()
+        self.assertFalse(w._captureButton.isEnabled())
+        self.assertTrue(w._watch.isActive())
+
+    def test_the_button_comes_back_when_the_capture_is_complete(self):
+        w = make_widget()
+        w._nFramesBox.setValue(2)
+        w._capture()
+        for frame in (_DARK, _DARK):
+            w.videoFilter.add(frame)
+        w._onTimeout()
         self.assertTrue(w._captureButton.isEnabled())
+        self.assertFalse(w._watch.isActive())
+
+    def test_the_timer_finds_a_complete_capture_by_itself(self):
+        w = make_widget()
+        w._nFramesBox.setValue(1)
+        w._capture()
+        w.videoFilter.add(_DARK)
+        deadline = QtCore.QDeadlineTimer(2000)
+        while (not w._captureButton.isEnabled()
+               and not deadline.hasExpired()):
+            app.processEvents()
+        self.assertTrue(w._captureButton.isEnabled())
+
+    def test_reset_ends_a_capture_and_enables_the_button(self):
+        w = make_widget()
+        w._capture()
+        w._reset()
+        self.assertTrue(w._captureButton.isEnabled())
+        self.assertFalse(w._watch.isActive())
 
     def test_reset_calls_filter_reset(self):
         w = make_widget()
@@ -287,15 +318,64 @@ class TestQReferenceFilterSlots(unittest.TestCase):
             w._resetButton.click()
         mock_reset.assert_called_once()
 
-    def test_filter_captured_signal_re_enables_button(self):
-        w = make_widget()
-        w._captureButton.setEnabled(False)
-        w.videoFilter.captured.emit()
-        self.assertTrue(w._captureButton.isEnabled())
-
     def test_call_when_unchecked_returns_frame_unchanged(self):
         w = make_widget()
         np.testing.assert_array_equal(w(_BRIGHT), _BRIGHT)
+
+
+
+class TestNotifier(unittest.TestCase):
+
+    '''The signal of a plain filter: functions called where it is emitted.'''
+
+    def test_every_connected_function_gets_the_arguments_in_order(self):
+        notifier, calls = Notifier(), []
+        notifier.connect(lambda *a: calls.append(('first', a)))
+        notifier.connect(lambda *a: calls.append(('second', a)))
+        notifier.emit(1, 2)
+        self.assertEqual(calls, [('first', (1, 2)), ('second', (1, 2))])
+
+    def test_a_disconnected_function_is_not_called(self):
+        notifier, calls = Notifier(), []
+        function = calls.append
+        notifier.connect(function)
+        notifier.disconnect(function)
+        notifier.emit(1)
+        self.assertEqual(calls, [])
+
+    def test_a_function_may_disconnect_itself_while_it_is_called(self):
+        notifier, calls = Notifier(), []
+
+        def once():
+            calls.append(1)
+            notifier.disconnect(once)
+
+        notifier.connect(once)
+        notifier.connect(lambda: calls.append(2))
+        notifier.emit()
+        notifier.emit()
+        self.assertEqual(calls, [1, 2, 2])
+
+    def test_a_reference_filter_has_a_notifier_of_its_own(self):
+        a, b = make_filter(), make_filter()
+        self.assertIsInstance(a.captured, Notifier)
+        self.assertIsNot(a.captured, b.captured)
+
+
+class TestPlainPython(unittest.TestCase):
+
+    '''A filter needs no Qt object: it can be copied to a worker process.'''
+
+    def test_filters_are_not_qt_objects(self):
+        for cls in (VideoFilter, ReferenceFilter, _Bias):
+            with self.subTest(cls=cls.__name__):
+                self.assertFalse(issubclass(cls, QtCore.QObject))
+
+    def test_a_filter_with_a_reference_survives_pickling(self):
+        f = make_filter(nFrames=1)
+        _capture(f, _DARK)
+        copy = pickle.loads(pickle.dumps(f))
+        np.testing.assert_array_equal(copy.reference, f.reference)
 
 
 if __name__ == '__main__':  # pragma: no cover

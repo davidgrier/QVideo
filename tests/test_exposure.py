@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from unittest.mock import patch
 from qtpy import QtCore, QtWidgets
-from QVideo.lib.qvideofilter import VideoFilter
+from QVideo.lib.videofilter import VideoFilter
 from QVideo.filters.exposure import ExposureFilter, QExposureFilter
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

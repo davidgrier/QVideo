@@ -198,7 +198,7 @@ false-color LUT to grayscale frames at display time without affecting
 the underlying frame data.
 
 :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` runs
-:class:`~QVideo.lib.qvideofilter.VideoFilter` objects on a worker thread
+:class:`~QVideo.lib.videofilter.VideoFilter` objects on a worker thread
 between a source and its consumers (a screen, a recorder, an overlay), so
 every consumer sees the same filtered stream and a slow filter never makes
 the interface unresponsive.  A

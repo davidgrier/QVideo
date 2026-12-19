@@ -1,7 +1,8 @@
 '''Foreground estimator using MOG2 Gaussian-mixture background model.'''
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.lib.qvideofilter import VideoFilter, QVideoFilter
+from QVideo.lib.videofilter import VideoFilter
+from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
 import cv2
 import numpy as np

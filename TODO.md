@@ -4,7 +4,7 @@ Ideas for upgrades and extensions, in no particular order.
 
 ---
 
-## Flaky CI jobs  **Open: a hazard in the pipeline, and a crash near `test_launch.py` (2026-11-24)**
+## Flaky CI jobs  **Open: a hazard in the pipeline; the crash near `test_launch.py` is mitigated in the tests (2026-12-19)**
 
 Crashes of the suite in CI have had three causes so far (one is fixed).
 
@@ -45,17 +45,48 @@ Crashes of the suite in CI have had three causes so far (one is fixed).
   can emit is safe; `disconnect` does not make a receiver safe to destroy; the
   connection of `shapeChanged` to the stage is direct too, for the same reason
   (the stage lives in a thread with no event loop, so it cannot be queued).
-- **A crash with no stack, near `test_launch.py`, on PyQt6 (open).**  It
-  struck on 2026-11-13 (Python 3.13 / PyQt6 on Ubuntu, about 26% into the
-  suite, on the merge commit of 4.26.1; the rerun passed) and, on a Mac, on
-  2026-11-24: `<invalid frame>` at 27%, in
-  `tests/test_launch.py::TestLaunch::test_a_bad_argument_ends_the_program_with_its_message`,
-  right after `tests/test_laplacian.py`.  It is **not new**: 1 of 5 full runs
-  of v4.29.0 and 1 of 5 of the current code crashed there.  `test_launch.py`
-  alone passed 30 of 30 runs on both, so the crash needs the state that
-  earlier tests leave.  Not investigated.  A first step: bisect the order of
-  the tests (run the files that come before it in halves, in the order that
-  pytest uses, and see which half still crashes).
+- **A crash with no stack, near `test_launch.py`, on PyQt6 (mitigated in the
+  tests 2026-12-19; cause open).**  It struck on 2026-11-13 (Python 3.13 /
+  PyQt6 on Ubuntu, about 26% into the suite, on the merge commit of 4.26.1;
+  the rerun passed) and, on a Mac, on 2026-11-24 and 2026-12-19: `<invalid
+  frame>` at 27 to 28%, in `tests/test_launch.py::TestLaunch::
+  test_a_bad_argument_ends_the_program_with_its_message`, right after
+  `tests/test_laplacian.py`.  It is **not new**: 1 of 5 full runs of v4.29.0
+  crashed there.  What was found on 2026-12-19:
+  - *A reproducer.*  `gc.set_threshold(5, 2, 2)` (a conftest plugin) and
+    the 49 test files before `test_launch.py`, three runs at a time, crash in
+    about one run of four (3 of 4 on the first try); `test_launch.py` alone
+    never does, and a set of 16 earlier files (demos, conformance, filters,
+    imports) was the smallest that still crashed.  No thread is alive when it
+    happens.  Under `lldb` and under `sys.setprofile` it does not (4 of 4 and
+    3 of 3 clean).
+  - *The stack:* `QCoreApplication.processEvents` delivers a queued call to
+    a `PyQtSlotProxy` (no parent), and the Python call that follows dies with
+    an invalid frame.  The event is the first one that the test delivers.
+  - *The queued calls:* 302 tests leave them after they finish (hundreds in
+    the demo and filter tests, one in each `QLaplacianFilter` test).  A
+    signal that is connected to a plain method or a lambda goes through a
+    `PyQtSlotProxy`; destroying its sender (a pyqtgraph `SpinBox`) queues a
+    call to the proxy, one for each connection.  A connection to a method
+    that has `@QtCore.Slot` is direct and queues nothing.  A script that
+    only builds and drops such widgets under the same GC setting did not
+    crash in 9 runs, so there is no small example yet.
+  - *Not the cause:* keeping every `_Launcher` alive (4 of 12 crashed, 2 of
+    12 without) and the PyQt6 version: 6.10.0 to 6.12.1 crash in about 25%
+    (15 of 60), 6.9.1 in 2 of 36 (6%), so pinning cannot remove it.
+  - *The mitigation:* `tests/conftest.py` runs `processEvents()` after every
+    test (an autouse fixture), so the queued calls are delivered while the
+    objects behind them are alive.  0 crashes in 33 GC-stress runs with it
+    (21 with a plugin, 12 with the fixture), against about 20 to 25% without.
+  - *Open:* what exactly dies.  The tests are the trigger (they leave
+    hundreds of queued calls and never run an event loop for long), but the
+    invalid call is inside PyQt's slot proxy, and a program that destroys a
+    widget with such connections shortly before it quits could in principle
+    do the same; no such crash has been reported.  Next: a debugger that
+    survives the timing (or logging in `PyQtSlotProxy`), and a smaller
+    reproducer for a report to PyQt.  Replacing plain-method and lambda
+    connections with `@Slot` methods in `filters/` and `lib/` would remove
+    the proxies, at the price of a large change.
 
 Differences of PySide6 that made tests fail there and not under PyQt6, found
 on 2026-11-24 when the suite ran to its end under PySide6 for the first time

@@ -259,7 +259,7 @@ returns the camera's value only after that time.
 
 ---
 
-## Limit the work of the filter pipeline  **Newest-frame and queue built; a limit to the screen's rate not built**
+## Limit the work of the filter pipeline  **Newest-frame and queue built; a limit to the screen's rate decided not built (2026-12-19)**
 
 **State of the pipeline (2026-11-24).**  There are three things that it could
 filter, and the code does two:
@@ -279,8 +279,11 @@ filter, and the code does two:
   then does not show.  This is the CPU, heat and interpreter lock of the
   measurements below, and nothing else.
 
-What is open is therefore only the third: whether it is worth a limit, and
-then how.  The questions under the table are about that.
+The third is **decided 2026-12-19: not built.**  The gain is CPU, heat and
+the interpreter lock, never speed or smoothness, and a limiter that picks
+frames by arrival time made the cadence worse.  The reasons are under the
+table, with the two measurements of the cost of a tree on the Flir, which
+moved to their own section below.
 
 
 The pipeline runs its filters on every frame that the camera delivers, even
@@ -321,28 +324,35 @@ Watching 201 nodes instead of the 17 of the Flir tree cost 11 % at 66
 frames a second, and 40 nodes 1.5 %, so the cost is not simply the number of
 nodes.  The window of `QCamcorder` alone was too noisy to use (120 and 138).
 
+- [x] Decided 2026-12-19, not built: the limit.  It would save CPU only; a
+      recorder that takes the filtered stream needs every frame, so the
+      limit would have to be off while one runs, and `fps` of the pipeline
+      would have to follow it, or the file would declare the rate of the
+      camera and play too fast.  If it is ever needed, pass every Nth frame
+      by `FrameInfo.index`, as `nskip` does for the recorder: exact, and no
+      clock.  The limit of the pipeline and `framerate` of the screen should
+      then be equal, or only one of them set, so that they do not beat.
+- Revisit only if QHOT shows an uneven display: filters about as slow as
+      the camera period, where the pipeline picks frames unevenly in capture
+      time, or a filter in pure Python in a busy application, where the
+      pipeline thread competes with the GUI for the interpreter lock.  That
+      is a measurement in QHOT, not here.
+
+---
+
+## A tree costs frames on the Flir  **Open; needs the Blackfly S**
+
+From the measurements of 2026-11-04 in "Limit the work of the filter
+pipeline" (about 145 frames a second, 1280x1024 Mono8): a tree whose
+polling is stopped still costs about 7 % of the frame rate, and nothing
+explains it yet.
+
 - [ ] Find where the other 7 % goes when a tree exists and nothing polls:
       the settings that `QFlirTree` applies to the camera, the widget, or
       the capture thread's competition for the interpreter lock.
 - [ ] Measure again with a steady scene and a fixed exposure, so that the
-      camera's own rate does not move, and with more runs.
-
-- [ ] Find out whether the display gets smoother, which has not been
-      tested: (1) filters about as slow as the camera period, where the
-      pipeline picks frames unevenly in capture time; (2) a filter in pure
-      Python in a busy application such as QHOT, where the pipeline thread
-      competes with the GUI for the interpreter lock.
-- [ ] A recorder that takes the filtered stream needs every frame, and a
-      limit would cut its rate; the file would also declare the rate of the
-      camera and play too fast.  So the limit must be off while such a
-      recording runs, and `fps` of the pipeline must follow the limit.
-- [ ] The mechanism, if it is built.  Passing every Nth frame by
-      `FrameInfo.index`, as `nskip` does for the recorder, is exact and needs
-      no clock.  Other candidates: a `maxFps` on the pipeline checked where
-      frames arrive; a filter that returns `None` (the pipeline drops such
-      frames, but a filter cannot change `fps`); consumers that say what rate
-      they need.  The limit of the pipeline and `framerate` of the screen
-      should be equal, or only one of them set, so that they do not beat.
+      camera's own rate does not move, and with more runs (the scatter
+      between runs was about 5 frames a second).
 
 ---
 

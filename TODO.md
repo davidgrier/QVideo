@@ -927,7 +927,10 @@ while streaming included.
   (`uint16`, values to 4095, and `QVivaCamera.levels` is `(0, 4095)`) and
   `RGB8` (three channels).  Unpacked `Mono10`, `Mono12`, `Mono16` and the Bayer
   formats give `uint16` frames whose values run to 53455 whatever the depth,
-  and the device has no `PixelFormat` entry for them, so `levels` is `None`;
+  and the fake has no `PixelFormat` entry for them, so `levels` is `None`
+  (decided 2026-12-19: this is the fake's behavior, not a defect; the
+  Blackfly S delivers true counts in these formats, as the means above
+  show, and `_pixelLevels` gives `(0, 2**bits - 1)` for 9 to 15 bits);
   `RGB16` is refused.  The format cannot be changed after connecting (its node
   offers `Mono8`, `RGB8Packed` and `Mono12Packed`, and a switch fails with
   "Mono12p payload is 3072 bytes; the image needs 4608"), so the check that
@@ -937,8 +940,10 @@ while streaming included.
   camcorder; it was judged not worth building until the fake does more.  An
   upstream report (bit depth of the unpacked formats; switching the format)
   has not been made.
-- `BayerRG8` frames from `QVivaCamera` arrive as raw 2-D mosaics, with no
-  demosaicing.  Whether that is meant for a color camera is not recorded here.
+- [x] `BayerRG8` frames from `QVivaCamera` arrive as raw 2-D mosaics, with
+  no demosaicing.  Decided 2026-12-19: this is meant.  The mosaic is the
+  best data for quantitative analysis; a camera that is wanted for color
+  imaging offers YUV (or `RGB`) formats.
 - `Mono10Packed` on the Harvesters path (`QGenicamCamera`), which Harvesters
   does not unpack: decided not to fix while `viva` is the preferred path.
 - Known and accepted: the shape signal does not carry the dtype, and the first

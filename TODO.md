@@ -786,7 +786,7 @@ additions:
 
 ---
 
-## One place that knows the types of GenICam nodes  **Done for the camera**
+## One place that knows the types of GenICam nodes  **Done for the camera; the tree stays separate (2026-12-19)**
 
 Done 2026-11-04 in `cameras/Genicam/_camera.py`: `_nodeKind` classifies a
 node once and `_limits` says what bounds it; the properties, the plain-data
@@ -794,9 +794,12 @@ description and the snapshots are built on them.  The disagreements listed
 here are gone, except that a snapshot still calls a boolean or a string
 `'other'`, because the tree depends on that.
 
-- [ ] `Genicam/_tree.py` and the `_KINDS` table of `cameras/Viva` hold the
-  same knowledge again.  They stay separate (the backends are
-  complementary); do it for the Genicam tree only if a node type is added.
+- [x] Decided 2026-12-19, no change: `Genicam/_tree.py` and the `_KINDS`
+  table of `cameras/Viva` hold the same knowledge, and they stay separate,
+  with no shared code.  Viva is the preferred, hardware-verified backend;
+  Genicam stays in place as it is.  A fix or a feature goes into Viva
+  first, and into Genicam only when someone needs it there.  Keeping the
+  two apart leaves Genicam free to be dropped.
 
 ---
 

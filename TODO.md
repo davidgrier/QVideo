@@ -225,10 +225,11 @@ returns the camera's value only after that time.
   is the same (67.8 against 68.0 a second while settling, 66.2 against 66.0
   idle).  `devel/vivaidle.py` counts the polls: none idle, 2 or 3 after a
   write, 2 a second under `Continuous`, none again after `Off`.
-- [ ] Use the invalidator map after the user's own writes
-  (`changed_since`): the tree reads back all that it shows, which one
-  snapshot makes cheap; the map would name only the dependents.  Not needed
-  yet.
+- [x] Decided 2026-12-19, no change: use the invalidator map after the
+  user's own writes (`changed_since`).  The tree reads back all that it
+  shows, which one snapshot makes cheap; the map would name only the
+  dependents and add a second path that must agree with the full read.
+  Revisit only if the snapshot is measured to cost something.
 - [x] **Genicam (Harvesters)** (2026-11-08): `QGenicamCamera._changes`
   with the same arm, poll, quiet rule as Viva, `NodeMap.poll(ms)` in place
   of `changed_since` (the binding reports neither `polling_time`, which is

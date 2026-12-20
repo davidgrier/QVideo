@@ -3,10 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hmac
 import json
 import logging
-import secrets
 import socket
 import threading
 import time
@@ -22,6 +20,7 @@ from qtpy import QtCore
 from QVideo.screens.web import _controls, _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
+from QVideo.screens.web._access import Access, Viewer
 from QVideo.screens.web._frames import Encoder, Newest
 from QVideo.screens.web._tls import Certificate
 from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
@@ -37,11 +36,6 @@ _COOKIE = 'qvideo'
 
 #: A paired browser is remembered by the browser for this many seconds.
 _COOKIE_AGE = 7 * 24 * 3600
-
-#: This many wrong codes from one address within ``_WINDOW`` seconds block it
-#: for the rest of the window.
-_ATTEMPTS = 5
-_WINDOW = 60.
 
 #: The close code that tells the page that the instrument disconnected it.
 _REVOKED = 4401
@@ -72,36 +66,12 @@ def _lanAddress() -> str:
         return '127.0.0.1'
 
 
-def _deviceName(agent: str) -> str:
-    '''Return a short name for the device that a browser runs on.'''
-    for key, name in (('iPad', 'iPad'), ('iPhone', 'iPhone'),
-                      ('Android', 'Android'), ('Macintosh', 'Mac'),
-                      ('Windows', 'Windows'), ('Linux', 'Linux')):
-        if key in agent:
-            return name
-    return 'browser'
-
-
 def _plain(value: object) -> object:
     '''Make a NumPy number into a Python one, for JSON.'''
     item = getattr(value, 'item', None)
     if item is None:
         raise TypeError(f'{type(value).__name__} is not JSON')
     return item()
-
-
-class _Viewer:
-
-    '''A browser that was paired: one device, perhaps with several pages.'''
-
-    def __init__(self, ident: str, address: str, agent: str) -> None:
-        self.ident = ident
-        self.address = address
-        self.name = _deviceName(agent)
-        self.since = time.time()
-        self.clients: set[_Client] = set()
-        self.control = 'none'           # 'none', 'requested' or 'granted'
-        self.deniedAt = 0.
 
 
 class _Client:
@@ -113,7 +83,7 @@ class _Client:
     for the page) are not replaced: each is sent, before the next frame.
     '''
 
-    def __init__(self, ws: Any, viewer: _Viewer | None = None) -> None:
+    def __init__(self, ws: Any, viewer: Viewer | None = None) -> None:
         self.ws = ws
         self.viewer = viewer
         self.message: bytes | None = None
@@ -309,11 +279,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self._pool: ThreadPoolExecutor | None = None
         self._certificate: Certificate | None = None
         self._renew: Callable[[], object] | None = None
-        self._guard = threading.Lock()      # the secret and the sessions
-        self._secret = secrets.token_urlsafe(16)
-        self._pairing = False
-        self._sessions: dict[str, _Viewer] = {}
-        self._failures: dict[str, deque[float]] = {}
+        self._access = Access()
         self._encoder = Encoder(maxWidth, quality)
         self._newest = Newest()
         self._source = None
@@ -397,13 +363,12 @@ class QWebScreen(FrameSink, QtCore.QObject):
         :attr:`access` it is :attr:`url`.'''
         if not self.access:
             return self.url
-        with self._guard:
-            return f'{self.url}join/{self._secret}'
+        return f'{self.url}join/{self._access.secret}'
 
     @property
     def pairing(self) -> bool:
         '''Whether the pairing window is open.'''
-        return self._pairing
+        return self._access.pairing
 
     def openPairing(self) -> None:
         '''Let browsers pair with :attr:`pairingUrl`.'''
@@ -415,12 +380,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self._setPairing(False)
 
     def _setPairing(self, state: bool) -> None:
-        with self._guard:
-            changed = state != self._pairing
-            self._pairing = state
-            if not state:
-                self._secret = secrets.token_urlsafe(16)
-        if changed:
+        if self._access.setPairing(state):
             self.pairingChanged.emit(state)
             if not state:
                 self.codeChanged.emit()
@@ -428,8 +388,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
     def rotate(self) -> None:
         '''Change the secret: the address and code that were shown no longer
         pair.  Browsers that are paired stay paired.'''
-        with self._guard:
-            self._secret = secrets.token_urlsafe(16)
+        self._access.rotate()
         self.codeChanged.emit()
 
     @property
@@ -438,23 +397,14 @@ class QWebScreen(FrameSink, QtCore.QObject):
         device), ``address``, ``since`` (a time), ``watching`` (whether
         a page is open) and ``control`` (``'none'``, ``'requested'`` or
         ``'granted'``).'''
-        with self._guard:
-            return [dict(id=v.ident, name=v.name, address=v.address,
-                         since=v.since, watching=bool(v.clients),
-                         control=v.control)
-                    for v in self._sessions.values()]
+        return self._access.viewers()
 
     def revoke(self, ident: str | None = None) -> None:
         '''Unpair a browser, or all of them if *ident* is ``None``.
 
         The browser is disconnected, and must pair again to see the video.
         '''
-        with self._guard:
-            if ident is None:
-                gone = list(self._sessions.values())
-                self._sessions.clear()
-            else:
-                gone = [v for v in (self._sessions.pop(ident, None),) if v]
+        gone = self._access.revoke(ident)
         loop = self._loop
         if loop is not None and not loop.is_closed():
             for viewer in gone:
@@ -463,30 +413,12 @@ class QWebScreen(FrameSink, QtCore.QObject):
             self.viewersChanged.emit()
 
     @staticmethod
-    async def _drop(viewer: _Viewer) -> None:
+    async def _drop(viewer: Viewer) -> None:
         for client in list(viewer.clients):
             await client.ws.close(code=_REVOKED)
 
-    def _viewerOf(self, request) -> _Viewer | None:
-        token = request.cookies.get(_COOKIE)
-        with self._guard:
-            return self._sessions.get(token) if token else None
-
-    def _blocked(self, address: str) -> bool:
-        '''Return whether *address* has failed too often lately.'''
-        failures = self._failures.get(address)
-        if failures is None:
-            return False
-        now = time.monotonic()
-        while failures and now - failures[0] > _WINDOW:
-            failures.popleft()
-        if not failures:
-            del self._failures[address]
-            return False
-        return len(failures) >= _ATTEMPTS
-
-    def _fail(self, address: str) -> None:
-        self._failures.setdefault(address, deque()).append(time.monotonic())
+    def _viewerOf(self, request) -> Viewer | None:
+        return self._access.viewerOf(request.cookies.get(_COOKIE))
 
     # ------------------------------------------------------------------
     # Control
@@ -516,8 +448,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
         come later hear it in their greeting.'''
         self._lost = reason
         self.revokeControl()
-        with self._guard:
-            viewers = list(self._sessions.values())
+        with self._access.lock:
+            viewers = list(self._access.sessions.values())
         for viewer in viewers:      # control is not available any more
             self._notify(viewer, viewer.control)
         self._tellAll(dict(type='lost', reason=reason))
@@ -558,8 +490,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
     @property
     def controller(self) -> str | None:
         '''The ``id`` of the browser that controls the camera, or ``None``.'''
-        with self._guard:
-            for viewer in self._sessions.values():
+        with self._access.lock:
+            for viewer in self._access.sessions.values():
                 if viewer.control == 'granted':
                     return viewer.ident
         return None
@@ -577,11 +509,11 @@ class QWebScreen(FrameSink, QtCore.QObject):
         '''
         if not self.controlAvailable:
             return False
-        with self._guard:
-            viewer = self._sessions.get(ident)
+        with self._access.lock:
+            viewer = self._access.sessions.get(ident)
             if viewer is None:
                 return False
-            changed = [v for v in self._sessions.values()
+            changed = [v for v in self._access.sessions.values()
                        if v.control == 'granted' and v is not viewer]
             for other in changed:
                 other.control = 'none'
@@ -597,8 +529,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
         The browser can ask again after a few seconds.
         '''
-        with self._guard:
-            viewer = self._sessions.get(ident)
+        with self._access.lock:
+            viewer = self._access.sessions.get(ident)
             if viewer is None or viewer.control != 'requested':
                 return
             viewer.control = 'none'
@@ -609,8 +541,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
     def revokeControl(self, ident: str | None = None) -> None:
         '''Take control back from the browser *ident*, or from whichever
         browser has it if *ident* is ``None``.'''
-        with self._guard:
-            gone = [v for v in self._sessions.values()
+        with self._access.lock:
+            gone = [v for v in self._access.sessions.values()
                     if v.control == 'granted'
                     and ident in (None, v.ident)]
             for viewer in gone:
@@ -620,13 +552,13 @@ class QWebScreen(FrameSink, QtCore.QObject):
         if gone:
             self.viewersChanged.emit()
 
-    def _notify(self, viewer: _Viewer, state: str) -> None:
+    def _notify(self, viewer: Viewer, state: str) -> None:
         '''Tell the pages of *viewer* what became of their control.'''
         available, reason = self._controlState()
         self._tellViewer(viewer, dict(type='control', state=state,
                                       available=available, reason=reason))
 
-    def _tellViewer(self, viewer: _Viewer, note: dict) -> None:
+    def _tellViewer(self, viewer: Viewer, note: dict) -> None:
         text = json.dumps(note)
         self._inLoop(lambda: [c.tell(text) for c in list(viewer.clients)])
 
@@ -711,9 +643,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
             await self._set(viewer, message.get('name'),
                             message.get('value'))
 
-    def _request(self, viewer: _Viewer) -> None:
+    def _request(self, viewer: Viewer) -> None:
         available, _ = self._controlState()
-        with self._guard:
+        with self._access.lock:
             if not available or viewer.control != 'none':
                 state = viewer.control
                 ask = False
@@ -727,14 +659,14 @@ class QWebScreen(FrameSink, QtCore.QObject):
             self.viewersChanged.emit()
             self.controlRequested.emit(viewer.ident)
 
-    def _release(self, viewer: _Viewer) -> None:
-        with self._guard:
+    def _release(self, viewer: Viewer) -> None:
+        with self._access.lock:
             held, viewer.control = viewer.control, 'none'
         if held != 'none':
             self._notify(viewer, 'none')
             self.viewersChanged.emit()
 
-    async def _set(self, viewer: _Viewer, name: object,
+    async def _set(self, viewer: Viewer, name: object,
                    value: object) -> None:
         camera = self._camera
         if (camera is None or viewer.control != 'granted'
@@ -996,29 +928,20 @@ class QWebScreen(FrameSink, QtCore.QObject):
     async def _join(self, request):
         '''Pair a browser: the address that the QR code holds.'''
         address = request.remote or ''
-        if self._blocked(address):
+        if self._access.blocked(address):
             return self._page(EXPIRED, 429)
-        code = request.match_info['code'].encode()
-        ident = secrets.token_urlsafe(16)
-        with self._guard:
-            good = self._pairing and hmac.compare_digest(
-                code, self._secret.encode())
-            if good:
-                # one code pairs one browser: a link that was read off the
-                # network is spent already
-                self._secret = secrets.token_urlsafe(16)
-                self._sessions[ident] = _Viewer(
-                    ident, address, request.headers.get('User-Agent', ''))
-        if not good:
-            self._fail(address)
+        viewer = self._access.join(
+            request.match_info['code'], address,
+            request.headers.get('User-Agent', ''))
+        if viewer is None:
             return self._page(EXPIRED, 403)
         self.viewersChanged.emit()
         self.codeChanged.emit()
         reply = self._web.HTTPFound('/')
         # Lax, not Strict: the scan comes from another app, and a browser
         # does not send a Strict cookie in a redirect that another site began.
-        reply.set_cookie(_COOKIE, ident, max_age=_COOKIE_AGE, httponly=True,
-                         samesite='Lax', secure=self.secure)
+        reply.set_cookie(_COOKIE, viewer.ident, max_age=_COOKIE_AGE,
+                         httponly=True, samesite='Lax', secure=self.secure)
         raise reply
 
     async def _socket(self, request):

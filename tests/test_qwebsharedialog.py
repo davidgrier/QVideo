@@ -8,7 +8,7 @@ from QVideo.cameras.Noise import QNoiseCamera
 
 from QVideo.screens.web import _qrcode
 from QVideo.screens.web import QWebScreen
-from QVideo.screens.web._screen import _Viewer
+from QVideo.screens.web._access import Viewer
 from QVideo.widgets.qwebsharedialog import QWebShareDialog
 
 try:
@@ -71,8 +71,8 @@ class TestDialog(unittest.TestCase):
         self.assertEqual(self.dialog.address.text(), self.web.pairingUrl)
 
     def test_the_viewers_are_listed_and_can_be_disconnected(self):
-        viewer = _Viewer('abc', '10.0.0.7', 'Mozilla (iPad)')
-        self.web._sessions['abc'] = viewer
+        viewer = Viewer('abc', '10.0.0.7', 'Mozilla (iPad)')
+        self.web._access.add(viewer)
         self.web.viewersChanged.emit()
         self.assertEqual(self.dialog.viewers.count(), 1)
         self.assertIn('iPad', self.dialog.viewers.item(1 - 1).text())
@@ -87,7 +87,7 @@ class TestDialog(unittest.TestCase):
 
     def test_disconnect_all_removes_every_viewer(self):
         for name in 'ab':
-            self.web._sessions[name] = _Viewer(name, '10.0.0.7', 'iPad')
+            self.web._access.add(Viewer(name, '10.0.0.7', 'iPad'))
         self.web.viewersChanged.emit()
         self.assertEqual(self.dialog.viewers.count(), 2)
         self.dialog.disconnectAllButton.click()
@@ -106,8 +106,8 @@ class TestControlPrompt(unittest.TestCase):
                               camera=self.camera, controlOverHttp=True)
         self.dialog = QWebShareDialog(self.web)
         self.addCleanup(self.dialog.deleteLater)
-        self.viewer = _Viewer('abc', '10.0.0.7', 'Mozilla (iPad)')
-        self.web._sessions['abc'] = self.viewer
+        self.viewer = Viewer('abc', '10.0.0.7', 'Mozilla (iPad)')
+        self.web._access.add(self.viewer)
 
     def ask(self):
         self.viewer.control = 'requested'

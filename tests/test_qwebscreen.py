@@ -521,9 +521,9 @@ class TestAccess(unittest.TestCase):
         self.assertEqual(other.pairingUrl, other.url)
 
     def test_the_device_is_named(self):
-        from QVideo.screens.web._screen import _deviceName
-        self.assertEqual(_deviceName('Mozilla/5.0 (iPad; CPU OS 17)'), 'iPad')
-        self.assertEqual(_deviceName('curl/8'), 'browser')
+        from QVideo.screens.web._access import deviceName
+        self.assertEqual(deviceName('Mozilla/5.0 (iPad; CPU OS 17)'), 'iPad')
+        self.assertEqual(deviceName('curl/8'), 'browser')
 
 
 @unittest.skipIf(aiohttp is None, 'aiohttp not installed')

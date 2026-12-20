@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.32.0] — 2026-12-20
+
 The reorganization of 2026-12-19: the modules have one naming rule, the
 screens have a package, every consumer of frames has the same `source`, and
 a filter no longer needs Qt.  Every old name keeps working, with a

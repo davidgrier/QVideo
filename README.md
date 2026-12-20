@@ -38,11 +38,21 @@ supports remote interaction and collaboration.
 - **Graphical overlays** — `QTrackpyWidget` for live particle tracking and
   `QYoloWidget` for real-time object detection render markers directly on
   `QVideoScreen`; composite mode lets the DVR record the annotated scene.
-- **Digital video recorder** — lossless HDF5 (with timestamps) and OpenCV
-  video formats; `QRecorder` and `QPlayer` work without a window, and
-  `QDVRWidget` is their control panel.
+- **Digital video recorder** — lossless HDF5 (with timestamps) and AVI, MKV
+  and MP4 video, written by PyAV if it is installed (`QVideo[av]`: lossless,
+  16-bit gray) and by OpenCV if not; `QRecorder` and `QPlayer` work without a
+  window, and `QDVRWidget` is their control panel.
+- **Jupyter notebooks** — `await Camera()` chooses a camera and returns a
+  proxy that reads frames, applies filters and shows a live view or camera
+  controls inline, with no window or `QApplication` of your own
+  (`QVideo[jupyter]`).
 - **Live display** — `QVideoScreen` supports mouse-aware graphical overlays
   for annotations, regions of interest, and user interaction.
+- **Web display and control** — `QWebScreen` serves the frames of a source to
+  browsers, such as a tablet at the bench.  A browser pairs by scanning a QR
+  code, and the operator can let one browser adjust the camera.  Install
+  `QVideo[stream]`; use https (or a tunnel) for anything but a trusted
+  network.
 
 ## Installation
 

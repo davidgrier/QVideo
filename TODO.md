@@ -4,7 +4,7 @@ Ideas for upgrades and extensions, in no particular order.
 
 ---
 
-## Review of 2026-12-19: a plan  **Open; decide 0, then do 1 to 6**
+## Review of 2026-12-19: a plan  **Steps 0 to 3 done; 4 to 6 open**
 
 A review of the whole project (architecture, names, API, missing
 capabilities).  It found a sound design, with a registration-based camera
@@ -37,15 +37,16 @@ OpenCV code.  Steps, in order:
       `QScreen` (Qt has one).  A third kind of screen is not needed to
       justify the base class: two implementations share `source`,
       `framerate` and the newest-frame rule.
-- [ ] **1. Split `lib/`.**  *Web subsystem done 2026-12-19:* it is in
+- [x] **1. Split `lib/`.**  *Web subsystem done 2026-12-19:* it is in
       `screens/web/` (`_screen`, `_page`, `_controls`, `_tailscale`,
       `_qrcode`), `QVideo.lib.QWebScreen` is a shim that warns, the tests,
       docs (`docs/api/screens.rst`), `CLAUDE.md`, READMEs and `pyproject.toml`
       follow.  `QVideoScreen` moved to `screens/qvideoscreen.py`
       (2026-12-19; `QVideo.lib.QVideoScreen` is a lazy alias that warns,
       and `lib` no longer imports `screens`).  `imageops` is Qt-free.
-      *Left:* decide where `dnn.py` lives (it is plain OpenCV, a helper of
-      the filters and overlays; probably it stays).
+      `dnn.py` stays in `lib/` (decided 2026-12-20): it is Qt-free,
+      one overlay uses it, and a home for it can wait until a filter does
+      too.
       Original text: move the web subsystem (`QWebScreen`,
       `_webpage`, `_webcontrols`, `_qrcode`, `_tailscale`; about 2500
       lines) out of `lib/`, keep `QVideo.lib.QWebScreen` working with a

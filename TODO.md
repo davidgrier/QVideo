@@ -80,7 +80,8 @@ OpenCV code.  Steps, in order:
       `qvideofilter.py` and `qreferencefilter.py`.  `ReferenceFilter` has no
       `captured` signal (its only use was to grey out *Capture*, which
       now stays enabled: pressing it again starts over).  A
-      filter runs and pickles without a `QApplication`.  `Filter()` builds a filter from the `filterClass` of its widget, so it needs
+      filter runs and pickles without a `QApplication`.  `Filter()` builds
+      a filter from the `filterClass` of its widget, so it needs
       no `QApplication` either; `imageops` is Qt-free (`imagefile` writes
       files).
 - [ ] **4. Missing capabilities, in this order:** a documented recipe for
@@ -105,11 +106,113 @@ OpenCV code.  Steps, in order:
       plain-Python `_Launcher` and remote `Worker`, which have no slots.
 - [ ] **6. Decide what the web screen is:** a sub-package of `screens/`, or
       its own optional package.  It is about 2500 lines, provisional, and
-      the area with the most open items that need real devices.
+      the area with the most open items that need real devices.  Decide it
+      from "Streams across machines: a design note" below, not from its
+      size; until then it stays in `screens/web/`.
 
 Small items found on the way, not worth a step: the README says "23
 filters" and there are 24 filter widgets in 23 modules; `lib/
 _writequeue.py~` is an editor backup in the working tree (ignored by git).
+
+---
+
+## Streams across machines: a design note  **Draft 2026-12-20; nothing built**
+
+*The idea.*  The sources, filters and sinks of a video stream may sit on
+different machines, and an application assembles them as it does on one
+(`screen.source = pipeline`), without knowing where each part runs.  Two
+parts of QVideo already cross a boundary: `QRemoteCamera` (a source in
+another process) and `QWebScreen` (a sink in a browser).  They are the two
+ends of the idea, and neither is the general case.
+
+*What exists, side by side.*
+
+| | `QRemoteCamera` (`lib/remote/`) | `QWebScreen` (`screens/web/`) |
+|---|---|---|
+| role | source (a camera) | sink (a viewer) |
+| boundary | process, one machine | network, to a browser |
+| frames | raw pixels in shared memory, announced by datagram | JPEG, 8 bit, one WebSocket message each |
+| fidelity | exact (`uint8`, `uint16`) | lossy; 16 bit is leveled to 8 |
+| metadata | `FrameInfo` rebuilt in the proxy; shape events | JSON header with levels, size, index |
+| control | the whole property protocol (`describe`, `get`, `set`, `watch`, ...) | an exposed subset, gated by `_controls` |
+| trust | the parent starts the worker | pairing, cookie, https for control |
+| far end | QVideo | not QVideo |
+
+Both obey the `FrameSink` / `QVideoSource` vocabulary on the QVideo side, so
+the rest of the framework does not know that they are special.  That is the
+part that works.
+
+*What is missing for the general case* (a source on A, a filter on B, a
+recorder on C):
+
+1. **A transport between QVideo nodes** that carries frames, `FrameInfo` and
+   the camera events (`shape`, `changes`, `lost`, `error`) over a network
+   instead of shared memory.  The events and the request protocol of
+   `lib/remote/protocol.py` are already plain data and transport-independent;
+   only the ring (shared memory) and the Unix sockets are local.
+2. **A source that stands for a remote stream.**  `QRemoteCamera` is one, for
+   a camera in a worker.  A stream that has already been filtered has no
+   camera behind it: it needs a `QVideoSource` fed by the network, with
+   no property protocol (or with the properties of the camera at the far end,
+   when there is one).
+3. **A sink that publishes a stream** to another QVideo node, beside the
+   sink that publishes to a browser.  The two share what `QWebScreen`
+   already does well: the newest frame only for a slow reader, no work while
+   nobody watches, a session that can be refused.
+4. **Pairing and encryption that are not specific to a browser.**  `QWebScreen`
+   has them (secret, cookie, tier 1 and tier 2 of `docs/streaming.rst`); a
+   node-to-node link needs the same questions answered and should not answer
+   them a second time.
+
+*Choices that the design has to make, with a first inclination.*
+
+- **Lossless first.**  A QVideo-to-QVideo link carries the pixels as they are
+  (optionally compressed without loss) and `FrameInfo` whole, including
+  `hardware_timestamp` (which is the precondition of frames paired across
+  cameras, step 4).  JPEG stays the business of the browser sink.
+- **One wire, two framings.**  The WebSocket message of the web screen (a
+  length, a JSON header, a payload) is already close to what a node link
+  needs.  A node link would use the same header with a payload of raw
+  or losslessly compressed pixels.  Check this against the page's needs before
+  settling, because the page cannot read the raw payload.
+- **The clock.**  `FrameInfo.timestamp` is `time.perf_counter()` of the host
+  that read the frame: it means nothing on another machine.  A link needs a
+  clock offset (a few round trips, as NTP does) or the wall clock
+  (`wallclock`), and a statement of the error it leaves.
+- **Loss.**  A network drops and delays frames where shared memory does not.
+  The contract is the one of `QFilterPipeline` and the web screen: the newest
+  frame wins, the index of `FrameInfo` shows the gap.  A recorder over a link
+  must say so.
+- **Direction of control.**  A browser asks and an operator answers.  A node
+  that holds a camera must say who may change it; reuse `_controls` (the gate
+  that coerces what a page sends) rather than a second one.
+- **Discovery** (finding the nodes) is a different problem and not needed to
+  start: an address and a secret are enough.
+
+*What this says about the location of `screens/web/`.*  The web screen is one
+transport (to a browser) of a family whose other members have no home yet.
+The part that is specific to a browser is the page, the pairing dialog and
+the JPEG; the server, the sessions, the secret, the TLS tiers and the
+newest-frame policy are not.  So the likely shape is a package for the
+streaming machinery (name open: `net/`, `streams/`), with the browser screen
+and, later, the node link in it, `screens/` keeping what a person watches in
+a window.  That is a move of 2500 lines for a design that does not exist yet;
+do not move it before the first node link shows what is really shared.
+
+*Order.*
+1. Write the protocol of a node link as a module docstring, in the manner of
+   `lib/remote/protocol.py`, before any code (frames, `FrameInfo`, clock,
+   events, loss, who may control).
+2. A sink and a source for one link on a loopback, in the tests, with the
+   noise camera, through `tests/conformance.py` as `QRemoteCamera` is.
+3. Only then, extract what the web screen and the link share, and decide the
+   name and the place of the package.  Step 6 is decided there.
+
+*Not decided:* whether a node link needs the property protocol at all (a
+filtered stream has no camera); whether the worker of `QRemoteCamera` should
+speak the same wire, so that a camera in another process and a camera on
+another machine are one case; the cost of lossless frames on a wireless
+network (a 2 megapixel `uint16` frame at 30 fps is 120 MB/s raw).
 
 ---
 

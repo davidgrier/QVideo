@@ -31,7 +31,7 @@ supports remote interaction and collaboration.
   and emits `newFrame(ndarray, FrameInfo)` at acquisition rate.
 - **Composable filter pipeline** — `VideoFilter` objects run in a
   `QFilterPipeline` on a worker thread between source and consumers (display,
-  recorder).  A `QFilterRack` lets the user add, reorder and adjust 23
+  recorder).  A `QFilterRack` lets the user add, reorder and adjust 24
   filters (smoothing, edges, thresholds, background estimates, calibration
   and more) while the program runs, and exports the pipeline as a Python
   function.

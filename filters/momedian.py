@@ -1,7 +1,7 @@
 '''Streaming median-of-medians background estimator (rolling remedian).'''
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
-from QVideo.filters._MedianBase import _MedianBase
+from QVideo.filters._medianbase import _MedianBase
 from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
 import numpy as np

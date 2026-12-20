@@ -532,10 +532,10 @@ The `-c` CLI flag opens `QOpenCVTree` in quality mode.
   normalise), *center* (not centre), *gray* (not grey), *behavior* (not
   behaviour), etc.
 
-CI also runs `pyright` on `lib/` (the `Types` job; the report is empty and a
+CI also runs `pyright` on `lib/` and `screens/` (the `Types` job; the report is empty and a
 type error fails the workflow, with the version of pyright pinned in
 `.github/workflows/test.yml`) and one test job with a coverage floor of 95%
-(`fail_under` in `pyproject.toml`; the suite measures 96%).  Keep the floor
+(`fail_under` in `pyproject.toml`; the suite measures 97%).  Keep the floor
 below the measured value: it makes a regression visible and is no target.
 
 Run `pyright` in an environment with PyQt6 and no other Qt binding, as CI does

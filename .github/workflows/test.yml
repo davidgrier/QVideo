@@ -19,7 +19,7 @@ jobs:
       - run: ruff check .
 
   types:
-    name: Types (pyright on lib/)
+    name: Types (pyright on lib/ and screens/)
     runs-on: ubuntu-latest
     # The report is empty, so a type error fails the workflow.  Pyright is
     # pinned: a newer version finds new things, and they are for us to fix

@@ -110,10 +110,6 @@ OpenCV code.  Steps, in order:
       from "Streams across machines: a design note" below, not from its
       size; until then it stays in `screens/web/`.
 
-Small items found on the way, not worth a step: the README says "23
-filters" and there are 24 filter widgets in 23 modules; `lib/
-_writequeue.py~` is an editor backup in the working tree (ignored by git).
-
 ---
 
 ## Streams across machines: a design note  **Draft 2026-12-20; nothing built**

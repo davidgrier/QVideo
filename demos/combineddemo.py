@@ -25,6 +25,7 @@ pipeline here, are combined by application code like this and not by the
 framework, because only the application knows which stream each one needs.
 '''
 
+from qtpy import QtCore
 from QVideo.demos.filterrackdemo import FilterRackDemo
 from QVideo.lib import launch
 from QVideo.overlays import QTrackpyWidget
@@ -62,6 +63,7 @@ class CombinedDemo(FilterRackDemo):
         self._controls.addWidget(self.trackpy)
         self.selector.addSource('Composite', self.screen)
 
+    @QtCore.Slot(object)
     def _setRecordingSource(self, source) -> None:
         '''Render the overlay into the recording in Composite mode.'''
         self.screen.composite = self.selector.sourceName == 'Composite'

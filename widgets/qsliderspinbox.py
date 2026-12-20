@@ -209,6 +209,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
     # The user
     # ------------------------------------------------------------------
 
+    @QtCore.Slot(int)
     def _sliderMoved(self, position: int) -> None:
         '''The slider moved: the spin box follows.'''
         if self._busy:
@@ -220,6 +221,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
             self._busy = False
         self.valueChanged.emit(self.value())
 
+    @QtCore.Slot(object)
     def _spinChanged(self, spin: SpinBox) -> None:
         '''The spin box changed: the slider follows.'''
         if self._busy:

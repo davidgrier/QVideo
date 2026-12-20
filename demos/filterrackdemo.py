@@ -95,6 +95,7 @@ class FilterRackDemo(QCamcorder):
         self.rack.source = played if playback else self.source
         self.cameraWidget.setDisabled(playback)
 
+    @QtCore.Slot(object)
     def _setRecordingSource(self, source) -> None:
         '''Record the stream that the selector chose.'''
         self.dvr.source = source

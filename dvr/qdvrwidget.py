@@ -276,10 +276,10 @@ class QDVRWidget(QtWidgets.QFrame):
         self.recordButton.clicked.connect(self.record)
         self.stopButton.clicked.connect(self.stop)
         self.rewindButton.clicked.connect(self.rewind)
-        self.backButton.clicked.connect(lambda: self.step(-1))
+        self.backButton.clicked.connect(self._stepBack)
         self.playButton.clicked.connect(self._togglePlay)
-        self.forwardButton.clicked.connect(lambda: self.step(1))
-        self.slider.valueChanged.connect(lambda n: self.seek(n - 1))
+        self.forwardButton.clicked.connect(self._stepForward)
+        self.slider.valueChanged.connect(self._seekSlider)
         recorder, player = self.recorder, self.playback
         recorder.recording.connect(self.recording)
         recorder.recording.connect(self._update)
@@ -293,6 +293,7 @@ class QDVRWidget(QtWidgets.QFrame):
         player.positionChanged.connect(self._follow)
         player.ended.connect(self._updateUi)
 
+    @QtCore.Slot()
     def _updateUi(self) -> None:
         '''Enable the controls that make sense and show play or pause.'''
         recording, playing = self.isRecording(), self.isPlaying()
@@ -343,6 +344,7 @@ class QDVRWidget(QtWidgets.QFrame):
         '''Return ``True`` if playback is paused.'''
         return self.playback.isPaused()
 
+    @QtCore.Slot()
     def getFileName(self) -> str:
         '''Open a file dialog and set the file name.
 
@@ -462,6 +464,20 @@ class QDVRWidget(QtWidgets.QFrame):
         self.playback.pause()
         self._updateUi()
 
+    @QtCore.Slot()
+    def _stepBack(self) -> None:
+        self.step(-1)
+
+    @QtCore.Slot()
+    def _stepForward(self) -> None:
+        self.step(1)
+
+    @QtCore.Slot(int)
+    def _seekSlider(self, position: int) -> None:
+        '''The slider counts frames from one; ``seek`` from zero.'''
+        self.seek(position - 1)
+
+    @QtCore.Slot()
     def _togglePlay(self) -> None:
         if self.isPlaying() and not self.isPaused():
             self.pause()

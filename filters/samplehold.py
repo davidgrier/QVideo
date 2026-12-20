@@ -135,8 +135,14 @@ class QSampleHold(QVideoFilter):
         super()._connectSignals()
         self._resetButton.clicked.connect(self.reset)
         for button in self._buttons:
-            button.toggled.connect(lambda checked, b=button:
-                                   self.setOrder(checked, int(b.text())))
+            button.toggled.connect(self._toggled)
+
+    @QtCore.Slot(bool)
+    def _toggled(self, checked: bool) -> None:
+        '''A radio button toggled: pass its order to ``setOrder``.'''
+        button = self.sender()
+        if button in self._buttons:
+            self.setOrder(checked, self._buttons.index(button) + 1)
 
     @QtCore.Slot(bool, int)
     def setOrder(self, checked: bool, order: int) -> None:

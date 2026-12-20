@@ -103,12 +103,21 @@ class _FilterSlot(QtWidgets.QWidget):
         self._dropIndicator.setVisible(False)
 
     def _connectSignals(self) -> None:
-        self._closeButton.clicked.connect(
-            lambda: self.removeRequested.emit(self))
-        self._handle.dropped.connect(
-            lambda pos: self.dropRequested.emit(self, pos))
-        self._handle.dragging.connect(
-            lambda pos: self.hoverRequested.emit(self, pos))
+        self._closeButton.clicked.connect(self._requestRemove)
+        self._handle.dropped.connect(self._requestDrop)
+        self._handle.dragging.connect(self._requestHover)
+
+    @QtCore.Slot()
+    def _requestRemove(self) -> None:
+        self.removeRequested.emit(self)
+
+    @QtCore.Slot(QtCore.QPoint)
+    def _requestDrop(self, pos: QtCore.QPoint) -> None:
+        self.dropRequested.emit(self, pos)
+
+    @QtCore.Slot(QtCore.QPoint)
+    def _requestHover(self, pos: QtCore.QPoint) -> None:
+        self.hoverRequested.emit(self, pos)
 
     def setEditable(self, editable: bool) -> None:
         '''Show or hide the drag handle and close button.
@@ -174,10 +183,15 @@ class _FilterPicker(QtWidgets.QDialog):
         layout.addWidget(self._buttons)
 
     def _connectSignals(self) -> None:
-        self._tree.itemDoubleClicked.connect(
-            lambda item, _col: self.accept() if item.parent() else None)
+        self._tree.itemDoubleClicked.connect(self._chosen)
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
+
+    @QtCore.Slot(QtWidgets.QTreeWidgetItem, int)
+    def _chosen(self, item: QtWidgets.QTreeWidgetItem, _column: int) -> None:
+        '''A filter (not a category) was double-clicked: take it.'''
+        if item.parent():
+            self.accept()
 
     def selected(self) -> str | None:
         '''Return the selected filter display name, or ``None``.'''
@@ -474,6 +488,7 @@ class QFilterRack(QtWidgets.QWidget):
             with open(path, 'w', encoding='utf-8') as fh:
                 fh.write(self.exportPipeline())
 
+    @QtCore.Slot(object)
     def _removeSlot(self, slot: '_FilterSlot') -> None:
         self._slots.removeWidget(slot)
         slot.deleteLater()
@@ -486,6 +501,7 @@ class QFilterRack(QtWidgets.QWidget):
         return next((s for s in self._iterSlots()
                      if s.geometry().contains(pos)), None)
 
+    @QtCore.Slot(object, QtCore.QPoint)
     def _hoverSlot(self,
                    slot: '_FilterSlot',
                    hover_pos: QtCore.QPoint) -> None:
@@ -493,6 +509,7 @@ class QFilterRack(QtWidgets.QWidget):
         for s in self._iterSlots():
             s.setHighlighted(s is target and s is not slot)
 
+    @QtCore.Slot(object, QtCore.QPoint)
     def _moveSlot(self,
                   slot: '_FilterSlot',
                   drop_pos: QtCore.QPoint) -> None:
@@ -506,6 +523,7 @@ class QFilterRack(QtWidgets.QWidget):
         self._slots.insertWidget(target_index, slot)
         self.filtersChanged.emit()
 
+    @QtCore.Slot()
     def _addFilterDialog(self) -> None:
         available = self.availableFilters()
         if not available:

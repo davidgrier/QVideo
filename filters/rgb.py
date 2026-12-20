@@ -82,11 +82,17 @@ class QRGBFilter(QVideoFilter):
         super()._setupUi()
         labels = ['Red', 'Green', 'Blue']
         self._buttons = [QtWidgets.QRadioButton(t) for t in labels]
-        for n, button in enumerate(self._buttons):
-            button.toggled.connect(lambda checked, n=n:
-                                   self.setChannel(checked, n))
+        for button in self._buttons:
+            button.toggled.connect(self._toggled)
             self._layout.addWidget(button)
         self._buttons[self.videoFilter.channel].setChecked(True)
+
+    @QtCore.Slot(bool)
+    def _toggled(self, checked: bool) -> None:
+        '''A radio button toggled: pass its channel to ``setChannel``.'''
+        button = self.sender()
+        if button in self._buttons:
+            self.setChannel(checked, self._buttons.index(button))
 
     @QtCore.Slot(bool, int)
     def setChannel(self, checked: bool, channel: int) -> None:

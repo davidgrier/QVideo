@@ -10,6 +10,7 @@ scene (the video frame plus the trackpy particle markers) instead of the
 raw camera frames.
 '''
 
+from qtpy import QtCore
 from QVideo.qcamcorder import QCamcorder
 from QVideo.dvr import QSourceSelector
 from QVideo.lib import launch
@@ -54,6 +55,7 @@ class CompositeDemo(QCamcorder):
         self.selector.sourceChanged.connect(self._setRecordingSource)
         self.dvr.recording.connect(self.selector.setDisabled)
 
+    @QtCore.Slot(object)
     def _setRecordingSource(self, source) -> None:
         '''Render the overlay into the recording in Composite mode.'''
         self.screen.composite = source is self.screen

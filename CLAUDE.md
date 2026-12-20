@@ -410,6 +410,15 @@ they share one filtered stream.  The screen applies no filters.  A filter
 overrides `process(frame)` if it is stateless, or `add`/`get` if it keeps
 state; none of them owns a thread.
 
+## Connections
+
+Connect a signal to a method of a `QObject` only if the method has
+`@QtCore.Slot` (with the types of the signal, or `object`): a plain method
+or a lambda goes through a `PyQtSlotProxy`, and destroying the sender queues
+a call to the proxy (the crash in `TODO.md`, "Flaky CI jobs").  A lambda that
+needs a value, such as the index of a button, becomes a slot that asks
+`self.sender()`.  `tests/test_slots.py` checks the sources.
+
 ## Threads
 
 The threads of QVideo wait on Python's `threading.Condition` and

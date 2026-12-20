@@ -193,6 +193,7 @@ class QPlayer(QtCore.QObject):
         self.pause()
         self.seek(framenumber)
 
+    @QtCore.Slot()
     def _follow(self) -> None:
         '''Report where playback is; pause at the end of the video.'''
         if not self.isPlaying():  # a frame that arrives after stopping

@@ -247,6 +247,7 @@ class QRecorder(FrameSink, QtCore.QObject):
         self.stopped.emit(reason)
         self.stop()
 
+    @QtCore.Slot(float)
     def _fellBehind(self, lag: float) -> None:
         '''Stop the recording, if that is the policy, as it falls behind.'''
         if self.stopWhenBehind:

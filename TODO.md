@@ -89,12 +89,20 @@ OpenCV code.  Steps, in order:
       calibration (pixel size, a scale bar, a measurement overlay; ideas #4
       and #6 of the feature list); frames paired across cameras by hardware
       timestamp (wait for a collaborator who needs it).
-- [ ] **5. `@Slot` methods instead of plain-method and lambda connections**
-      in `filters/` and `lib/` where sender and receiver are `QObject`s.
-      A plain method or a lambda makes a `PyQtSlotProxy`, and destroying
-      the sender queues a call to it (see "Flaky CI jobs"); a `@Slot`
-      method is a direct connection and queues nothing.  Large, but it
-      removes the hazard at its source.
+- [x] **5. `@Slot` methods instead of plain-method and lambda connections**
+      (done 2026-12-20).  A plain method or a lambda makes a
+      `PyQtSlotProxy`, and destroying the sender queues a call to it (see
+      "Flaky CI jobs"); a `@Slot` method is a direct connection and queues
+      nothing.  It turned out smaller than planned: the filters had them
+      already.  Now every connection of a signal to a method of a `QObject`
+      in `lib/`, `filters/`, `screens/`, `widgets/`, `dvr/`, `cameras/` and
+      `demos/` is to a `@Slot` (20 methods decorated; the lambdas that call
+      a method of their widget became slots, `sender()` finding the radio
+      button in `RGBFilter` and `SampleHold`), and `tests/test_slots.py`
+      reads the sources and fails on a new plain one.  Left alone, on
+      purpose: closures that clean up (`destroyed.connect(lambda: ...)`),
+      the per-prompt closure of `QWebShareDialog`, `list.append`, and the
+      plain-Python `_Launcher` and remote `Worker`, which have no slots.
 - [ ] **6. Decide what the web screen is:** a sub-package of `screens/`, or
       its own optional package.  It is about 2500 lines, provisional, and
       the area with the most open items that need real devices.

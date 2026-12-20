@@ -257,6 +257,7 @@ class QGenicamTree(QCameraTree):
         self._visibility = visibility
         self._updateVisible()
 
+    @QtCore.Slot()
     def _handleItemChanges(self) -> None:
         if self._ignoreSync:
             return

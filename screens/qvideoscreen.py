@@ -259,6 +259,7 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
             self._shownLevels = wanted
             self.image.setLevels(wanted)
 
+    @QtCore.Slot()
     def _setready(self) -> None:
         '''Allow the next frame, and show the one that waited.'''
         self._ready = True

@@ -6,7 +6,7 @@ Python; a :class:`QVideoFilter` holds one and applies it when it is checked.
 from __future__ import annotations
 import logging
 from typing import ClassVar
-from qtpy import QtWidgets
+from qtpy import QtCore, QtWidgets
 import pyqtgraph as pg
 from QVideo.lib.videotypes import Image
 from QVideo.lib.videofilter import FilterCode, VideoFilter  # noqa: F401
@@ -148,6 +148,7 @@ class QVideoFilter(QtWidgets.QGroupBox):
         connect their own signals.
         '''
 
+    @QtCore.Slot(bool)
     def _clearError(self, checked: bool) -> None:
         '''Remove the failure message when the filter is switched on again.'''
         if checked:

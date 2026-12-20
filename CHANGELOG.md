@@ -9,6 +9,112 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+The reorganization of 2026-12-19: the modules have one naming rule, the
+screens have a package, every consumer of frames has the same `source`, and
+a filter no longer needs Qt.  Every old name keeps working, with a
+`DeprecationWarning`, until the next major release; the one removal is
+listed under Removed.
+
+### Added
+
+- **`QVideo.screens`, the family of screens.**  `QVideoScreen` (the window)
+  and `QWebScreen` (web browsers) are in `screens/`, beside `cameras/`,
+  `filters/` and `dvr/`; the web screen with its page, its gate, the
+  Tailscale certificate and the QR code is the sub-package `screens/web/`
+  (`python -m QVideo.screens.web -g` serves a camera).
+
+- **`FrameSink`, one `source` for every consumer of frames.**  A mixin whose
+  `source` property disconnects the old source and connects the new one,
+  through two hooks, `_attach(source)` and `_detach(source)`.
+  `QVideoScreen`, `QWebScreen`, `QOverlayWidget` and `QRecorder` use it, so
+  `x.source = source` means the same everywhere.  `QFilterPipeline` keeps
+  `upstream`: its `source` is the camera that it wraps.
+
+- **`filterClass` on every filter widget.**  A widget names its filter
+  (`filterClass = EdgeFilter`), and `QVideoFilter` makes the filter when the
+  constructor is not given one (the three-argument form still works).
+
+- **`launch(widget, title, parser=)`** takes the parser of an application
+  that has options of its own (`YoloDemo` uses it).
+
+- **`lib/imagefile.py`** holds `save_image` and `ImageFormat`, the part of
+  the image functions that needs `QImage`.
+
+### Changed
+
+- **A filter is plain Python.**  `VideoFilter` and `ReferenceFilter` are no
+  `QObject`s: a filter runs, and pickles, in a script, a notebook or a
+  worker process without a `QApplication`.  `Filter('Canny')` makes a filter
+  without its widget, and so needs no `QApplication` either.  A filter is
+  in `lib/videofilter.py` (`VideoFilter`, `FilterCode`, `prepare`,
+  `renderPipeline`) and `lib/referencefilter.py`; the widgets
+  `QVideoFilter` and `QReferenceFilter` stay in `lib/qvideofilter.py` and
+  `lib/qreferencefilter.py`.  Import a filter from the new modules (the old
+  `qvideofilter` still has `VideoFilter` and `FilterCode`, until the next
+  major release).
+
+- **`Q` means a Qt object, and a module is named for its class.**  A class
+  that is a `QObject` has a leading `Q`, and one that is not has none.  The
+  36 modules of `lib/`, `dvr/` and `widgets/`, and `QCamcorder`, are named
+  for their main class in lowercase, with the `Q` if the class has one:
+  `lib/qvideosource.py` holds `QVideoSource`, `lib/framesink.py` holds
+  `FrameSink`.  That ends the clash of a module with the class that its
+  package re-exports (`from QVideo.lib import QVideoSource` is unchanged).
+  The rule is in `CLAUDE.md`.
+
+- **`QCameraError`, `QDriverError` and `QDeviceError` are `CameraError`,
+  `DriverError` and `DeviceError`**, and `QOpenCVDevices` is
+  `OpenCVDevices` (none is a Qt object).
+
+- **`imageops` has no Qt.**  `grayscale`, `to8bit`, `stretch16` and
+  `AutoLevels` are OpenCV and NumPy; `save_image` and `ImageFormat` moved to
+  `imagefile`.
+
+- **`launch()` stops on an option that no part of the program claims**
+  instead of ignoring it.  The options of Qt (`-platform`, `-style`) are no
+  longer accepted: use `QT_QPA_PLATFORM` and `QT_STYLE_OVERRIDE`.
+
+- **Packaging.**  The license is the SPDX expression `GPL-3.0-or-later`
+  (`license-files = ["LICENSE.md"]`), which needs `setuptools>=77`.
+
+- **CI.**  The matrix of each push is smaller (Lint, Types, Python 3.11 and
+  3.14 with PyQt6, 3.12 with PyQt6 and the `yolo` extra, 3.11 with PyQt5);
+  Python 3.15, 3.12 and 3.13 with PyQt6, PyQt5 on 3.14, PySide6 and Windows
+  run weekly in `experimental.yml`.  The tests deliver the calls that a
+  destroyed widget left queued after every test; a rare crash of
+  `tests/test_launch.py` did not recur in 33 runs (the cause is not proven;
+  `TODO.md`, "Flaky CI jobs").
+
+### Fixed
+
+- **16-bit color recordings.**  The PyAV writer records `uint16` RGB
+  losslessly (FFV1 in `.avi` and `.mkv`, `rgb48le`) and scales it to 8 bits
+  for `.mp4`; the PyAV reader reads it back.  The OpenCV writer writes 8-bit
+  color only and now refuses 16-bit color with a warning.
+
+### Deprecated
+
+Each works until the next major release and warns.
+
+- `QVideo.lib.QWebScreen` (use `QVideo.screens.web` or `QVideo.screens`).
+- `QVideo.lib.QVideoScreen` and the module `QVideo.lib.qvideoscreen` (use
+  `QVideo.screens`).
+- The CamelCase module paths `QVideo.lib.QVideoFilter`,
+  `QVideo.lib.QVideoScreen` and `QVideo.QCamcorder` (use the lowercase
+  names, `QVideo.lib.qvideofilter` and `QVideo.qcamcorder`).
+- `QCameraError`, `QDriverError` and `QDeviceError` in `QVideo.lib` and
+  `QVideo.lib.errors`.
+- `QVideo.lib.imageops.save_image` and `ImageFormat` (use
+  `QVideo.lib.imagefile`).
+
+### Removed
+
+- **`ReferenceFilter.captured`.**  Its only use was to grey out the *Capture*
+  button of `QReferenceFilter`.  *Capture* is never disabled now, and
+  pressing it during a capture starts the average over; `isCapturing`
+  tells a script when the capture is complete.  Code that connected to
+  `captured` must poll `isCapturing`.
+
 ## [4.31.0] — 2026-11-25
 
 ### Changed

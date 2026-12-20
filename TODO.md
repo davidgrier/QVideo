@@ -84,7 +84,9 @@ OpenCV code.  Steps, in order:
       a filter from the `filterClass` of its widget, so it needs
       no `QApplication` either; `imageops` is Qt-free (`imagefile` writes
       files).
-- [ ] **4. Missing capabilities, in this order:** a documented recipe for
+- [ ] **4. Missing capabilities, in this order** (the saturation indicator
+      and spatial calibration are designed in "Saturation and spatial
+      calibration: a design note" below): a documented recipe for
       hardware trigger and strobe (many GenICam cameras expose them as
       properties already); a saturation indicator on the screen; spatial
       calibration (pixel size, a scale bar, a measurement overlay; ideas #4
@@ -220,6 +222,153 @@ filtered stream has no camera); whether the worker of `QRemoteCamera` should
 speak the same wire, so that a camera in another process and a camera on
 another machine are one case; the cost of lossless frames on a wireless
 network (a 2 megapixel `uint16` frame at 30 fps is 120 MB/s raw).
+
+---
+
+## Saturation and spatial calibration: a design note  **Draft 2026-12-20; nothing built**
+
+Two capabilities that every measuring application needs, and that each would
+otherwise invent for itself: *is the picture clipped?* and *how big is a
+pixel?*  Neither needs hardware beyond a camera, both belong to the core
+(sources, screens, recordings), and neither is specific to a field.  The
+first is small and comes first.
+
+### 1. A saturation indicator
+
+*What it is.*  A display aid, in the manner of `colormap` and `levels`: it
+marks the pixels that are at the white level and says what fraction of the
+frame they are.  The data are not changed.
+
+*Why it matters.*  A clipped pixel has lost its value, and a measurement
+that uses it is wrong without saying so (a fit to a hologram, a threshold, a
+flat field).  The camera hides this: auto exposure and a 12 bit sensor in a
+`uint16` frame both make a frame that looks fine.
+
+*The white level* is `FrameInfo.levels[1]` when the frame has levels (a 12
+bit camera in `uint16` has `4095`), and the maximum of the dtype otherwise
+(255 for `uint8`).  A color frame is clipped where any channel is.  The black
+level gets no indicator: it is a property of the dark, not of the exposure.
+
+*Design.*
+- `imageops.saturated(frame, levels=None) -> ndarray[bool]` and
+  `imageops.saturation(frame, levels=None) -> float` (the fraction).  Plain
+  Python, with `cv2.compare` (not NumPy on a whole image: see the filters
+  rule in `CLAUDE.md`), so a script or the `Camera()` proxy has them with no
+  screen, and the "Help a user choose settings" note, which wants the
+  saturation fraction of a few frames, gets the same function.
+- `QVideoScreen.saturation: bool`, off by default.  When it is on, a second
+  `ImageItem` above the picture shows the mask through a two-entry lookup
+  table (transparent, red) with levels `(0, 1)`, so the colormap and the
+  levels of the picture are not touched and no loop runs in Python.  The
+  screen computes the mask from the frame it shows, only while the indicator
+  is on, and only for frames that it draws (it already drops frames at its
+  `framerate`).
+- `QVideoScreen.saturated` (the fraction of the last frame, `None` while the
+  indicator is off) and a signal `saturationChanged(float)`, declared on
+  the screen, which is the one class that needs it (no signal on a base
+  class for one consumer).  The status line of `QCamcorder` shows the number
+  and turns it red above a threshold (default 0.1%, a property).
+- A key and a menu entry in `QCamcorder`; nothing in the camera tree.
+
+*Cost.*  One compare of the frame and one `ImageItem` update when it is on:
+about a millisecond for 4 megapixels.  Nothing when it is off.
+
+*Not decided.*
+- The indicator looks at the frame that the screen shows.  Behind a filter
+  that rescales to 8 bits or blurs, that is not the frame that the sensor
+  saw.  Recommendation: say so in the docstring and keep it simple; an
+  application that filters and still wants the sensor's saturation measures
+  the source (`imageops.saturation` on `newFrame` of the camera's source).
+- Whether composite mode (the recording of the annotated scene) includes the
+  red marks.  It renders what the screen shows, so it would; that is
+  probably right and must be written down.
+- Whether the web screen shows it.  Later, through the JSON header, with the
+  other overlays.
+
+### 2. Spatial calibration
+
+*What it is.*  A length per pixel, known to the source, carried with the
+frames, drawn as a scale bar, used by a ruler, and written into recordings.
+It is the one number that turns an image into a measurement.
+
+*Where it lives*, the real question.  Three places were considered:
+- *On the camera* (a registered property).  No: a camera does not know the
+  optics, and `registerProperty` is for what the device does.
+- *On the screen only.*  Easy, but a recording, a web page and a script
+  would not have it.
+- *On the frames* (`FrameInfo.scale`), set by the source.  Recommended: the
+  pipeline passes `FrameInfo` through unchanged, a recorder can write it, a
+  web header can carry it, a script that reads `Camera()` frames has it, and
+  it follows the rule that already holds for `levels` (a property of the
+  frame that the camera or the user supplies).
+
+*Design.*
+- `videotypes.Scale`: a frozen dataclass `(size: float, unit: str)`, the
+  length of one pixel (`Scale(0.048, 'um')`).  `FrameInfo.scale: Scale |
+  None = None`.  The unit is text, because the lab's units differ (um for a
+  microscope, mm for a bench); the code never converts, except to choose the
+  round number of the bar.
+- `QVideoSource.scale`, settable (a `Scale` or `None`); the capture thread
+  puts it into every `FrameInfo`.  A camera may offer a default (a backend
+  that knows its pixel pitch), but none does today, so nothing is added to
+  `QCamera`.  Remembered per camera with `lib/_settings`.
+- `QVideoScreen.scaleBar: bool`, off by default: a bar in a corner of the
+  view with a rounded length (1, 2 or 5 times a power of ten, about 15% of
+  the width) and its label (`50 um`).  It is a graphics item of its own,
+  not `pg.ScaleBar`, because that labels view units, and the view must stay
+  in pixels: the overlays (`QTrackpyWidget`, `QYoloWidget`) draw in pixel
+  coordinates.  The bar is part of the scene, so composite recordings carry
+  it, which is what a figure wants.
+- A **ruler**, `QVideoScreen.addRuler()`: a line with two handles
+  (`pg.LineSegmentROI`) whose length is shown in the unit.  Dragging it over
+  a feature of known size also *sets* the scale: "this is 10 um" (`set the
+  calibration from the ruler`).  This is the practical way to calibrate, so
+  it belongs with the first version.  Area, angle and a list of
+  measurements are out of scope (they are application work).
+- Recordings: HDF5 gets the attributes `pixel_size` and `pixel_unit` next to
+  `levels`, in the format that already stores per-file attributes; a reader
+  returns them.  OpenCV and PyAV containers store no frame metadata today
+  and still do not; the scale is then lost in the file.  A JSON sidecar is
+  the open item below.
+- The `Camera()` proxy gets `camera.scale`, and the frames that it returns
+  keep the `FrameInfo`.
+
+*When a calibration stops being true.*  A pixel changes size when the camera
+bins or decimates or when the optics change; a region of interest (a crop)
+does not change it.  A filter that resamples (`CircleTransformFilter` works
+at half size but scales back; none changes the frame size otherwise) must
+carry the new scale; the rule goes into `VideoFilter`'s documentation.  For
+the camera, a property that changes the sampling (a binning or decimation
+property of GenICam; OpenCV's `resolution`, which can change the sensor
+area read) clears the scale with a message, because guessing wrong would
+print a wrong number on a figure.  The set of such properties is a class
+attribute of the backend, like `shapeProperties`.
+
+*Not decided.*
+- Whether the pixel size is entered as a number, as a camera pitch and a
+  magnification (the usual way in a lab, `pitch / magnification`), or both.
+  Recommendation: the `Scale` takes the number; a helper does the division.
+- Whether a recording in a video container writes a JSON sidecar.  Earlier
+  work (the metadata of recordings) found a sidecar awkward to keep next to
+  a file that is moved.
+- Non-square pixels (a rare camera).  Not supported; a `Scale` is one
+  number.
+
+### Order and cost
+
+1. `imageops.saturated`/`saturation` with tests; `QVideoScreen.saturation`
+   and the status line; a section in the docs chapter on the screen.  One
+   session.  A minor release (new API).
+2. `Scale`, `FrameInfo.scale`, `QVideoSource.scale`, the HDF5 attributes and
+   the reader, with the conformance and remote tests (a `FrameInfo` crosses
+   the worker: `lib/remote/protocol.py` must carry the scale).  A minor
+   release.
+3. The scale bar and the ruler on the screen; the key in `QCamcorder`; the
+   web header later.  Render the screen to a PNG and look (the lesson of
+   4.6.0).
+4. Update `CLAUDE.md`, `docs/`, the READMEs of `lib/` and `screens/`.
+
+Each step is useful alone, and nothing here changes a camera backend.
 
 ---
 

@@ -564,6 +564,11 @@ exempt.  A module is named for its main class, in lowercase, with the `Q`
 if the class has one (`qvideosource.py` holds `QVideoSource`;
 `videofilter.py` holds `VideoFilter`), so that the file of a class is found
 by lowercasing its name.  A module of helpers has a short lowercase name.
+A backend package of `cameras/` is named for the product, vendor or
+standard that it wraps, with its own capitalization (`Genicam`, `IDS`,
+`OpenCV`, `Noise`), as `PIL` and `PyQt6` are; it is the one exception
+to lowercase names, and it is a directory, not a module (the modules
+inside it, `_camera.py` and `_tree.py`, are lowercase).
 A filter and its widget are two classes in two modules: `VideoFilter`
 (`lib/videofilter.py`) and `ReferenceFilter` (`lib/referencefilter.py`) are
 plain Python, `QVideoFilter` and `QReferenceFilter` are the widgets.

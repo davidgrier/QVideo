@@ -16,6 +16,7 @@ import numpy as np
 from qtpy import QtCore, QtWidgets
 
 from QVideo.screens.web import QWebScreen
+from QVideo.screens.web._frames import Encoder
 from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 
@@ -236,7 +237,7 @@ class TestFrames(ServerCase):
         self.assertEqual(picture.shape, (48, 64))
 
     def test_nothing_is_encoded_while_nobody_watches(self):
-        with patch.object(QWebScreen, '_pack') as pack:
+        with patch.object(Encoder, 'pack') as pack:
             for index in range(10):
                 self.source.send(gradient(), index=index)
             time.sleep(0.1)
@@ -259,7 +260,7 @@ class TestFrames(ServerCase):
     def test_changing_the_source_disconnects_the_old_one(self):
         other = _Source()
         self.web.source = other
-        with patch.object(QWebScreen, '_pack') as pack:
+        with patch.object(Encoder, 'pack') as pack:
             def send():
                 self.source.send(gradient())
             self.run_client(self.frames, send, 1, 0.3)

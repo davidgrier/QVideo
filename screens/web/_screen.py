@@ -10,7 +10,6 @@ import logging
 import secrets
 import socket
 import ssl
-import struct
 import threading
 import time
 from collections import deque
@@ -19,24 +18,20 @@ from collections.abc import Callable, Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
-import cv2
 import numpy as np
 from qtpy import QtCore
 
 from QVideo.screens.web import _controls, _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
+from QVideo.screens.web._frames import Encoder, Newest
 from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
-from QVideo.lib.imageops import AutoLevels, to8bit
 from QVideo.lib.videotypes import FrameInfo, Image
 
 
 logger = logging.getLogger(__name__)
 
 __all__ = ['QWebScreen']
-
-#: Frames between estimates of the levels that ``autoLevels`` follows.
-_AUTO_EVERY = 4
 
 #: The cookie that identifies a paired browser.
 _COOKIE = 'qvideo'
@@ -306,8 +301,6 @@ class QWebScreen(FrameSink, QtCore.QObject):
         super().__init__(parent)
         self.host = host
         self.port = port
-        self.maxWidth = maxWidth
-        self.quality = quality
         self.framerate = framerate
         self.access = access
         self.certfile = certfile
@@ -326,19 +319,15 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self._pairing = False
         self._sessions: dict[str, _Viewer] = {}
         self._failures: dict[str, deque[float]] = {}
-        self._levels: tuple[float, float] | None = None
-        self._auto: AutoLevels | None = None
+        self._encoder = Encoder(maxWidth, quality)
+        self._newest = Newest()
         self._source = None
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._clients: set[_Client] = set()
         self._heldValues: dict[str, Any] = {}
         self._valuesTimer: asyncio.TimerHandle | None = None
-        self._lock = threading.Lock()
-        self._latest: tuple[Image, FrameInfo | None] | None = None
-        self._scheduled = False
         self._last: bytes | None = None
-        self._count = 0
         self._error: BaseException | None = None
         self.source = source
         self.camera = camera
@@ -364,14 +353,11 @@ class QWebScreen(FrameSink, QtCore.QObject):
         With ``None`` (the default) each frame brings its own levels, and a
         frame that has none fills the range of its type.
         '''
-        return self._levels
+        return self._encoder.levels
 
     @levels.setter
     def levels(self, levels: tuple[float, float] | None) -> None:
-        if levels is not None and not levels[1] > levels[0]:
-            raise ValueError(
-                f'the white level must be above the black level: {levels}')
-        self._levels = levels
+        self._encoder.levels = levels
 
     @property
     def autoLevels(self) -> tuple[float, float] | None:
@@ -381,12 +367,29 @@ class QWebScreen(FrameSink, QtCore.QObject):
         estimated from the frames and smoothed.  Explicit :attr:`levels`
         win.
         '''
-        return self._auto.percentiles if self._auto else None
+        return self._encoder.autoLevels
 
     @autoLevels.setter
     def autoLevels(self, percentiles: tuple[float, float] | None) -> None:
-        self._auto = (None if percentiles is None
-                      else AutoLevels(percentiles, every=_AUTO_EVERY))
+        self._encoder.autoLevels = percentiles
+
+    @property
+    def maxWidth(self) -> int:
+        '''Wider frames are scaled down to this width [pixels].'''
+        return self._encoder.maxWidth
+
+    @maxWidth.setter
+    def maxWidth(self, width: int) -> None:
+        self._encoder.maxWidth = width
+
+    @property
+    def quality(self) -> int:
+        '''The JPEG quality, 1 to 100.'''
+        return self._encoder.quality
+
+    @quality.setter
+    def quality(self, quality: int) -> None:
+        self._encoder.quality = quality
 
     # ------------------------------------------------------------------
     # Access
@@ -1100,17 +1103,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         loop = self._loop
         if loop is None or not self._clients:
             return
-        with self._lock:
-            self._latest = (frame, info)
-            scheduled, self._scheduled = self._scheduled, True
-        if not scheduled:
+        if self._newest.offer(frame, info):
             with contextlib.suppress(RuntimeError):     # the loop has closed
                 loop.call_soon_threadsafe(self._wake.set)
-
-    def _take(self) -> tuple[Image, FrameInfo | None] | None:
-        with self._lock:
-            item, self._latest, self._scheduled = self._latest, None, False
-        return item
 
     async def _encode(self) -> None:
         '''Encode the newest frame, at most :attr:`framerate` times a
@@ -1121,16 +1116,17 @@ class QWebScreen(FrameSink, QtCore.QObject):
             await self._wake.wait()
             self._wake.clear()
             if not self._clients:
-                self._take()            # nobody to show it to
+                self._newest.take()            # nobody to show it to
                 continue
             wait = last + 1. / self.framerate - loop.time()
             if wait > 0:
                 await asyncio.sleep(wait)
-            item = self._take()
+            item = self._newest.take()
             if item is None:
                 continue
             try:
-                message = await loop.run_in_executor(None, self._pack, *item)
+                message = await loop.run_in_executor(
+                    None, self._encoder.pack, *item)
             except Exception:
                 logger.exception('QWebScreen: a frame could not be encoded')
                 continue
@@ -1138,46 +1134,6 @@ class QWebScreen(FrameSink, QtCore.QObject):
             self._last = message
             for client in list(self._clients):
                 client.put(message)
-
-    def _eightBits(self, frame: Image, info: FrameInfo | None) -> Image:
-        '''Return the frame as 8 bits, between the levels that apply.'''
-        levels = self._levels
-        if levels is None and self._auto is not None:
-            levels = self._auto(frame)
-        if levels is None and info is not None:
-            levels = info.levels
-        if frame.dtype == np.uint8:
-            if levels is None or tuple(levels) == (0, 255):
-                return frame
-        elif frame.dtype != np.uint16:
-            raise TypeError(f'frames of {frame.dtype} cannot be shown')
-        return to8bit(frame, levels)
-
-    def _pack(self, frame: Image, info: FrameInfo | None) -> bytes:
-        '''Return the message for a frame: the length of the header (4
-        bytes, big endian), the header (JSON) and the picture (JPEG).'''
-        height, width = frame.shape[:2]
-        image = self._eightBits(frame, info)
-        if width > self.maxWidth:
-            size = (self.maxWidth, round(height * self.maxWidth / width))
-            image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
-        if image.ndim == 3:
-            image = cv2.cvtColor(image[..., :3], cv2.COLOR_RGB2BGR)
-        ok, jpeg = cv2.imencode(
-            '.jpg', image, [cv2.IMWRITE_JPEG_QUALITY, int(self.quality)])
-        if not ok:
-            raise ValueError('the frame could not be encoded')
-        self._count += 1
-        header = dict(
-            version=1,
-            index=info.index if info else self._count,
-            time=info.timestamp if info else None,
-            width=width,
-            height=height,
-            levels=(list(info.levels) if info and info.levels else None),
-            overlays=[])
-        text = json.dumps(header).encode()
-        return struct.pack('>I', len(text)) + text + jpeg.tobytes()
 
     @classmethod
     def example(cls) -> None:  # pragma: no cover

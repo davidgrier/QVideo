@@ -3,13 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import logging
 import socket
 import threading
-import time
-from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable, Sequence
 from typing import Any
 from urllib.parse import urlsplit
@@ -17,11 +13,13 @@ from urllib.parse import urlsplit
 import numpy as np
 from qtpy import QtCore
 
-from QVideo.screens.web import _controls, _tailscale
+from QVideo.screens.web import _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
 from QVideo.screens.web._access import Access, Viewer
+from QVideo.screens.web._broker import Broker
 from QVideo.screens.web._frames import Encoder, Newest
+from QVideo.screens.web._server import Client, Hub
 from QVideo.screens.web._tls import Certificate
 from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
 from QVideo.lib.videotypes import FrameInfo, Image
@@ -40,16 +38,9 @@ _COOKIE_AGE = 7 * 24 * 3600
 #: The close code that tells the page that the instrument disconnected it.
 _REVOKED = 4401
 
-#: A browser that was refused control waits this long [s] before it can ask
-#: again, so that a paired device cannot fill the screen with prompts.
-_RETRY = 10.
-
 #: The largest message that a page may send [bytes].
 _MAX_MESSAGE = 4096
 
-#: Seconds that changed values wait, so that a camera that reports every
-#: frame sends a page one message in a tenth of a second at most.
-_VALUES_EVERY = 0.1
 
 
 def _lanAddress() -> str:
@@ -64,54 +55,6 @@ def _lanAddress() -> str:
             return probe.getsockname()[0]
     except OSError:
         return '127.0.0.1'
-
-
-def _plain(value: object) -> object:
-    '''Make a NumPy number into a Python one, for JSON.'''
-    item = getattr(value, 'item', None)
-    if item is None:
-        raise TypeError(f'{type(value).__name__} is not JSON')
-    return item()
-
-
-class _Client:
-
-    '''One connection: the newest message that it has not been sent yet.
-
-    A message that arrives before the previous one is sent replaces it, so a
-    slow tablet gets the newest frame and no one waits for it.  Notes (text
-    for the page) are not replaced: each is sent, before the next frame.
-    '''
-
-    def __init__(self, ws: Any, viewer: Viewer | None = None) -> None:
-        self.ws = ws
-        self.viewer = viewer
-        self.message: bytes | None = None
-        self.notes: deque[str] = deque()
-        self.ready = asyncio.Event()
-
-    def put(self, message: bytes) -> None:
-        self.message = message
-        self.ready.set()
-
-    def tell(self, note: str) -> None:
-        self.notes.append(note)
-        self.ready.set()
-
-    async def run(self) -> None:
-        '''Send the newest message, as often as there is one, until the
-        connection ends.'''
-        try:
-            while True:
-                await self.ready.wait()
-                self.ready.clear()
-                while self.notes:
-                    await self.ws.send_str(self.notes.popleft())
-                message, self.message = self.message, None
-                if message is not None:
-                    await self.ws.send_bytes(message)
-        except (ConnectionError, RuntimeError):
-            return              # the browser went away
 
 
 class QWebScreen(FrameSink, QtCore.QObject):
@@ -268,26 +211,23 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self.host = host
         self.port = port
         self.framerate = framerate
-        self.access = access
         self.certfile = certfile
         self.keyfile = keyfile
         self.hostname = hostname
-        self.properties = properties
-        self.controlOverHttp = controlOverHttp
-        self._camera = None
-        self._lost: str | None = None       # why the camera is gone
-        self._pool: ThreadPoolExecutor | None = None
         self._certificate: Certificate | None = None
         self._renew: Callable[[], object] | None = None
         self._access = Access()
+        self._hub = Hub()
+        self._broker = Broker(self._access, self._hub, lambda: self.secure,
+                              self.viewersChanged.emit,
+                              self.controlRequested.emit)
+        self._broker.required = access
+        self._broker.properties = properties
+        self._broker.overHttp = controlOverHttp
         self._encoder = Encoder(maxWidth, quality)
         self._newest = Newest()
         self._source = None
         self._thread: threading.Thread | None = None
-        self._loop: asyncio.AbstractEventLoop | None = None
-        self._clients: set[_Client] = set()
-        self._heldValues: dict[str, Any] = {}
-        self._valuesTimer: asyncio.TimerHandle | None = None
         self._last: bytes | None = None
         self._error: BaseException | None = None
         self.source = source
@@ -405,7 +345,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         The browser is disconnected, and must pair again to see the video.
         '''
         gone = self._access.revoke(ident)
-        loop = self._loop
+        loop = self._hub.loop
         if loop is not None and not loop.is_closed():
             for viewer in gone:
                 asyncio.run_coroutine_threadsafe(self._drop(viewer), loop)
@@ -425,17 +365,46 @@ class QWebScreen(FrameSink, QtCore.QObject):
     # ------------------------------------------------------------------
 
     @property
+    def access(self) -> bool:
+        '''Whether pairing is required (see the constructor).'''
+        return self._broker.required
+
+    @access.setter
+    def access(self, required: bool) -> None:
+        self._broker.required = required
+
+    @property
+    def properties(self) -> Sequence[str] | None:
+        '''The names of the properties that a page may change, or
+        ``None`` for the usual ones.'''
+        return self._broker.properties
+
+    @properties.setter
+    def properties(self, names: Sequence[str] | None) -> None:
+        self._broker.properties = names
+
+    @property
+    def controlOverHttp(self) -> bool:
+        '''Whether control is allowed without a certificate.'''
+        return self._broker.overHttp
+
+    @controlOverHttp.setter
+    def controlOverHttp(self, allowed: bool) -> None:
+        self._broker.overHttp = allowed
+
+    @property
     def camera(self):
         '''The camera whose properties a page may change, or ``None``.'''
-        return self._camera
+        return self._broker.camera
 
     @camera.setter
     def camera(self, camera) -> None:
-        if self._camera is not None:
-            self._camera.propertiesChanged.disconnect(self._changed)
-            self._camera.lost.disconnect(self._cameraLost)
-        self._camera = camera
-        self._lost = None
+        old = self._broker.camera
+        if old is not None:
+            old.propertiesChanged.disconnect(self._changed)
+            old.lost.disconnect(self._cameraLost)
+        self._broker.camera = camera
+        self._broker.lost = None
         if camera is not None:
             # Queued: the camera reports from its own threads.
             camera.propertiesChanged.connect(self._changed)
@@ -443,58 +412,31 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     @QtCore.Slot(str)
     def _cameraLost(self, reason: str) -> None:
-        '''The camera is gone: take control from the browser that has it,
-        tell every page, and keep the last frame on view.  The pages that
-        come later hear it in their greeting.'''
-        self._lost = reason
-        self.revokeControl()
-        with self._access.lock:
-            viewers = list(self._access.sessions.values())
-        for viewer in viewers:      # control is not available any more
-            self._notify(viewer, viewer.control)
-        self._tellAll(dict(type='lost', reason=reason))
+        self._broker.cameraLost(reason)
 
-    def _exposed(self) -> list[str]:
-        '''Return the names of the properties that a page may change.'''
-        if self._camera is None:
-            return []
-        return _controls.choose(self._camera.properties, self.properties)
+    @QtCore.Slot(object)
+    def _changed(self, values: dict) -> None:
+        self._broker.changed(values)
 
     @property
     def controlNames(self) -> list[str]:
         '''The names of the properties that a page may change.'''
-        return self._exposed()
-
-    def _controlState(self) -> tuple[bool, str]:
-        '''Return whether a page can control the camera, and if not, why.'''
-        if self._camera is None or not self._exposed():
-            return False, 'there is nothing to control'
-        if self._lost is not None:
-            return False, 'the camera was lost'
-        if not self.access:
-            return False, 'pairing is off'
-        if not (self.secure or self.controlOverHttp):
-            return False, 'control needs a secure connection (https)'
-        return True, ''
+        return self._broker.exposed()
 
     @property
     def controlAvailable(self) -> bool:
         '''Whether a paired browser can ask to control the camera.'''
-        return self._controlState()[0]
+        return self._broker.state()[0]
 
     @property
     def controlReason(self) -> str:
         '''Why :attr:`controlAvailable` is ``False`` (empty if it is not).'''
-        return self._controlState()[1]
+        return self._broker.state()[1]
 
     @property
     def controller(self) -> str | None:
         '''The ``id`` of the browser that controls the camera, or ``None``.'''
-        with self._access.lock:
-            for viewer in self._access.sessions.values():
-                if viewer.control == 'granted':
-                    return viewer.ident
-        return None
+        return self._broker.controller()
 
     def grantControl(self, ident: str) -> bool:
         '''Let the browser *ident* control the camera, and nobody else.
@@ -507,195 +449,19 @@ class QWebScreen(FrameSink, QtCore.QObject):
             ``False`` if there is no such browser or control is not
             available.
         '''
-        if not self.controlAvailable:
-            return False
-        with self._access.lock:
-            viewer = self._access.sessions.get(ident)
-            if viewer is None:
-                return False
-            changed = [v for v in self._access.sessions.values()
-                       if v.control == 'granted' and v is not viewer]
-            for other in changed:
-                other.control = 'none'
-            viewer.control = 'granted'
-        for other in changed:
-            self._notify(other, 'revoked')
-        self._notify(viewer, 'granted')
-        self.viewersChanged.emit()
-        return True
+        return self._broker.grant(ident)
 
     def denyControl(self, ident: str) -> None:
         '''Refuse the request of the browser *ident* to control the camera.
 
         The browser can ask again after a few seconds.
         '''
-        with self._access.lock:
-            viewer = self._access.sessions.get(ident)
-            if viewer is None or viewer.control != 'requested':
-                return
-            viewer.control = 'none'
-            viewer.deniedAt = time.monotonic()
-        self._notify(viewer, 'denied')
-        self.viewersChanged.emit()
+        self._broker.deny(ident)
 
     def revokeControl(self, ident: str | None = None) -> None:
         '''Take control back from the browser *ident*, or from whichever
         browser has it if *ident* is ``None``.'''
-        with self._access.lock:
-            gone = [v for v in self._access.sessions.values()
-                    if v.control == 'granted'
-                    and ident in (None, v.ident)]
-            for viewer in gone:
-                viewer.control = 'none'
-        for viewer in gone:
-            self._notify(viewer, 'revoked')
-        if gone:
-            self.viewersChanged.emit()
-
-    def _notify(self, viewer: Viewer, state: str) -> None:
-        '''Tell the pages of *viewer* what became of their control.'''
-        available, reason = self._controlState()
-        self._tellViewer(viewer, dict(type='control', state=state,
-                                      available=available, reason=reason))
-
-    def _tellViewer(self, viewer: Viewer, note: dict) -> None:
-        text = json.dumps(note)
-        self._inLoop(lambda: [c.tell(text) for c in list(viewer.clients)])
-
-    def _tellAll(self, note: dict) -> None:
-        text = json.dumps(note, default=_plain)
-        self._inLoop(lambda: [c.tell(text) for c in list(self._clients)])
-
-    def _inLoop(self, call) -> None:
-        '''Run *call* in the thread of the server, from any thread.'''
-        loop = self._loop
-        if loop is not None and not loop.is_closed():
-            with contextlib.suppress(RuntimeError):     # the loop has closed
-                loop.call_soon_threadsafe(call)
-
-    @QtCore.Slot(object)
-    def _changed(self, values: dict) -> None:
-        '''Tell the pages that properties changed (a page set one, or the
-        camera did by itself).'''
-        names = set(self._exposed())
-        shown = {key: value for key, value in values.items() if key in names}
-        if shown:
-            self._inLoop(lambda: self._queueValues(shown))
-
-    def _queueValues(self, shown: dict) -> None:
-        '''Hold changed values for a moment and send each page the newest
-        of each in one message.  Every value is sent, even one that did not
-        change: a page that asked for a value the camera did not accept
-        needs to hear what the camera has.  Runs in the thread of the
-        server.'''
-        loop = self._loop
-        if loop is None:
-            return
-        self._heldValues.update(shown)
-        if self._valuesTimer is None:
-            self._valuesTimer = loop.call_later(
-                _VALUES_EVERY, self._sendValues)
-
-    def _sendValues(self) -> None:
-        self._valuesTimer = None
-        held, self._heldValues = self._heldValues, {}
-        if held:
-            text = json.dumps(dict(type='values', values=held),
-                              default=_plain)
-            for client in list(self._clients):
-                client.tell(text)
-
-    async def _hello(self, client: _Client) -> None:
-        '''Send a page what it needs to build its controls.'''
-        camera = self._camera
-        names = self._exposed()
-        available, reason = self._controlState()
-        entries: list[dict] = []
-        if (camera is not None and names and self._pool is not None
-                and self._lost is None):
-            loop = asyncio.get_running_loop()
-            values = await loop.run_in_executor(
-                self._pool, camera.snapshot, names)
-            entries = _controls.describe(camera.properties, names, values)
-        viewer = client.viewer
-        client.tell(json.dumps(
-            dict(type='hello', secure=self.secure, available=available,
-                 reason=reason, controls=entries, lost=self._lost,
-                 state=viewer.control if viewer else 'none'),
-            default=_plain))
-
-    async def _handle(self, client: _Client, text: str) -> None:
-        '''Act on a message from a page.  A page is not trusted: anything
-        that is not understood, or not allowed, is ignored.'''
-        viewer = client.viewer
-        try:
-            message = json.loads(text)
-        except ValueError:
-            return
-        if viewer is None or not isinstance(message, dict):
-            return
-        kind = message.get('type')
-        if kind == 'request':
-            self._request(viewer)
-        elif kind == 'release':
-            self._release(viewer)
-        elif kind == 'set':
-            await self._set(viewer, message.get('name'),
-                            message.get('value'))
-
-    def _request(self, viewer: Viewer) -> None:
-        available, _ = self._controlState()
-        with self._access.lock:
-            if not available or viewer.control != 'none':
-                state = viewer.control
-                ask = False
-            elif time.monotonic() - viewer.deniedAt < _RETRY:
-                state, ask = 'denied', False
-            else:
-                viewer.control = state = 'requested'
-                ask = True
-        self._notify(viewer, state if available else 'none')
-        if ask:
-            self.viewersChanged.emit()
-            self.controlRequested.emit(viewer.ident)
-
-    def _release(self, viewer: Viewer) -> None:
-        with self._access.lock:
-            held, viewer.control = viewer.control, 'none'
-        if held != 'none':
-            self._notify(viewer, 'none')
-            self.viewersChanged.emit()
-
-    async def _set(self, viewer: Viewer, name: object,
-                   value: object) -> None:
-        camera = self._camera
-        if (camera is None or viewer.control != 'granted'
-                or not self._controlState()[0]
-                or not isinstance(name, str)
-                or name not in self._exposed()):
-            return
-        try:
-            value = _controls.coerce(camera.properties[name], value)
-        except ValueError as error:
-            logger.debug(f'QWebScreen: {name}: {error}')
-            return
-        if self._pool is not None:
-            await asyncio.get_running_loop().run_in_executor(
-                self._pool, self._apply, camera, name, value)
-
-    def _apply(self, camera, name: str, value: object) -> None:
-        '''Set a property, in a thread that may wait for the camera, and
-        say what the exposed properties are now.'''
-        try:
-            camera.set(name, value)
-            # What the pages show, and what a tree that watches the camera
-            # shows (a new resolution changes the width in the tree).
-            names = self._exposed()
-            names += [key for key in getattr(camera, '_watched', ())
-                      if key not in names]
-            camera.propertiesChanged.emit(camera.snapshot(names))
-        except Exception:
-            logger.exception(f'QWebScreen: {name} could not be set')
+        self._broker.revoke(ident)
 
     # ------------------------------------------------------------------
     # The server
@@ -724,7 +490,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
     @property
     def clients(self) -> int:
         '''The number of browsers that are watching.'''
-        return len(self._clients)
+        return len(self._hub.clients)
 
     def isRunning(self) -> bool:
         '''Return whether the server is up.'''
@@ -849,19 +615,19 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     def stop(self) -> None:
         '''Stop the server and disconnect the browsers.  Safe to repeat.'''
-        thread, loop = self._thread, self._loop
+        thread, loop = self._thread, self._hub.loop
         if thread is None:
             return
         if loop is not None and not loop.is_closed():
             loop.call_soon_threadsafe(self._halt.set)
         thread.join(10.)
-        self._thread = self._loop = None
+        self._thread = self._hub.loop = None
 
     def _serve(self, web, ready: threading.Event) -> None:
         '''The thread of the server: run the event loop until stopped.'''
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        self._loop = loop
+        self._hub.loop = loop
         try:
             loop.run_until_complete(self._run(web, ready))
         except BaseException as error:      # reported by start()
@@ -873,8 +639,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
     async def _run(self, web, ready: threading.Event) -> None:
         self._wake = asyncio.Event()
         self._halt = asyncio.Event()
-        self._pool = ThreadPoolExecutor(
-            1, thread_name_prefix='QWebScreen-camera')
+        self._broker.open()
         app = web.Application()
         app.router.add_get('/', self._index)
         app.router.add_get('/ws', self._socket)
@@ -897,14 +662,11 @@ class QWebScreen(FrameSink, QtCore.QObject):
             encoder.cancel()
             if watcher is not None:
                 watcher.cancel()
-            for client in list(self._clients):
+            for client in list(self._hub.clients):
                 await client.ws.close(code=1001)    # going away
         finally:
             await runner.cleanup()
-            self._pool.shutdown(wait=False, cancel_futures=True)
-            self._pool = None
-            self._valuesTimer = None
-            self._heldValues = {}
+            self._broker.close()
 
     def _allowed(self, request) -> bool:
         return not self.access or self._viewerOf(request) is not None
@@ -954,29 +716,29 @@ class QWebScreen(FrameSink, QtCore.QObject):
         ws = self._web.WebSocketResponse(heartbeat=20.,
                                          max_msg_size=_MAX_MESSAGE)
         await ws.prepare(request)
-        client = _Client(ws, viewer)
-        self._clients.add(client)
+        client = Client(ws, viewer)
+        self._hub.clients.add(client)
         if viewer is not None:
             viewer.clients.add(client)
-        self.clientsChanged.emit(len(self._clients))
+        self.clientsChanged.emit(len(self._hub.clients))
         self.viewersChanged.emit()
         if self._last is not None:      # a new browser sees the last frame
             client.put(self._last)
         sender = asyncio.create_task(client.run())
         try:
-            if self._camera is not None:        # no camera, no controls
-                await self._hello(client)
+            if self._broker.camera is not None:     # no camera, no controls
+                await self._broker.hello(client)
             async for message in ws:
                 if message.type == self._web.WSMsgType.TEXT:
-                    await self._handle(client, message.data)
+                    await self._broker.handle(client, message.data)
         finally:
             sender.cancel()
-            self._clients.discard(client)
+            self._hub.clients.discard(client)
             if viewer is not None:
                 viewer.clients.discard(client)
                 if not viewer.clients:      # control ends with the page
-                    self._release(viewer)
-            self.clientsChanged.emit(len(self._clients))
+                    self._broker.release(viewer)
+            self.clientsChanged.emit(len(self._hub.clients))
             self.viewersChanged.emit()
         return ws
 
@@ -987,8 +749,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
     @QtCore.Slot(np.ndarray, object)
     def _offer(self, frame: Image, info: FrameInfo | None = None) -> None:
         '''Keep the newest frame; runs in the thread that emitted it.'''
-        loop = self._loop
-        if loop is None or not self._clients:
+        loop = self._hub.loop
+        if loop is None or not self._hub.clients:
             return
         if self._newest.offer(frame, info):
             with contextlib.suppress(RuntimeError):     # the loop has closed
@@ -1002,7 +764,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         while True:
             await self._wake.wait()
             self._wake.clear()
-            if not self._clients:
+            if not self._hub.clients:
                 self._newest.take()            # nobody to show it to
                 continue
             wait = last + 1. / self.framerate - loop.time()
@@ -1019,7 +781,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
                 continue
             last = loop.time()
             self._last = message
-            for client in list(self._clients):
+            for client in list(self._hub.clients):
                 client.put(message)
 
     @classmethod

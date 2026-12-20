@@ -20,7 +20,7 @@ from typing import Any
 
 from QVideo.lib.qcamera import PropertySpec
 
-__all__ = ['COMMON', 'choose', 'describe', 'coerce', 'label']
+__all__ = ['COMMON', 'choose', 'describe', 'coerce', 'label', 'plain']
 
 #: The properties that are exposed when the application names none: the
 #: usual ones of a camera, by lowercase name.  A backend that spells them
@@ -144,3 +144,11 @@ def coerce(spec: PropertySpec, value: Any) -> Any:
             value = min(value, spec.maximum)
         return round(value) if which == 'int' else float(value)
     raise ValueError('this property cannot be set from a page')
+
+
+def plain(value: object) -> object:
+    '''Make a NumPy number into a Python one, for JSON (``default=``).'''
+    item = getattr(value, 'item', None)
+    if item is None:
+        raise TypeError(f'{type(value).__name__} is not JSON')
+    return item()

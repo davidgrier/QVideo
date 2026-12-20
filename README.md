@@ -106,7 +106,7 @@ pg.mkQApp()
 
 source = QVideoSource(QNoiseCamera())   # synthetic noise: no hardware
 screen = QVideoScreen()
-source.newFrame.connect(screen.setImage)
+screen.source = source                 # the screen shows what the source emits
 
 screen.show()
 source.start()

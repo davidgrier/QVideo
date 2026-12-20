@@ -456,8 +456,8 @@ components:
 **Widget** (:class:`~QVideo.lib.qoverlaywidget.QOverlayWidget`)
    Wires the worker and graphics item together and exposes user-facing
    controls.  The base class runs the thread, hands the worker one frame at
-   a time, and has a :attr:`source` property that connects the video source
-   and an :attr:`overlay` property that returns the graphics item for
+   a time, and has a ``source`` property that connects the video source
+   and an ``overlay`` property that returns the graphics item for
    registration with a screen.  A subclass names the group box and adds
    its controls.
 
@@ -543,7 +543,7 @@ Wiring an overlay into an application
 
    source = QVideoSource(QNoiseCamera())
    screen = QVideoScreen()
-   source.newFrame.connect(screen.setImage)
+   screen.source = source
 
    widget = QBrightSpotWidget()
    screen.addOverlay(widget.overlay)   # register graphics item with screen

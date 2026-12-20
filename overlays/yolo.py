@@ -293,6 +293,7 @@ class QYoloOverlay(pg.GraphicsObject):
         self.update()
 
     def boundingRect(self) -> QtCore.QRectF:
+        '''Cover the whole scene: the boxes are drawn in frame pixels.'''
         return QtCore.QRectF(0, 0, 10000, 10000)
 
     def paint(self, painter: QtGui.QPainter, option, widget=None) -> None:
@@ -365,7 +366,7 @@ class QYoloWidget(QOverlayWidget):
     :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
     Use ``screen.addOverlay(widget.overlay)`` to register the overlay
-    graphics item with a screen, and set :attr:`source` to supply video frames.
+    graphics item with a screen, and set ``source`` to supply video frames.
 
     Parameters
     ----------

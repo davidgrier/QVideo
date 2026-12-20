@@ -115,7 +115,7 @@ Wiring into QCamcorder
 ----------------------
 
 Subclass :class:`~QVideo.qcamcorder.QCamcorder` and add
-:class:`DetectionWidget` alongside the camera tree:
+``DetectionWidget`` alongside the camera tree:
 
 .. code-block:: python
 
@@ -169,4 +169,4 @@ sensor's AI accelerator.  Sources:
     :class:`~QVideo.cameras.Picamera.QIMXCamera` is intentionally
     excluded from the automatic camera-discovery backend registry
     because it requires a *model path* at construction time.  Create it
-    directly rather than via :func:`~QVideo.lib.qcamera.Camera`.
+    directly rather than via :func:`~QVideo.interactive.Camera`.

@@ -49,7 +49,8 @@ cameras that can be opened, found by
 see that it works can take seconds, so the chooser looks on a thread of its
 own: it says that it is looking, and the window does not freeze.  Choosing
 an entry emits ``cameraSelected(model, cameraID)``, the arguments of
-:func:`~QVideo.Camera`.  The names of the OpenCV cameras come from the
+:func:`~QVideo.interactive.Camera`.  The names of the OpenCV cameras come from
+the
 ``cv2-enumerate-cameras`` package (the ``opencv`` extra); without it the
 entries read "OpenCV 0" and so on.
 

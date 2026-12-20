@@ -37,7 +37,7 @@ class QOverlayWidget(FrameSink, QtWidgets.QGroupBox):
         call ``super()._setupUi()`` first.
 
     Use ``screen.addOverlay(widget.overlay)`` to register the graphics item
-    with a screen, and set :attr:`source` to supply the frames.
+    with a screen, and set ``source`` to supply the frames.
 
     Parameters
     ----------

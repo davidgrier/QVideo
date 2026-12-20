@@ -156,7 +156,7 @@ class _CameraProxy:
         '''Callables that :meth:`read` applies to every frame, in order.
 
         Any callable that takes a frame and returns a frame will do,
-        including the filters in :mod:`QVideo.filters`.  Assign a list, or
+        including the filters in ``QVideo.filters``.  Assign a list, or
         change the list in place::
 
             camera.filters = [DarkFrameFilter(), GammaFilter()]
@@ -416,7 +416,7 @@ class _CameraProxy:
         Returns
         -------
         LiveView
-            Handle for the running feed.  Call :meth:`LiveView.stop`
+            Handle for the running feed.  Call ``LiveView.stop``
             to end it.
 
         Raises
@@ -438,7 +438,7 @@ class _CameraProxy:
             camera.stop_live_view()
 
         Alternatively, keep the returned handle and call its
-        :meth:`LiveView.stop` method directly::
+        ``LiveView.stop`` method directly::
 
             live = camera.live_view()
             live.stop()
@@ -502,7 +502,7 @@ class _CameraProxy:
     def controls(self):
         '''Return an interactive property panel for use in Jupyter.
 
-        Creates a :class:`~QVideo.interactive.widgets.CameraControls`
+        Creates a ``CameraControls``
         widget that exposes all registered camera properties as editable
         inputs.
         Read-only properties are shown but disabled.  A **Refresh** button

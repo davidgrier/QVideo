@@ -213,7 +213,7 @@ Filtering frames
 
 ``camera.filters`` is a list of filters that ``camera.read()`` and
 ``camera.live_view()`` apply to every frame, in order.  Use any of the
-filters in :mod:`QVideo.filters`, or any function that takes a frame and
+filters in ``QVideo.filters``, or any function that takes a frame and
 returns a frame:
 
 .. code-block:: python

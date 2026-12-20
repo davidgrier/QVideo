@@ -14,7 +14,7 @@ class FlatFieldFilter(ReferenceFilter):
 
     Corrects pixel-wise sensitivity variation by dividing each frame
     by a stored flat field reference.  The reference is the mean of
-    :attr:`nFrames` frames captured under uniform illumination,
+    ``nFrames`` frames captured under uniform illumination,
     normalized so that its mean equals 1.0.  Division restores uniform
     response across the sensor.  If the mean is zero there is no
     reference, and pixels where the normalized flat field is zero are
@@ -26,7 +26,7 @@ class FlatFieldFilter(ReferenceFilter):
     reference capture the flat field is automatically dark-corrected,
     and subsequent frames arrive already dark-subtracted.
 
-    The base class describes the capture, :meth:`reset` and the frames
+    The base class describes the capture, ``reset`` and the frames
     that pass through unchanged.
 
     Parameters

@@ -184,9 +184,11 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
 
     :meth:`open` and :meth:`close` are *not* serialized with reads: stop
     reading before closing the camera from another thread.  A
-    :class:`QVideoSource` does so, because it opens the camera when its
+    :class:`~QVideo.lib.qvideosource.QVideoSource` does so, because it opens
+    the camera when its
     thread starts and closes it when the thread ends.  Pause and resume
-    control is the responsibility of the enclosing :class:`QVideoSource`.
+    control is the responsibility of the enclosing
+    :class:`~QVideo.lib.qvideosource.QVideoSource`.
     '''
 
     PropertyValue = bool | int | float | str

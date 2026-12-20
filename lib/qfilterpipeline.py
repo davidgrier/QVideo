@@ -184,7 +184,7 @@ class QFilterPipeline(QVideoSource):
 
     **Deep frames.**  A ``uint16`` frame from a camera of more than 8 bits
     carries its ``levels`` in the ``FrameInfo``.  A filter that is not
-    :attr:`~QVideo.lib.qvideofilter.VideoFilter.deep` gets the frame
+    :attr:`~QVideo.lib.videofilter.VideoFilter.deep` gets the frame
     scaled to ``uint8`` between those levels, and the frames after it have
     no levels.  Filters that are ``deep`` see the counts and keep the levels.
 
@@ -199,10 +199,10 @@ class QFilterPipeline(QVideoSource):
     and an interactive display never lags.  A larger *depth* gives a
     bounded queue for recording.  When the queue is full the oldest
     waiting frame is dropped; drops are counted and reported through
-    :attr:`framesDropped`.
+    ``framesDropped``.
 
     **Failures.**  A filter that raises is logged, removed from the
-    pipeline, and reported through :attr:`filterFailed`; the frame continues
+    pipeline, and reported through ``filterFailed``; the frame continues
     through the remaining filters unchanged by the failed one.
 
     **Following a rack.**  With a
@@ -210,9 +210,9 @@ class QFilterPipeline(QVideoSource):
     runs the rack's switched-on filters, follows the rack as filters are added,
     removed, reordered or toggled, and switches off the rack widget of a
     filter that fails.  The worker thread only ever sees
-    :class:`~QVideo.lib.qvideofilter.VideoFilter` objects, never widgets.
+    :class:`~QVideo.lib.videofilter.VideoFilter` objects, never widgets.
 
-    Filters are plain :class:`~QVideo.lib.qvideofilter.VideoFilter`
+    Filters are plain :class:`~QVideo.lib.videofilter.VideoFilter`
     objects and run on the worker thread, so a filter's parameters
     should be changed by assigning attributes, as the filter widgets do.
 
@@ -234,7 +234,7 @@ class QFilterPipeline(QVideoSource):
     The pipeline owns a running thread, so it takes no Qt parent: a parent
     would let Qt delete the thread while it runs.  Keep a reference to
     the pipeline for as long as it is needed.  The thread stops on
-    :meth:`stop`, when the application quits, and when the last
+    ``stop``, when the application quits, and when the last
     reference is dropped.  A stopped pipeline runs again when it is
     started.
 

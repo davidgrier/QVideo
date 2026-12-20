@@ -62,14 +62,17 @@ depends only on the ones below it.
 |-------|------------|
 | Hardware | `QCamera` (abstract base), camera backends in `cameras/` |
 | Threading | `QVideoSource` runs a camera in a `QThread`, emits `newFrame` |
-| UI | `QCameraTree`, `QFilterRack`, `QVideoScreen` |
+| UI | `QCameraTree`, `QFilterRack`, the screens in `screens/` |
 | Application | `QCamcorder`, `demos/` |
+
+Frames flow from a source to sinks (a screen, a recorder, an overlay, a web
+page), with an optional filter pipeline between them.
 
 Each directory has a short `README.md` that says what it is for.  `lib/`
 holds the base classes that you subclass (cameras, filters, readers and
 writers) and the machinery that they run on; `cameras/`, `filters/`,
-`dvr/` and `overlays/` hold the implementations, `demos/` the example
-applications and `interactive/` the notebook interface.
+`screens/`, `dvr/` and `overlays/` hold the implementations, `demos/` the
+example applications and `interactive/` the notebook interface.
 
 `docs/architecture.rst` describes the layers in more detail, and
 `CLAUDE.md` is a concise reference to the conventions of the code.
@@ -91,8 +94,9 @@ Read **[Writing a camera backend](docs/backends.rst)**.  It explains the
 contract that a camera must satisfy and walks through a complete example.
 In outline:
 
-1. Create `cameras/<Name>/` with `_camera.py` (`Q<Name>Camera` and
-   `Q<Name>Source`), `_tree.py` (`Q<Name>Tree`) and `__init__.py`.  The
+1. Create `cameras/<Name>/` with `_camera.py` (`Q<Name>Camera`),
+   `_tree.py` (`Q<Name>Tree`) and `__init__.py`.  A source is not needed:
+   `QVideoSource(camera)` runs any camera.  The
    camera subclasses `QCamera` and implements `_initialize`,
    `_deinitialize` and `read`, and registers its adjustable parameters
    with `registerProperty`.  `cameras/Noise` is the reference.
@@ -115,13 +119,15 @@ we record that in `docs/compatibility.rst`.
 
 ## Adding a filter
 
-Subclass `VideoFilter` (in `lib/qvideofilter.py`).  A stateless filter
-overrides `process(frame)`; a filter that keeps state overrides `add` and
-`get`.  Add a companion `Q...Filter` widget if the filter has controls.
-`filters/invert.py` is a minimal example, and `docs/extending.rst` walks
-through writing filters and overlays.  Filters live in `filters/`, and
-heavy ones derive from `AsyncVideoFilter` so that the display stays
-responsive.
+Subclass `VideoFilter` (in `lib/videofilter.py`).  A filter is plain
+Python: it has no Qt in it, so it runs without a `QApplication` and pickles.
+A stateless filter overrides `process(frame)`; a filter that keeps state
+overrides `add` and `get`.  If the filter has controls, add its widget, a
+`QVideoFilter` subclass in the same module that names the filter with the
+class attribute `filterClass`.  `filters/invert.py` is a minimal example, and
+`docs/extending.rst` walks through writing filters and overlays.  Filters
+live in `filters/`.  The filter pipeline runs them on a worker thread, so a
+slow filter does not freeze the display.
 
 ## Coding conventions
 
@@ -130,10 +136,30 @@ responsive.
   Markdown prose.  `ruff check .` enforces this.
 - Use **American spelling** everywhere: *color*, *normalize*, *center*,
   *gray*, *behavior*.
+- **`Q` means a `QObject`.**  A class that is a Qt object (a widget, a
+  thread, a camera) has a leading `Q`; a class of pure Python does not
+  (`VideoFilter`, `FrameSink`, `CameraError`).  A module is named for its
+  main class, in lowercase, with the `Q` if the class has one:
+  `qvideosource.py` holds `QVideoSource`, `videofilter.py` holds
+  `VideoFilter`.  The one exception to lowercase is the directory of a
+  camera backend in `cameras/`, which carries the name of the product
+  (`Genicam`, `OpenCV`).  Applications and recipes (`QCamcorder`, `demos/`)
+  are named for what they are.
 - Classes that derive from Qt classes use **camelCase** for attributes and
   methods (`self._isOpen`, `registerProperty`).  Slots are private:
-  `_setGain`, not `setGain`.  Pure-Python classes, such as `VideoFilter`
-  subclasses, use snake_case.
+  `_setGain`, not `setGain`.  Pure-Python classes use snake_case, with two
+  exceptions: the public parameters of a filter keep the names of OpenCV and
+  the literature (`sigma_s`, `block_size`), and a filter keeps the camelCase
+  private attributes that it had when it was a `QObject`.
+- **Connect a signal only to a method that has `@QtCore.Slot`**, with the
+  types of the signal (or `object`).  A plain method or a lambda goes
+  through an intermediate object, and destroying the sender queues a call to
+  it, which has crashed test runs.  A lambda that needs a value, such as the
+  index of a button, becomes a slot that asks `self.sender()`.
+  `tests/test_slots.py` checks the sources.
+- **Give a sink its source by assigning it** (`screen.source = source`);
+  never connect a sink to a source by hand.  See `FrameSink` in
+  `docs/architecture.rst`.
 - Docstrings follow the NumPy style.
 - Prefer small, direct solutions to elaborate ones.  Prefer OpenCV calls
   and lookup tables to NumPy expressions on whole float images; filters

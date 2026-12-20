@@ -25,7 +25,7 @@ class Demo(QtWidgets.QWidget):
     A recipe extends this class by one idea.  It overrides :meth:`_setupUi`
     and calls ``super()._setupUi()`` first, which makes the screen and the
     panel of controls.  It then builds its widget, connects it to the
-    camera's source (``self.cameraTree.source``) or to :attr:`screen`, and
+    camera's source (``self.cameraTree.source``) or to ``screen``, and
     adds it to the panel, ``self._controls``.  See
     :class:`~QVideo.demos.histogramdemo.HistogramDemo` for the smallest
     example.

@@ -70,7 +70,7 @@ class QOpenCVCamera(QCamera):
     handles the required ``VIDIOC_STREAMOFF`` / ``VIDIOC_S_FMT`` /
     ``VIDIOC_STREAMON`` cycle internally.  The camera mutex serializes these
     writes against concurrent reads, so no source stop/restart is needed.
-    :class:`~QVideo.cameras.OpenCV.QOpenCVTree.QOpenCVTree` exposes them as
+    :class:`~QVideo.cameras.OpenCV.QOpenCVTree` exposes them as
     read-only display fields; the ``resolution`` enum in that tree changes
     width, height, and fps together.
     Transform properties (``mirrored``, ``flipped``) are registered

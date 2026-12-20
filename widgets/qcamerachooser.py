@@ -36,7 +36,7 @@ class QCameraChooser(QtWidgets.QComboBox):
     simulated Noise camera is always listed.
 
     Choosing an entry emits :attr:`cameraSelected` with the arguments of
-    :func:`~QVideo.Camera`, which opens it::
+    :func:`~QVideo.interactive.Camera`, which opens it::
 
         chooser = QCameraChooser()
         chooser.cameraSelected.connect(

@@ -157,7 +157,7 @@ and every frame read through ``saferead``, runs holding one lock.  So:
 - A camera that changes some of its properties by itself (an automatic
   exposure settles) tells the GUI instead of waiting to be asked.  A tree
   names what it shows with :meth:`~QVideo.lib.qcamera.QCamera.watch`, and
-  the camera overrides ``_changes()``, which :meth:`saferead` calls after
+  the camera overrides ``_changes()``, which ``saferead`` calls after
   each frame it read, holding the lock; the changes it returns go out in
   the signal :attr:`~QVideo.lib.qcamera.QCamera.propertiesChanged`.  Keep
   ``_changes()`` quick, and return ``None`` when nothing changed.

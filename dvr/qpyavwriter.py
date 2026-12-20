@@ -94,7 +94,8 @@ class QPyAVWriter(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Open the video file using the encoder of its extension.
 
-        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
+        Called automatically by
+        :meth:`~QVideo.lib.qvideowriter.QVideoWriter.write`
         on the first frame.
 
         Parameters

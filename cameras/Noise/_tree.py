@@ -9,7 +9,7 @@ __all__ = ['QNoiseTree']
 class QNoiseTree(QCameraTree):
 
     '''Camera tree for a
-    :class:`~QVideo.cameras.Noise.QNoiseCamera.QNoiseCamera`.
+    :class:`~QVideo.cameras.Noise.QNoiseCamera`.
 
     Convenience subclass of :class:`~QVideo.lib.qcameratree.QCameraTree`
     that creates and opens a noise camera if it is given none.
@@ -18,7 +18,7 @@ class QNoiseTree(QCameraTree):
     ----------
     camera : QNoiseCamera or None
         Camera instance to use.  If ``None``, a new
-        :class:`~QVideo.cameras.Noise.QNoiseCamera.QNoiseCamera` is created.
+        :class:`~QVideo.cameras.Noise.QNoiseCamera` is created.
     cameraID : int
         Accepted for API consistency with other camera trees; ignored when
         *camera* is provided.

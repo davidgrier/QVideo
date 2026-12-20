@@ -14,7 +14,8 @@ class QOpenCVReader(QVideoReader):
 
     Reads frames from a video file using OpenCV's ``VideoCapture``.
     Frames are converted from BGR (OpenCV native) to RGB on read.  A file
-    of 16-bit gray frames (written by :class:`QOpenCVWriter` or by PyAV)
+    of 16-bit gray frames (written by
+    :class:`~QVideo.dvr.qopencvwriter.QOpenCVWriter` or by PyAV)
     is read as 2-D ``uint16`` arrays, which needs OpenCV 4.7 or newer
     with FFmpeg.
 
@@ -93,7 +94,7 @@ class QOpenCVReader(QVideoReader):
     def fps(self) -> float:
         '''Frame rate reported by the video file [fps].
 
-        :attr:`DEFAULT_FPS` if the file reports none (OpenCV answers 0).
+        ``DEFAULT_FPS`` if the file reports none (OpenCV answers 0).
         '''
         return self._reader.get(self.FPS) or self.DEFAULT_FPS
 

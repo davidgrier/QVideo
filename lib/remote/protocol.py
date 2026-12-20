@@ -162,9 +162,10 @@ SLOTS = 4
 #: slot holds (zero while it is being written).
 HEADER = 64
 
-#: Announcement of a frame: number, generation of the ring, slot, height,
-#: width, channels (0 for a gray image), dtype code, hardware timestamp,
-#: black level and white level (NaN where the camera has none).
+#: How a frame is announced: its number, the generation of the ring, the
+#: slot, the height, the width, the channels (0 for a gray image), the dtype
+#: code, the hardware timestamp, the black level and the white level (NaN
+#: where the camera has none).
 NOTICE = struct.Struct('<QIIIIIIddd')
 
 DTYPES = {0: np.dtype(np.uint8), 1: np.dtype(np.uint16)}

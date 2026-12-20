@@ -83,7 +83,7 @@ class QPyAVReader(QVideoReader):
     def fps(self) -> float:
         '''Frame rate of the video file [fps].
 
-        :attr:`DEFAULT_FPS` if PyAV cannot tell what it is.
+        ``DEFAULT_FPS`` if PyAV cannot tell what it is.
         '''
         return float(self._stream.guessed_rate or self.DEFAULT_FPS)
 

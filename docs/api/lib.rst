@@ -49,7 +49,7 @@ Neural networks
 FrameInfo
 ---------
 
-Every frame emitted by :attr:`QVideo.lib.qvideosource.QVideoSource.newFrame`
+Every frame emitted by :attr:`~QVideo.lib.qvideosource.QVideoSource.newFrame`
 is accompanied by a :class:`~QVideo.lib.videotypes.FrameInfo` stamped in the
 capture thread.  Slots that need only the image may accept a single
 argument; the extra argument is dropped.
@@ -189,7 +189,7 @@ The toolbar provides two buttons:
 **Add filter…**
   Opens a tree dialog listing all
   :class:`~QVideo.lib.qvideofilter.QVideoFilter` subclasses exported by
-  :mod:`QVideo.filters`, grouped by their
+  ``QVideo.filters``, grouped by their
   :attr:`~QVideo.lib.qvideofilter.QVideoFilter.display_category` class
   attribute.  Category headers are not selectable; clicking a leaf item and
   pressing **OK** (or double-clicking it) adds the filter to the rack.

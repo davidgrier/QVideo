@@ -131,7 +131,7 @@ class QHDF5Reader(QVideoReader):
         '''Frame rate derived from the recorded timestamps [fps].
 
         Computed as ``(n_frames - 1) / total_duration``.  Falls back to
-        :attr:`DEFAULT_FPS` when fewer than two frames are present or the
+        ``DEFAULT_FPS`` when fewer than two frames are present or the
         timestamps span zero time.
         '''
         if self._length < 2:

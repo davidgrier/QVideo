@@ -12,7 +12,8 @@ Image: TypeAlias = NDArray[np.uint8]
 class FrameInfo:
     '''Metadata that accompanies a video frame.
 
-    Emitted with every frame by :attr:`QVideoSource.newFrame`.  Instances
+    Emitted with every frame by
+    :attr:`~QVideo.lib.qvideosource.QVideoSource.newFrame`.  Instances
     are immutable, so one object can be shared safely among consumers
     on different threads.
 

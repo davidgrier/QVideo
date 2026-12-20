@@ -137,7 +137,8 @@ class QVideoSource(QtCore.QThread):
         '''Capture loop: open the source, read frames, emit :attr:`newFrame`.
 
         Opens the source via its context manager, then loops calling
-        :meth:`~QCamera.saferead` and emitting :attr:`newFrame` for each
+        :meth:`~QVideo.lib.qcamera.QCamera.saferead` and emitting
+        :attr:`newFrame` for each
         successful frame.  The loop blocks when :meth:`pause` is called and
         resumes when :meth:`resume` or :meth:`stop` is called.
 
@@ -200,7 +201,7 @@ class QVideoSource(QtCore.QThread):
     def start(self) -> 'QVideoSource':
         '''Start the capture thread.
 
-        Safe to call after :meth:`stop` / :meth:`wait` to restart the source.
+        Safe to call after :meth:`stop` / ``wait`` to restart the source.
         Resets internal running state before launching the thread so that a
         previously-stopped source can be started again.
 

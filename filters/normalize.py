@@ -110,7 +110,8 @@ class Normalize(_NormalizeMixin, Median):
 
     '''Normalize frames against a median background estimate.
 
-    Combines :class:`_NormalizeMixin` with :class:`Median` to produce
+    Combines :class:`_NormalizeMixin` with
+    :class:`~QVideo.filters.median.Median` to produce
     a background-subtracted, normalized image stream.  Background
     estimation uses the median-of-three algorithm; a new background
     estimate is available every ``3 ** order`` frames.
@@ -132,7 +133,8 @@ class SmoothNormalize(_NormalizeMixin, MoMedian):
 
     '''Normalize frames against a streaming median background estimate.
 
-    Combines :class:`_NormalizeMixin` with :class:`MoMedian` to
+    Combines :class:`_NormalizeMixin` with
+    :class:`~QVideo.filters.momedian.MoMedian` to
     produce a background-subtracted, normalized image stream.
     Background estimation uses the rolling median-of-three algorithm;
     a new estimate is produced on every frame.

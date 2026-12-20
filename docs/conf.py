@@ -59,6 +59,26 @@ intersphinx_mapping = {
 
 exclude_patterns = ['_build']
 
+# Every reference must resolve.  What is left out on purpose is a type of
+# another library whose documentation is not linked (Qt, the cameras'
+# SDKs, notebooks), and a private name that a docstring uses to point at an
+# extension point (``_setupUi``, ``_initialize``) that the text explains.
+nitpicky = True
+nitpick_ignore_regex = [
+    ('py:.*', r'(PyQt5|PyQt6|PySide[26]|qtpy|pyqtgraph\.Qt|QtMultimedia'
+              r'|ipywidgets|IPython|picamera2|genicam|cv2|trackpy|dgimage'
+              r'|numpy\._typing)(\..*)?'),
+    ('py:.*', r'_\w+(\.\w+)*'),
+    ('py:.*', r'QVideo\..*\._\w+(\..*)?'),
+    # a phrase that napoleon reads as a type (the first line of a property)
+    ('py:class', r'.*\s.*'),
+    # a Qt class named without its module, and aliases that have no page
+    ('py:.*', r'Q(RectF|ShowEvent|HideEvent|Widget(\.grab)?)|Signal'),
+    ('py:.*', r'numpy\..*|QVideo\.lib\.videotypes\.Image|FilterCode'),
+    # interactive/widgets.py needs ipywidgets, so autodoc does not import it
+    ('py:.*', r'QVideo\.interactive\.widgets\..*'),
+]
+
 
 def setup(app):
     '''Suppress spurious duplicate-object warnings from Sphinx 8.x.

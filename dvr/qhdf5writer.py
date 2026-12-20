@@ -125,7 +125,8 @@ class QHDF5Writer(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Create the HDF5 file.
 
-        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
+        Called automatically by
+        :meth:`~QVideo.lib.qvideowriter.QVideoWriter.write`
         on the first frame.  The datasets are made with the first frame
         that is written, because the single-writer mode does not let a file
         gain datasets.

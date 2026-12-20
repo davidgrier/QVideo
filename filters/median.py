@@ -29,10 +29,10 @@ class Median(_MedianBase):
     -----
     Results are only available once :meth:`ready` returns ``True``,
     which requires at least ``3 ** order`` frames to have been added.
-    Before that point :meth:`get` returns whatever seed data was
+    Before that point ``get`` returns whatever seed data was
     provided (or ``None``).
 
-    The :meth:`reset` method clears all buffers and resets the ready
+    The ``reset`` method clears all buffers and resets the ready
     flag so that the estimator starts fresh without reallocating memory.
 
     References
@@ -81,7 +81,7 @@ class Median(_MedianBase):
 
         The flag is reset at the start of each :meth:`add` call and set
         again only if that call completes a new median computation.
-        Calling :meth:`get` does not affect this flag.
+        Calling ``get`` does not affect this flag.
 
         Returns
         -------

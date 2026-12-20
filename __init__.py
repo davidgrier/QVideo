@@ -1,3 +1,11 @@
+'''QVideo: scientific cameras in Qt applications.
+
+A camera runs in a thread (:class:`~QVideo.lib.qvideosource.QVideoSource`),
+filters transform its frames, and screens, recorders and overlays show or
+save them.  :func:`~QVideo.interactive.Camera` is the front door for
+notebooks and scripts.
+'''
+
 from importlib.metadata import version, PackageNotFoundError
 try:
     import qtpy

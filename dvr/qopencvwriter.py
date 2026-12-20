@@ -34,7 +34,8 @@ class QOpenCVWriter(QVideoWriter):
 
     Gray ``uint16`` frames (12-bit and deeper cameras) are written without
     loss by FFV1 when OpenCV is 4.7 or newer and has FFmpeg; no other
-    codec is tried unless *codec* names one.  :class:`QOpenCVReader` reads
+    codec is tried unless *codec* names one. 
+    :class:`~QVideo.dvr.qopencvreader.QOpenCVReader` reads
     them back as ``uint16``.  ``.mp4`` files cannot hold them: the frames
     are scaled between their levels to 8 bits.  OpenCV cannot write
     16-bit color: the file is not opened, and the log says to use PyAV or
@@ -92,7 +93,8 @@ class QOpenCVWriter(QVideoWriter):
     def open(self, frame: Image) -> bool:
         '''Open the video file using the first available codec.
 
-        Called automatically by :meth:`~QVideo.lib.qvideowriter.write`
+        Called automatically by
+        :meth:`~QVideo.lib.qvideowriter.QVideoWriter.write`
         on the first frame.  Frame dimensions and color mode are
         determined from *frame*; codecs are probed via :meth:`_getWriter`.
 

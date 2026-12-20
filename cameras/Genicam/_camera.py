@@ -668,7 +668,7 @@ class QGenicamCamera(QCamera):
         Returns
         -------
         dict
-            ``access`` (:class:`EAccessMode`), ``writable`` (``True`` if
+            ``access`` (``EAccessMode``), ``writable`` (``True`` if
             the node can be written now, or after stopping acquisition)
             and ``kind`` (``'int'``, ``'float'``, ``'enum'``,
             ``'register'`` or ``'other'``) always; ``min``, ``max`` and

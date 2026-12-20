@@ -30,7 +30,8 @@ class QRemoteCamera(QCamera):
     Another process opens the camera of the backend *key*, reads its
     frames and holds whatever the vendor's library holds, such as the
     interpreter lock.  This object looks like the camera: it has its
-    properties and methods, and it is a :class:`QCamera`, so a
+    properties and methods, and it is a :class:`~QVideo.lib.qcamera.QCamera`,
+    so a
     :class:`~QVideo.lib.qvideosource` and a
     :class:`~QVideo.lib.qcameratree` use it as they use any other.
     Reading a frame waits on a socket, which does not hold the interpreter.

@@ -1,3 +1,5 @@
+'''Image filters, each a plain-Python filter with a widget (``Q...``).'''
+
 from .artistic import (PencilSketchFilter, QPencilSketchFilter,
                        CartoonFilter, QCartoonFilter)
 from .darkframe import DarkFrameFilter, QDarkFrameFilter

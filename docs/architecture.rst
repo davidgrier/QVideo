@@ -1,8 +1,82 @@
 Architecture
 ============
 
-QVideo is organized into four layers.  Each layer depends only on the
-layers below it, so individual components can be used in isolation.
+QVideo moves frames from a camera to whatever uses them.  A **source** emits
+every frame; **sinks** (a window, a recorder, an overlay, a web page) take
+the frames of a source; and a **pipeline** can stand between them and
+filter.  A part knows only the one before it, so the parts work alone or in
+any combination, and an application is a choice of which to connect.
+
+.. code-block:: text
+
+   QCamera ──► QVideoSource ──► QFilterPipeline ──┬─► QVideoScreen   window
+   (hardware)  (a thread)       (a thread,        ├─► QRecorder      file
+                                 optional)        ├─► overlays       markers
+                                                  └─► QWebScreen     browsers
+
+The vocabulary
+--------------
+
+*Source.*  :class:`~QVideo.lib.qvideosource.QVideoSource` runs a camera in a
+thread and emits ``newFrame(ndarray, FrameInfo)``.  A
+:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` is a source too, so
+anything that can take the frames of a camera can take the frames of a
+filtered camera.
+
+*Sink.*  A sink has a ``source``.  Assign it (``screen.source = source``)
+and the sink connects itself, and disconnects from the source that it had:
+never connect a sink to a source by hand, because the sink also has to stop
+what it was doing for the old source and start for the new one.  The mixin
+:class:`~QVideo.lib.framesink.FrameSink` does this for every sink, through
+two hooks, ``_attach`` and ``_detach``, that a sink overrides.
+
+*Where the parts are.*
+
+=================  ======================================================
+Package            What it holds
+=================  ======================================================
+``lib``            The base classes that you subclass (cameras, filters,
+                   sources, writers) and the machinery that runs them
+``cameras``        One package for each backend, and the chooser that opens
+                   a camera from the command line or in a notebook
+``filters``        Image filters, each with its widget
+``screens``        Where frames are shown: a window, or a web browser
+``dvr``            Recording and playback
+``overlays``       Graphics that are drawn on a screen from the frames
+``widgets``        Finished widgets that nobody subclasses
+``demos``          Recipes; ``QCamcorder`` is the application
+``interactive``    ``Camera()`` and ``Filter()``, for notebooks and scripts
+=================  ======================================================
+
+Qt objects and plain Python
+---------------------------
+
+A leading ``Q`` means a ``QObject``: a widget, a thread, a camera.  A class
+of pure Python has none, and a module is named for its main class in
+lowercase (``qvideosource.py`` holds ``QVideoSource``; ``videofilter.py``
+holds ``VideoFilter``).  This is a statement about what a class needs, not
+only about naming.  The parts that need no Qt are plain Python and run
+without a ``QApplication``, in a script or in a worker process:
+
+* a :class:`~QVideo.lib.videofilter.VideoFilter` and a
+  :class:`~QVideo.lib.referencefilter.ReferenceFilter`, which pickle; their
+  widgets (``QVideoFilter``, ``QReferenceFilter``) are separate classes;
+* :mod:`~QVideo.lib.imageops`, the image arithmetic, and
+  :mod:`~QVideo.lib.imagefile`, which writes image files;
+* the exceptions in :mod:`~QVideo.lib.errors`;
+* the parts of the web screen, described under :ref:`the UI layer
+  <web-screen-parts>`.
+
+A signal connects to a method only if the method has ``@Slot``.  Qt makes an
+intermediate object for a plain method or a lambda, and destroying the
+sender queues a call to it, which has crashed test runs.  A method that is
+decorated is a direct connection and queues nothing.
+
+Layers
+------
+
+Each layer depends only on the layers below it, so individual components
+can be used in isolation.
 
 .. code-block:: text
 
@@ -10,7 +84,8 @@ layers below it, so individual components can be used in isolation.
    │  QCamcorder  Demo  FilterDemo  ROIDemo           │  application layer
    │  TrackpyDemo  YoloDemo  CompositeDemo            │
    ├──────────────┬───────────────────────────────────┤
-   │  QCameraTree │  QVideoScreen  QFilterRack  DVR   │  UI layer
+   │  QCameraTree │  screens  QFilterRack  DVR        │  UI layer
+   │              │  overlays                         │
    ├──────────────┴───────────────────────────────────┤
    │  QVideoSource  (QThread)                         │  threading layer
    ├──────────────────────────────────────────────────┤
@@ -33,8 +108,8 @@ Subclasses implement three methods:
 :meth:`~QVideo.lib.qcamera.QCamera.registerProperty` stores a property
 spec in ``self.properties``.  :meth:`~QVideo.lib.qcamera.QCamera.get`,
 :meth:`~QVideo.lib.qcamera.QCamera.set`, and
-:meth:`~QVideo.lib.qcamera.QCamera.execute` all route through this dict
-through this dict.  Attribute access (``camera.fps``) delegates to
+:meth:`~QVideo.lib.qcamera.QCamera.execute` all route through this dict.
+Attribute access (``camera.fps``) delegates to
 registered getters via ``__getattr__``, so subclasses need no explicit
 Python properties for camera parameters.
 
@@ -207,6 +282,19 @@ reorder, and adjust the filters while the program runs, and owns the
 pipeline that applies them.  Calling the rack applies the same filters to
 recorded frames.
 
+.. _web-screen-parts:
+
+:class:`~QVideo.screens.web.QWebScreen` is the other screen: it serves the
+frames of a source to web browsers, and lets a paired browser change the
+camera (:doc:`streaming`).  It is a sink like ``QVideoScreen``.  Only the
+screen itself is a ``QObject``, for its signals; the work is plain Python
+with tests that need no server: who may watch (``Access``: the secret,
+pairing, the paired browsers), who may control the camera and what is said
+between a page and the camera (``Broker``), the newest frame and its
+encoding (``Newest``, ``Encoder``), the certificate (``Certificate``) and the
+``aiohttp`` application in its thread (``Server``).  ``screens/README.md``
+lists the modules.
+
 Application layer
 -----------------
 
@@ -215,7 +303,7 @@ Application layer
 :class:`~QVideo.lib.qcameratree.QCameraTree`, and
 :class:`~QVideo.dvr.qdvrwidget.QDVRWidget` into a single reusable widget.
 
-The :mod:`~QVideo.demos` package provides ready-to-run applications
+The ``demos`` package provides ready-to-run applications
 built on the framework, following two inheritance chains:
 
 * :class:`~QVideo.demos.demo.Demo` — minimal layout: screen + camera tree.
@@ -291,7 +379,7 @@ Each backend lives in ``cameras/<Name>/`` and follows the pattern:
   :class:`~QVideo.lib.qcameratree.QCameraTree` when extra UI logic is
   needed.
 
-:class:`~QVideo.cameras.OpenCV.QOpenCVTree.QOpenCVTree` (``-c``) probes the
+:class:`~QVideo.cameras.OpenCV.QOpenCVTree` (``-c``) probes the
 connected device at startup to discover its supported resolutions and actual
 maximum frame rates, then presents a ``"W×H @ N Hz"`` dropdown.  Selecting
 an entry atomically updates width, height, and frame rate on the live device

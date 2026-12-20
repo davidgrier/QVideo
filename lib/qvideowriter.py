@@ -15,7 +15,7 @@ __all__ = ['QVideoWriter']
 
 
 class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
-    '''Abstract base class for saving videos to files
+    '''Abstract base class for saving videos to files.
 
     Parameters
     ----------
@@ -152,10 +152,10 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
     def write(self, frame: Image, info: FrameInfo | None = None) -> None:
         '''Write a video frame.
 
-        Opens the file on the first call, writes every :attr:`nskip`-th
+        Opens the file on the first call, writes every ``nskip``-th
         frame received (starting with the first), and emits
-        :attr:`finished` when :attr:`target` frames have been written.
-        :attr:`framenumber` counts frames received, written or not.
+        :attr:`finished` when ``target`` frames have been written.
+        ``framenumber`` counts frames received, written or not.
 
         The writer stops, with :attr:`finished` saying why (``''`` when all
         is well), when the file cannot be opened, when a frame has a size or
@@ -169,7 +169,8 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
             Video frame to write.
         info : FrameInfo, optional
             Capture metadata for *frame*, as emitted by
-            :attr:`~QVideo.lib.qvideosource.newFrame`.  If omitted, the
+            :attr:`~QVideo.lib.qvideosource.QVideoSource.newFrame`.  If
+            omitted, the
             frame is stamped with the current time.
         '''
         if self._stopped:

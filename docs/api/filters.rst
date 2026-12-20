@@ -1,10 +1,14 @@
 Filters
 =======
 
-All filters subclass :class:`~QVideo.lib.videofilter.VideoFilter` and are
-callable: ``filtered = f(frame)``.  The ``Q``-prefixed variants add a
-:class:`~pyqtgraph.parametertree` control panel so they can be inserted into a
-:class:`~QVideo.lib.qfilterrack.QFilterRack`.
+A filter is a plain-Python :class:`~QVideo.lib.videofilter.VideoFilter`:
+callable (``filtered = f(frame)``), picklable, and it runs in a script or a
+worker process without a ``QApplication``.  Each filter has a widget, the
+``Q``-prefixed class of the same module: a checkable group box with the
+controls of the filter, a :class:`~QVideo.lib.qvideofilter.QVideoFilter`
+that a :class:`~QVideo.lib.qfilterrack.QFilterRack` can hold.  The widget
+names its filter with the class attribute ``filterClass``, which is also how
+:func:`~QVideo.interactive.Filter` builds a filter by name, with no widget.
 
 Stateless filters also implement
 :meth:`~QVideo.lib.videofilter.VideoFilter.to_code` and participate in
@@ -28,7 +32,7 @@ which average the frames that you capture into a reference.
 :class:`~QVideo.filters.darkframe.DarkFrameFilter` subtracts a stored
 dark frame from every incoming image, removing thermal electrons,
 amplifier offset, and fixed-pattern noise.  Click *Capture* with the
-shutter closed (or lens capped) to average :attr:`nFrames` frames into
+shutter closed (or lens capped) to average ``nFrames`` frames into
 the dark reference.  Click *Reset* to clear it and pass frames through
 unchanged.
 

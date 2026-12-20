@@ -94,7 +94,7 @@ COMMON_RESOLUTIONS: list[tuple[int, int]] = [
 def probe_resolutions(device: cv2.VideoCapture) -> list[tuple[int, int]]:
     '''Return resolutions accepted by an open OpenCV VideoCapture device.
 
-    Probes each entry in :data:`COMMON_RESOLUTIONS` by writing width and
+    Probes each entry in ``COMMON_RESOLUTIONS`` by writing width and
     height to the device and reading back what it actually accepted.
     Restores the original resolution and frame rate when done.
 
@@ -135,7 +135,7 @@ def probe_formats(device: cv2.VideoCapture,
         An already-open capture device.
     resolutions : list[tuple[int, int]] or None
         Resolution candidates to probe.  Defaults to
-        :data:`COMMON_RESOLUTIONS`.
+        ``COMMON_RESOLUTIONS``.
 
     Returns
     -------
@@ -388,7 +388,7 @@ class OpenCVDevices:
 
         :class:`QtMultimedia.QMediaDevices` is used to obtain the resolution
         list when available (it may know about non-standard resolutions that
-        :data:`COMMON_RESOLUTIONS` does not cover).
+        ``COMMON_RESOLUTIONS`` does not cover).
         Frame rates from QtMultimedia are **not** used because they reflect
         nominal/declared values that often differ from what the driver accepts.
 
@@ -503,7 +503,7 @@ class OpenCVDevices:
             Camera index to probe.
         resolutions : list[tuple[int, int]] or None
             Resolution candidates.  ``None`` uses
-            :data:`COMMON_RESOLUTIONS`.
+            ``COMMON_RESOLUTIONS``.
 
         Returns
         -------

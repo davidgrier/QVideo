@@ -59,7 +59,7 @@ class QCamcorder(QtWidgets.QWidget):
     A subclass adds an idea by overriding :meth:`_setupUi`: it calls
     ``super()._setupUi()`` first, then builds its widgets, connects them
     and adds them to the panel of controls, ``self._controls``.  See
-    :mod:`QVideo.demos` for examples.
+    ``QVideo.demos`` for examples.
 
     The widget emits :attr:`message` to warn when a recording starts to fall
     behind the camera and to say why when the DVR stops one.  The host

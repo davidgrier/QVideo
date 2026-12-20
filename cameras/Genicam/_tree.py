@@ -166,8 +166,10 @@ class QGenicamTree(QCameraTree):
 
     @staticmethod
     def _makeSlider(this: dict[str, Any]) -> None:
-        '''Make a number that has a range, and that is not read only, a slider
-        with a spin box.  (A range of billions has no use for a slider.)'''
+        '''Make a number that has a range, and is not read only, a slider.
+
+        A range of billions has no use for a slider, so it stays a spin box.
+        '''
         if this.get('type') not in ('int', 'float') or this.get('readonly'):
             return
         low, high = this.get('min'), this.get('max')
@@ -474,7 +476,7 @@ class QGenicamTree(QCameraTree):
 
     def flush(self, timeout: float = 10.) -> bool:
         '''Wait for the writes, and for the nodes that were asked for, and
-        show them (see :meth:`QCameraTree.flush`).'''
+        show them (see :meth:`~QVideo.lib.qcameratree.QCameraTree.flush`).'''
         end = time.monotonic() + timeout
         if not super().flush(timeout):
             return False

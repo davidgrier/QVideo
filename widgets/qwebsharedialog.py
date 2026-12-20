@@ -132,11 +132,13 @@ class QWebShareDialog(QtWidgets.QDialog):
             self.raise_()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
+        '''Open pairing and show the code while the window is visible.'''
         self.web.openPairing()
         self._showCode()
         super().showEvent(event)
 
     def hideEvent(self, event: QtGui.QHideEvent) -> None:
+        '''Close pairing, which changes the secret, unless minimized.'''
         if not event.spontaneous():     # minimizing does not close it
             self.web.closePairing()
         super().hideEvent(event)

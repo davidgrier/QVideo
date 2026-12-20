@@ -13,7 +13,7 @@ once.  It adds one extension at a time to the demo before it:
    controls and the recorder.
 2. :class:`~QVideo.demos.filterrackdemo.FilterRackDemo` adds a filter
    pipeline: ``camera -> pipeline -> screen``.
-3. :meth:`CombinedDemo._setupUi` adds the trackpy overlay.  It
+3. ``CombinedDemo._setupUi`` adds the trackpy overlay.  It
    detects particles in the frames of the pipeline, so it sees what the
    screen shows.
 4. The same method adds a recording mode that

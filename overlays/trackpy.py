@@ -168,7 +168,7 @@ class QTrackpyWidget(QOverlayWidget):
     plot on a :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
     Use ``screen.addOverlay(widget.overlay)`` to register the overlay
-    graphics item with a screen, and set :attr:`source` to supply video frames.
+    graphics item with a screen, and set ``source`` to supply video frames.
 
     Parameters
     ----------

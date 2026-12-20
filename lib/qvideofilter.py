@@ -19,7 +19,8 @@ __all__ = ['QVideoFilter']
 
 class QVideoFilter(QtWidgets.QGroupBox):
 
-    '''Widget wrapper for a :class:`VideoFilter` with an enable checkbox.
+    '''Widget wrapper for a :class:`~QVideo.lib.videofilter.VideoFilter` with
+    an enable checkbox.
 
     Displays the filter as a checkable
     :class:`~pyqtgraph.Qt.QtWidgets.QGroupBox`.
@@ -79,7 +80,8 @@ class QVideoFilter(QtWidgets.QGroupBox):
 
     @property
     def videoFilter(self) -> VideoFilter:
-        '''The :class:`VideoFilter` applied when this widget is enabled.'''
+        '''The :class:`~QVideo.lib.videofilter.VideoFilter` applied when this
+        widget is enabled.'''
         return self._videoFilter
 
     @videoFilter.setter
@@ -142,7 +144,7 @@ class QVideoFilter(QtWidgets.QGroupBox):
         self._layout.setContentsMargins(2, 5, 2, 5)
 
     def _connectSignals(self) -> None:
-        '''Connect signals for UI elements
+        '''Connect the signals of the widgets to the filter.
 
         Subclasses should call ``super()._connectSignals()`` and then
         connect their own signals.

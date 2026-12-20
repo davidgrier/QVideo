@@ -30,7 +30,7 @@ class QUniformityWidget(pg.GraphicsLayoutWidget):
     Parameters
     ----------
     screen : QVideoScreen or None
-        Video screen whose :attr:`newFrame` signal drives the display.
+        Video screen whose ``newFrame`` signal drives the display.
         May also be set later via :attr:`screen`.
     parent : QWidget or None
         Parent widget.

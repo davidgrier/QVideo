@@ -15,7 +15,8 @@ class MoMedian(_MedianBase):
     '''Streaming median-of-medians background estimator.
 
     Computes a running pixel-wise median over ``3 ** order`` frames
-    using a rolling two-frame buffer.  Unlike :class:`Median`, a new
+    using a rolling two-frame buffer.  Unlike
+    :class:`~QVideo.filters.median.Median`, a new
     estimate is produced on *every* frame (not every third), at the
     cost of a slightly less accurate result for small ``order``.
 

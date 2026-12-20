@@ -359,7 +359,7 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         return scene[:h // 2 * 2, :w // 2 * 2, :3].copy()
 
     def addOverlay(self, item: QtWidgets.QGraphicsItem) -> None:
-        '''Add a graphics item to the view
+        '''Add a graphics item to the view.
 
         Register overlays for visibility control.
 
@@ -416,7 +416,8 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         wait until the shape has not changed for a moment (see
         :data:`_FIT_DELAY`), and the video is scaled in the window meanwhile.
 
-        Ignores shapes that are not positive: zero, which :class:`QCamera`
+        Ignores shapes that are not positive: zero, which
+        :class:`~QVideo.lib.qcamera.QCamera`
         emits as a sentinel before ``width`` / ``height`` are registered
         as camera properties, and ``-1``, which a driver can report before
         the stream runs.

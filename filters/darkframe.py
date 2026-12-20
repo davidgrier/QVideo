@@ -16,11 +16,11 @@ class DarkFrameFilter(ReferenceFilter):
     camera baseline noise: thermal electrons, fixed-pattern noise, and
     amplifier offset.
 
-    Call :meth:`~QVideo.lib.qreferencefilter.ReferenceFilter.capture` to
-    start averaging :attr:`nFrames` frames with no illumination.  The mean
+    Call :meth:`~QVideo.lib.referencefilter.ReferenceFilter.capture` to
+    start averaging ``nFrames`` frames with no illumination.  The mean
     becomes the dark reference, and every subsequent frame is
     dark-subtracted, with negative values clipped to zero.  The base class
-    describes the capture, :meth:`reset` and the frames that pass through
+    describes the capture, ``reset`` and the frames that pass through
     unchanged.
 
     Parameters

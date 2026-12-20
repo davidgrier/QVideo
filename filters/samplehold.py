@@ -11,9 +11,6 @@ __all__ = ['SampleHold', 'QSampleHold']
 
 
 class SampleHold(Normalize):
-
-    _sub_type = Median
-
     '''Normalize an image against a sampled background estimate.
 
     Accumulates ``3 ** order`` frames into the running-median background
@@ -28,16 +25,21 @@ class SampleHold(Normalize):
     Parameters
     ----------
     *args :
-        Positional arguments forwarded to :class:`Normalize`.
+        Positional arguments forwarded to
+        :class:`~QVideo.filters.normalize.Normalize`.
     **kwargs :
-        Keyword arguments forwarded to :class:`Normalize`
+        Keyword arguments forwarded to
+        :class:`~QVideo.filters.normalize.Normalize`
         (``order``, ``scale``, ``mean``, ``darkcount``).
 
+    Notes
     Notes
     -----
     This filter is designed to be used via :class:`QSampleHold`, which
     provides a *Reset* button to trigger :meth:`reset` interactively.
     '''
+
+    _sub_type = Median
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -76,7 +78,8 @@ class SampleHold(Normalize):
         '''Incorporate a new frame into the filter state.
 
         While the frame counter is positive the frame is passed to the
-        parent :class:`Normalize` accumulator to build the background
+        parent :class:`~QVideo.filters.normalize.Normalize` accumulator to
+        build the background
         estimate.  Once the counter reaches zero the frame is stored as
         the foreground (normalized against the held background).
 

@@ -218,7 +218,7 @@ class QFilterRack(QtWidgets.QWidget):
     that follows it: the pipeline runs the switched-on filters, in order,
     on a worker thread, so a slow filter never stalls the interface or the
     camera, and it keeps the newest frame when it falls behind.
-    Connect consumers to :attr:`pipeline`, not to the raw source, so
+    Connect consumers to ``pipeline``, not to the raw source, so
     that they share one filtered stream::
 
         rack = QFilterRack(source=camera)
@@ -312,7 +312,7 @@ class QFilterRack(QtWidgets.QWidget):
 
         A ``uint16`` frame is scaled to ``uint8`` between *levels* before
         any filter that is not
-        :attr:`~QVideo.lib.qvideofilter.VideoFilter.deep`, as the pipeline
+        :attr:`~QVideo.lib.videofilter.VideoFilter.deep`, as the pipeline
         does.
 
         Parameters
@@ -346,7 +346,7 @@ class QFilterRack(QtWidgets.QWidget):
     def activeFilters(self) -> list[VideoFilter]:
         '''The filters that are switched on, in pipeline order.
 
-        These are the :class:`~QVideo.lib.qvideofilter.VideoFilter`
+        These are the :class:`~QVideo.lib.videofilter.VideoFilter`
         objects, not the widgets, so they can be handed to a
         :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` on another thread.
         '''
@@ -356,7 +356,8 @@ class QFilterRack(QtWidgets.QWidget):
     def switchOff(self, video_filter: VideoFilter, error: Exception) -> None:
         '''Switch off the widget that holds *video_filter*.
 
-        Connected to :attr:`QFilterPipeline.filterFailed`.
+        Connected to
+        ``QFilterPipeline.filterFailed``.
 
         Parameters
         ----------
@@ -458,8 +459,8 @@ class QFilterRack(QtWidgets.QWidget):
         '''Generate Python source that implements the current enabled pipeline.
 
         Each enabled filter whose
-        :meth:`~QVideo.lib.qvideofilter.VideoFilter.to_code` returns a
-        :class:`~QVideo.lib.qvideofilter.FilterCode` contributes one code
+        :meth:`~QVideo.lib.videofilter.VideoFilter.to_code` returns a
+        :class:`~QVideo.lib.videofilter.FilterCode` contributes one code
         block to the generated function.  Filters that are unchecked or
         whose ``to_code`` returns ``None`` are silently skipped with a
         comment.

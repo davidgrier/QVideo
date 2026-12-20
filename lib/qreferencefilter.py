@@ -15,14 +15,15 @@ __all__ = ['QReferenceFilter']
 
 class QReferenceFilter(QVideoFilter):
 
-    '''Widget of a :class:`ReferenceFilter`, with its capture controls.
+    '''Widget of a :class:`~QVideo.lib.referencefilter.ReferenceFilter`, with
+    its capture controls.
 
     A checkable group box with a *frames* spinbox that sets how many
     frames are averaged, a *Capture* button that starts the capture and a
     *Reset* button that forgets the reference.  Pressing *Capture* again
     during a capture starts the average over.
 
-    A subclass sets :attr:`display_name`, which is also the title of the
+    A subclass sets ``display_name``, which is also the title of the
     box, and :attr:`filterClass`::
 
         class QBiasFilter(QReferenceFilter):
@@ -37,7 +38,8 @@ class QReferenceFilter(QVideoFilter):
     Class Attributes
     ----------------
     filterClass : type
-        The :class:`ReferenceFilter` that the widget makes and controls.
+        The :class:`~QVideo.lib.referencefilter.ReferenceFilter` that the
+        widget makes and controls.
     display_category : str
         Defaults to ``'Calibration'``.
     '''
@@ -51,7 +53,8 @@ class QReferenceFilter(QVideoFilter):
 
     @property
     def videoFilter(self) -> ReferenceFilter:
-        '''The :class:`ReferenceFilter` that this widget controls.'''
+        '''The :class:`~QVideo.lib.referencefilter.ReferenceFilter` that this
+        widget controls.'''
         return cast(ReferenceFilter, super().videoFilter)
 
     def _setupUi(self) -> None:

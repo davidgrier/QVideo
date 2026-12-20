@@ -71,7 +71,7 @@ class _Launcher:
         Keyword arguments for *widget*.
     parser : ArgumentParser, optional
         The parser of the command line of the program; the default is
-        :func:`argumentParser` of *widget*.
+        ``argumentParser`` of *widget*.
 
     Attributes
     ----------
@@ -297,7 +297,7 @@ def launch(widget: type[QtWidgets.QWidget],
         recordings); without one, it remembers nothing.
     parser : ArgumentParser, optional
         The parser of the command line of a program that has options of its
-        own, made with :func:`argumentParser` and extended (see
+        own, made with ``argumentParser`` and extended (see
         :mod:`QVideo.demos.yolodemo`).  Without one, the command line has
         the camera options only.  An option that the parser does not know
         ends the program with a message and the usage, so that a typo or an

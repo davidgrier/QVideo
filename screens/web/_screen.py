@@ -3,13 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import os
 import hmac
 import json
 import logging
 import secrets
 import socket
-import ssl
 import threading
 import time
 from collections import deque
@@ -25,6 +23,7 @@ from QVideo.screens.web import _controls, _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
 from QVideo.screens.web._frames import Encoder, Newest
+from QVideo.screens.web._tls import Certificate
 from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
 from QVideo.lib.videotypes import FrameInfo, Image
 
@@ -57,9 +56,6 @@ _MAX_MESSAGE = 4096
 #: Seconds that changed values wait, so that a camera that reports every
 #: frame sends a page one message in a tenth of a second at most.
 _VALUES_EVERY = 0.1
-
-#: Seconds between looks at the certificate files, for a renewal.
-_CERT_EVERY = 3600.
 
 
 def _lanAddress() -> str:
@@ -311,9 +307,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self._camera = None
         self._lost: str | None = None       # why the camera is gone
         self._pool: ThreadPoolExecutor | None = None
-        self._tls: ssl.SSLContext | None = None
+        self._certificate: Certificate | None = None
         self._renew: Callable[[], object] | None = None
-        self._certTime: float | None = None
         self._guard = threading.Lock()      # the secret and the sessions
         self._secret = secrets.token_urlsafe(16)
         self._pairing = False
@@ -829,7 +824,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
         if self._thread is not None:
             return self
         # Read the certificate first: a bad file is not a busy port.
-        self._tls = self._context()
+        self._certificate = self._readCertificate()
         try:
             return self._start()
         except OSError:
@@ -839,22 +834,13 @@ class QWebScreen(FrameSink, QtCore.QObject):
             self.port = 0
             return self._start()
 
-    def _context(self) -> ssl.SSLContext | None:
-        '''Return the TLS settings, or ``None`` for plain http.'''
+    def _readCertificate(self) -> Certificate | None:
+        '''Read the certificate, if there is one (``None``: plain http).'''
         if self.certfile is None:
             return None
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.minimum_version = ssl.TLSVersion.TLSv1_2
-        context.load_cert_chain(self.certfile, self.keyfile)
-        self._certTime = self._modified()
-        return context
-
-    def _modified(self) -> float | None:
-        '''When the certificate file last changed, if there is one.'''
-        try:
-            return os.stat(self.certfile).st_mtime if self.certfile else None
-        except OSError:
-            return None
+        certificate = Certificate(self.certfile, self.keyfile, self._renew)
+        certificate.load()
+        return certificate
 
     def reloadCertificate(self) -> bool:
         '''Read the certificate and the key again.
@@ -871,33 +857,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         bool
             Whether the server now uses the files as they are.
         '''
-        certfile = self.certfile
-        if self._tls is None or certfile is None:
+        if self._certificate is None:
             return False
-        try:
-            probe = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            probe.load_cert_chain(certfile, self.keyfile)       # a pair?
-            self._tls.load_cert_chain(certfile, self.keyfile)
-        except (ssl.SSLError, OSError):
-            logger.exception('the certificate could not be read again')
-            return False
-        self._certTime = self._modified()
-        logger.info('certificate read again')
-        return True
-
-    async def _watchCertificate(self) -> None:
-        '''Renew the certificate if the program can, and use the files
-        when they change.'''
-        loop = asyncio.get_running_loop()
-        while True:
-            await asyncio.sleep(_CERT_EVERY)
-            if self._renew is not None:
-                try:
-                    await loop.run_in_executor(None, self._renew)
-                except Exception:
-                    logger.exception('the certificate was not renewed')
-            if self._modified() != self._certTime:
-                self.reloadCertificate()
+        return self._certificate.reload()
 
     @classmethod
     def fromTailscale(cls, source=None, directory: str | None = None,
@@ -989,13 +951,15 @@ class QWebScreen(FrameSink, QtCore.QObject):
         runner = web.AppRunner(app, access_log=None)
         await runner.setup()
         try:
+            certificate = self._certificate
+            context = certificate.context if certificate else None
             await web.TCPSite(runner, self.host, self.port,
-                              ssl_context=self._tls).start()
+                              ssl_context=context).start()
             self.port = runner.addresses[0][1]
             self._web = web
             encoder = asyncio.create_task(self._encode())
-            watcher = (asyncio.create_task(self._watchCertificate())
-                       if self._tls is not None else None)
+            watcher = (asyncio.create_task(certificate.watch())
+                       if certificate is not None else None)
             ready.set()
             await self._halt.wait()
             encoder.cancel()

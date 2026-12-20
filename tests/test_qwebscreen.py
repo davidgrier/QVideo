@@ -18,6 +18,7 @@ from qtpy import QtCore, QtWidgets
 from QVideo.screens.web import QWebScreen
 from QVideo.screens.web._frames import Encoder
 from QVideo.lib.videotypes import FrameInfo
+from QVideo.tests.certificates import makeCertificate
 from QVideo.tests.signals import record
 
 try:
@@ -525,21 +526,6 @@ class TestAccess(unittest.TestCase):
         self.assertEqual(_deviceName('curl/8'), 'browser')
 
 
-def makeCertificate(directory):
-    '''Write a self-signed certificate for 127.0.0.1; return its paths, or
-    ``None`` if openssl is not there.'''
-    if shutil.which('openssl') is None:     # pragma: no cover
-        return None
-    cert = os.path.join(directory, 'cert.pem')
-    key = os.path.join(directory, 'key.pem')
-    subprocess.run(
-        ['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
-         '-keyout', key, '-out', cert, '-days', '2', '-subj',
-         '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'],
-        check=True, capture_output=True)
-    return cert, key
-
-
 @unittest.skipIf(aiohttp is None, 'aiohttp not installed')
 class TestTls(unittest.TestCase):
 
@@ -643,7 +629,7 @@ class TestTls(unittest.TestCase):
     def restart(self, renew=None):
         '''Serve again, and look at the files every 50 ms.'''
         self.web.stop()
-        patcher = patch('QVideo.screens.web._screen._CERT_EVERY', 0.05)
+        patcher = patch('QVideo.screens.web._tls._CERT_EVERY', 0.05)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.web = QWebScreen(_Source(), host='127.0.0.1', port=0,
@@ -676,7 +662,7 @@ class TestTls(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         other, _ = makeCertificate(directory.name)
         shutil.copyfile(other, self.cert)               # the key is not its
-        with self.assertLogs('QVideo.screens.web._screen', 'ERROR'):
+        with self.assertLogs('QVideo.screens.web._tls', 'ERROR'):
             self.assertFalse(self.web.reloadCertificate())
         self.assertEqual(self.served(), before)
 

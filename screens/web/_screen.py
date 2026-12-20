@@ -1,14 +1,10 @@
 '''Show the frames of a source in web browsers.'''
 from __future__ import annotations
 
-import asyncio
-import contextlib
 import logging
 import socket
-import threading
 from collections.abc import Callable, Sequence
 from typing import Any
-from urllib.parse import urlsplit
 
 import numpy as np
 from qtpy import QtCore
@@ -16,32 +12,17 @@ from qtpy import QtCore
 from QVideo.screens.web import _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
-from QVideo.screens.web._access import Access, Viewer
+from QVideo.screens.web._access import Access
 from QVideo.screens.web._broker import Broker
 from QVideo.screens.web._frames import Encoder, Newest
-from QVideo.screens.web._server import Client, Hub
+from QVideo.screens.web._server import Hub, Server
 from QVideo.screens.web._tls import Certificate
-from QVideo.screens.web._page import DENIED, EXPIRED, PAGE
 from QVideo.lib.videotypes import FrameInfo, Image
 
 
 logger = logging.getLogger(__name__)
 
 __all__ = ['QWebScreen']
-
-#: The cookie that identifies a paired browser.
-_COOKIE = 'qvideo'
-
-#: A paired browser is remembered by the browser for this many seconds.
-_COOKIE_AGE = 7 * 24 * 3600
-
-#: The close code that tells the page that the instrument disconnected it.
-_REVOKED = 4401
-
-#: The largest message that a page may send [bytes].
-_MAX_MESSAGE = 4096
-
-
 
 def _lanAddress() -> str:
     '''Return the address of this machine on the local network.
@@ -208,28 +189,28 @@ class QWebScreen(FrameSink, QtCore.QObject):
                  controlOverHttp: bool = False,
                  parent: QtCore.QObject | None = None) -> None:
         super().__init__(parent)
-        self.host = host
-        self.port = port
-        self.framerate = framerate
         self.certfile = certfile
         self.keyfile = keyfile
         self.hostname = hostname
         self._certificate: Certificate | None = None
         self._renew: Callable[[], object] | None = None
-        self._access = Access()
+        self._access = Access(access)
         self._hub = Hub()
         self._broker = Broker(self._access, self._hub, lambda: self.secure,
                               self.viewersChanged.emit,
                               self.controlRequested.emit)
-        self._broker.required = access
         self._broker.properties = properties
         self._broker.overHttp = controlOverHttp
         self._encoder = Encoder(maxWidth, quality)
         self._newest = Newest()
+        self._server = Server(
+            self._access, self._broker, self._hub, self._encoder,
+            self._newest, lambda: self.secure, self.clientsChanged.emit,
+            self.viewersChanged.emit, self.codeChanged.emit)
+        self._server.host = host
+        self._server.port = port
+        self._server.framerate = framerate
         self._source = None
-        self._thread: threading.Thread | None = None
-        self._last: bytes | None = None
-        self._error: BaseException | None = None
         self.source = source
         self.camera = camera
         stopAtQuit(self.stop)
@@ -345,20 +326,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         The browser is disconnected, and must pair again to see the video.
         '''
         gone = self._access.revoke(ident)
-        loop = self._hub.loop
-        if loop is not None and not loop.is_closed():
-            for viewer in gone:
-                asyncio.run_coroutine_threadsafe(self._drop(viewer), loop)
+        self._server.drop(gone)
         if gone:
             self.viewersChanged.emit()
-
-    @staticmethod
-    async def _drop(viewer: Viewer) -> None:
-        for client in list(viewer.clients):
-            await client.ws.close(code=_REVOKED)
-
-    def _viewerOf(self, request) -> Viewer | None:
-        return self._access.viewerOf(request.cookies.get(_COOKIE))
 
     # ------------------------------------------------------------------
     # Control
@@ -367,11 +337,11 @@ class QWebScreen(FrameSink, QtCore.QObject):
     @property
     def access(self) -> bool:
         '''Whether pairing is required (see the constructor).'''
-        return self._broker.required
+        return self._access.required
 
     @access.setter
     def access(self, required: bool) -> None:
-        self._broker.required = required
+        self._access.required = required
 
     @property
     def properties(self) -> Sequence[str] | None:
@@ -492,9 +462,36 @@ class QWebScreen(FrameSink, QtCore.QObject):
         '''The number of browsers that are watching.'''
         return len(self._hub.clients)
 
+    @property
+    def host(self) -> str:
+        '''The interface that the server listens on.'''
+        return self._server.host
+
+    @host.setter
+    def host(self, host: str) -> None:
+        self._server.host = host
+
+    @property
+    def port(self) -> int:
+        '''The port (the one in use, once the server is up).'''
+        return self._server.port
+
+    @port.setter
+    def port(self, port: int) -> None:
+        self._server.port = port
+
+    @property
+    def framerate(self) -> float:
+        '''The most frames a second that are sent.'''
+        return self._server.framerate
+
+    @framerate.setter
+    def framerate(self, framerate: float) -> None:
+        self._server.framerate = framerate
+
     def isRunning(self) -> bool:
         '''Return whether the server is up.'''
-        return self._thread is not None
+        return self._server.isRunning()
 
     def start(self, fallback: bool = False) -> QWebScreen:
         '''Start the server, in a thread of its own.
@@ -519,18 +516,14 @@ class QWebScreen(FrameSink, QtCore.QObject):
         ssl.SSLError
             If the certificate and the key cannot be used.
         '''
-        if self._thread is not None:
+        if self._server.isRunning():
             return self
         # Read the certificate first: a bad file is not a busy port.
         self._certificate = self._readCertificate()
-        try:
-            return self._start()
-        except OSError:
-            if not fallback:
-                raise
-            logger.info(f'port {self.port} is taken: using another')
-            self.port = 0
-            return self._start()
+        self._server.certificate = self._certificate
+        self._server.start(fallback)
+        logger.info(f'QWebScreen: serving {self.url}')
+        return self
 
     def _readCertificate(self) -> Certificate | None:
         '''Read the certificate, if there is one (``None``: plain http).'''
@@ -592,155 +585,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         web._renew = lambda: _tailscale.certificate(directory)
         return web
 
-    def _start(self) -> QWebScreen:
-        try:
-            from aiohttp import web
-        except ImportError as error:
-            raise ImportError('QWebScreen needs aiohttp: '
-                              'pip install "QVideo[stream]"') from error
-        ready = threading.Event()
-        self._error = None
-        self._thread = threading.Thread(
-            target=self._serve, args=(web, ready), name='QWebScreen',
-            daemon=True)
-        self._thread.start()
-        ready.wait(10.)
-        if self._error is not None:
-            error, self._error = self._error, None
-            self._thread.join()
-            self._thread = None
-            raise error
-        logger.info(f'QWebScreen: serving {self.url}')
-        return self
-
     def stop(self) -> None:
         '''Stop the server and disconnect the browsers.  Safe to repeat.'''
-        thread, loop = self._thread, self._hub.loop
-        if thread is None:
-            return
-        if loop is not None and not loop.is_closed():
-            loop.call_soon_threadsafe(self._halt.set)
-        thread.join(10.)
-        self._thread = self._hub.loop = None
-
-    def _serve(self, web, ready: threading.Event) -> None:
-        '''The thread of the server: run the event loop until stopped.'''
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        self._hub.loop = loop
-        try:
-            loop.run_until_complete(self._run(web, ready))
-        except BaseException as error:      # reported by start()
-            self._error = error
-            ready.set()
-        finally:
-            loop.close()
-
-    async def _run(self, web, ready: threading.Event) -> None:
-        self._wake = asyncio.Event()
-        self._halt = asyncio.Event()
-        self._broker.open()
-        app = web.Application()
-        app.router.add_get('/', self._index)
-        app.router.add_get('/ws', self._socket)
-        app.router.add_get('/session', self._check)
-        app.router.add_get('/join/{code}', self._join)
-        runner = web.AppRunner(app, access_log=None)
-        await runner.setup()
-        try:
-            certificate = self._certificate
-            context = certificate.context if certificate else None
-            await web.TCPSite(runner, self.host, self.port,
-                              ssl_context=context).start()
-            self.port = runner.addresses[0][1]
-            self._web = web
-            encoder = asyncio.create_task(self._encode())
-            watcher = (asyncio.create_task(certificate.watch())
-                       if certificate is not None else None)
-            ready.set()
-            await self._halt.wait()
-            encoder.cancel()
-            if watcher is not None:
-                watcher.cancel()
-            for client in list(self._hub.clients):
-                await client.ws.close(code=1001)    # going away
-        finally:
-            await runner.cleanup()
-            self._broker.close()
-
-    def _allowed(self, request) -> bool:
-        return not self.access or self._viewerOf(request) is not None
-
-    def _page(self, text: str, status: int = 200):
-        return self._web.Response(text=text, status=status,
-                                  content_type='text/html',
-                                  headers={'Cache-Control': 'no-store'})
-
-    async def _index(self, request):
-        if not self._allowed(request):
-            return self._page(DENIED, 401)
-        return self._page(PAGE)
-
-    async def _check(self, request):
-        '''Tell the page whether it is still paired.'''
-        status = 200 if self._allowed(request) else 401
-        return self._web.Response(status=status,
-                                  headers={'Cache-Control': 'no-store'})
-
-    async def _join(self, request):
-        '''Pair a browser: the address that the QR code holds.'''
-        address = request.remote or ''
-        if self._access.blocked(address):
-            return self._page(EXPIRED, 429)
-        viewer = self._access.join(
-            request.match_info['code'], address,
-            request.headers.get('User-Agent', ''))
-        if viewer is None:
-            return self._page(EXPIRED, 403)
-        self.viewersChanged.emit()
-        self.codeChanged.emit()
-        reply = self._web.HTTPFound('/')
-        # Lax, not Strict: the scan comes from another app, and a browser
-        # does not send a Strict cookie in a redirect that another site began.
-        reply.set_cookie(_COOKIE, viewer.ident, max_age=_COOKIE_AGE,
-                         httponly=True, samesite='Lax', secure=self.secure)
-        raise reply
-
-    async def _socket(self, request):
-        viewer = self._viewerOf(request)
-        if self.access and viewer is None:
-            raise self._web.HTTPUnauthorized()
-        origin = request.headers.get('Origin')
-        if origin is not None and urlsplit(origin).netloc != request.host:
-            raise self._web.HTTPForbidden()     # another site's page
-        ws = self._web.WebSocketResponse(heartbeat=20.,
-                                         max_msg_size=_MAX_MESSAGE)
-        await ws.prepare(request)
-        client = Client(ws, viewer)
-        self._hub.clients.add(client)
-        if viewer is not None:
-            viewer.clients.add(client)
-        self.clientsChanged.emit(len(self._hub.clients))
-        self.viewersChanged.emit()
-        if self._last is not None:      # a new browser sees the last frame
-            client.put(self._last)
-        sender = asyncio.create_task(client.run())
-        try:
-            if self._broker.camera is not None:     # no camera, no controls
-                await self._broker.hello(client)
-            async for message in ws:
-                if message.type == self._web.WSMsgType.TEXT:
-                    await self._broker.handle(client, message.data)
-        finally:
-            sender.cancel()
-            self._hub.clients.discard(client)
-            if viewer is not None:
-                viewer.clients.discard(client)
-                if not viewer.clients:      # control ends with the page
-                    self._broker.release(viewer)
-            self.clientsChanged.emit(len(self._hub.clients))
-            self.viewersChanged.emit()
-        return ws
+        self._server.stop()
 
     # ------------------------------------------------------------------
     # Frames
@@ -748,41 +595,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     @QtCore.Slot(np.ndarray, object)
     def _offer(self, frame: Image, info: FrameInfo | None = None) -> None:
-        '''Keep the newest frame; runs in the thread that emitted it.'''
-        loop = self._hub.loop
-        if loop is None or not self._hub.clients:
-            return
-        if self._newest.offer(frame, info):
-            with contextlib.suppress(RuntimeError):     # the loop has closed
-                loop.call_soon_threadsafe(self._wake.set)
-
-    async def _encode(self) -> None:
-        '''Encode the newest frame, at most :attr:`framerate` times a
-        second, for all browsers at once.'''
-        loop = asyncio.get_running_loop()
-        last = 0.
-        while True:
-            await self._wake.wait()
-            self._wake.clear()
-            if not self._hub.clients:
-                self._newest.take()            # nobody to show it to
-                continue
-            wait = last + 1. / self.framerate - loop.time()
-            if wait > 0:
-                await asyncio.sleep(wait)
-            item = self._newest.take()
-            if item is None:
-                continue
-            try:
-                message = await loop.run_in_executor(
-                    None, self._encoder.pack, *item)
-            except Exception:
-                logger.exception('QWebScreen: a frame could not be encoded')
-                continue
-            last = loop.time()
-            self._last = message
-            for client in list(self._hub.clients):
-                client.put(message)
+        self._server.offer(frame, info)
 
     @classmethod
     def example(cls) -> None:  # pragma: no cover

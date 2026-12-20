@@ -195,6 +195,17 @@ and, later, the node link in it, `screens/` keeping what a person watches in
 a window.  That is a move of 2500 lines for a design that does not exist yet;
 do not move it before the first node link shows what is really shared.
 
+*Status 2026-12-20: the module is split, the package is not moved.*
+`screens/web/_screen.py` was 1,213 lines; it is 631 (130 of them its
+docstring), and `QWebScreen` is only the `QObject` that delegates.  The
+pieces are plain Python with their own tests: `_access.py` (secret, pairing,
+sessions, rate limit), `_broker.py` (control policy and the traffic between
+camera and pages), `_server.py` (the aiohttp application, `Hub`, `Client`),
+`_tls.py`, `_frames.py`.  Of these, `_access`, `_tls` and most of `_server`
+are what a node link would share; `_page.py`, the JPEG in `_frames.Encoder`
+and `_qrcode.py` are the browser's.  The move that the paragraph above
+describes is now a `git mv` of files, not a split.
+
 *Order.*
 1. Write the protocol of a node link as a module docstring, in the manner of
    `lib/remote/protocol.py`, before any code (frames, `FrameInfo`, clock,

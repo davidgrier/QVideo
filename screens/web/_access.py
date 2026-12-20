@@ -58,7 +58,9 @@ class Access:
     only once: the secret changes after each pairing.
     '''
 
-    def __init__(self) -> None:
+    def __init__(self, required: bool = True) -> None:
+        #: Whether a browser must be paired to see anything.
+        self.required = required
         self.lock = threading.Lock()
         self.sessions: dict[str, Viewer] = {}
         self._secret = secrets.token_urlsafe(16)

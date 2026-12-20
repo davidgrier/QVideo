@@ -70,8 +70,6 @@ class Broker:
     properties : sequence of str or None
         The names of the properties that a page may change (``None``: the
         usual ones).
-    required : bool
-        Whether pairing is required; without it nobody can ask for control.
     overHttp : bool
         Allow control without encryption.
     '''
@@ -88,7 +86,6 @@ class Broker:
         self.camera: Any = None
         self.lost: str | None = None
         self.properties: Sequence[str] | None = None
-        self.required = True
         self.overHttp = False
         self._pool: ThreadPoolExecutor | None = None
         self._held: dict[str, Any] = {}
@@ -127,7 +124,7 @@ class Broker:
             return False, 'there is nothing to control'
         if self.lost is not None:
             return False, 'the camera was lost'
-        if not self.required:
+        if not self.access.required:
             return False, 'pairing is off'
         if not (self._secure() or self.overHttp):
             return False, 'control needs a secure connection (https)'

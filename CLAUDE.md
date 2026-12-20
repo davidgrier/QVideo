@@ -316,14 +316,24 @@ browser, no encoding while nobody watches.  It needs the `stream` extra
 (`aiohttp`, `segno`) and imports `aiohttp` only in `start()`.  The page is
 `screens/web/_page.py`.  View only for now; overlays and touch will ride in the
 header and in messages from the page.  It is a `FrameSink` like
-`QVideoScreen` (see `FrameSink` above), so both run on one source.  The old import path
-`QVideo.lib.QWebScreen` still works, with a `DeprecationWarning`.
+`QVideoScreen` (see `FrameSink` above), so both run on one source.  The old
+import path `QVideo.lib.QWebScreen` still works, with a `DeprecationWarning`.
+
+`QWebScreen` (`_screen.py`) is the one `QObject`: it keeps the signals and the
+public settings and delegates.  The work is in plain Python, with no Qt, that
+`tests/test_web*.py` run without a server: `Access` (`_access.py`: the secret,
+pairing, sessions, the rate limit; it never emits, its methods return what
+changed), `Broker` (`_broker.py`: who controls the camera and what is said
+between it and the pages), `Encoder` and `Newest` (`_frames.py`), `Certificate`
+(`_tls.py`) and `Server` with its `Hub` (`_server.py`: the aiohttp
+application, the thread, the open connections).  A plain object cannot be the
+receiver of a camera's signal, so the screen has the `@Slot`s and forwards.
 
 A browser must pair: `widgets/qwebsharedialog` is a pairing window that
 shows a QR code of `web.pairingUrl` while it is open (`openPairing()`),
 and closing it changes the secret (`closePairing()`); `/join/<secret>`
-sets a session cookie.  Sessions and the secret are guarded by a
-`threading.Lock`, signals cross from the server thread to the GUI thread
+sets a session cookie.  Sessions and the secret are guarded by
+`Access.lock`, signals cross from the server thread to the GUI thread
 queued.  Encryption has two tiers (`docs/streaming.rst`): tier 1, the
 default, is plain http for a trusted network; tier 2 (`certfile`, `keyfile`
 and `hostname`, or a tunnel or proxy) is for any other network and for
@@ -335,8 +345,9 @@ answers (`controlRequested`, `grantControl`, `denyControl`; the prompt is in
 `QWebShareDialog`), one browser holds control, and it needs https unless
 `controlOverHttp`.  `screens/web/_controls.py` is the gate: it chooses the
 exposed properties from `PropertySpec`, describes them for the page and
-`coerce`s every value that a page sends; the page is never trusted.  Camera
-calls run in a worker thread of the server (`_pool`), never in the loop or
+`coerce`s every value that a page sends; the page is never trusted.  The
+`Broker` runs the policy.  Camera calls run in a worker thread of the broker
+(`Broker._pool`), never in the loop or
 the GUI thread, and a change re-emits `camera.propertiesChanged` so that the
 tree and the pages follow.
 

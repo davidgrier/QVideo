@@ -232,7 +232,7 @@ class TestFrames(ServerCase):
     def test_an_unsupported_frame_is_logged_and_skipped(self):
         def bad():
             self.source.send(np.zeros((8, 8), np.float32))
-        with self.assertLogs('QVideo.screens.web._screen', 'ERROR'):
+        with self.assertLogs('QVideo.screens.web._server', 'ERROR'):
             self.assertEqual(self.run_client(self.frames, bad, 1, 0.5), [])
         header, picture = self.one(gradient())      # the server goes on
         self.assertEqual(picture.shape, (48, 64))

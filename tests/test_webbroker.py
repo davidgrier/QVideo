@@ -113,9 +113,9 @@ class TestState(BrokerCase):
         self.broker.lost = 'unplugged'
         self.assertIn('lost', self.broker.state()[1])
         self.broker.lost = None
-        self.broker.required = False
+        self.access.required = False
         self.assertIn('pairing is off', self.broker.state()[1])
-        self.broker.required = True
+        self.access.required = True
         self.secure = False
         self.assertIn('https', self.broker.state()[1])
 

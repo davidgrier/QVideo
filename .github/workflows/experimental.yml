@@ -38,6 +38,7 @@ jobs:
             libgl1 \
             libegl1 \
             libglib2.0-0 \
-            libxkbcommon0
+            libxkbcommon0 \
+            libhdf5-dev
       - run: pip install -e ".[dev-${{ matrix.qt }}]"
       - run: python -X faulthandler -m pytest --tb=short -v

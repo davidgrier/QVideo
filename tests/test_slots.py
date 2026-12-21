@@ -52,7 +52,7 @@ class TestSlots(unittest.TestCase):
         found = []
         for folder in FOLDERS:
             for path in sorted((ROOT / folder).rglob('*.py')):
-                if str(path.relative_to(ROOT)) in PLAIN:
+                if path.relative_to(ROOT).as_posix() in PLAIN:
                     continue
                 found += plainConnections(path)
         self.assertEqual(found, [], 'connect to a method with @Slot')

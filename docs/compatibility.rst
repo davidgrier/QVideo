@@ -132,6 +132,14 @@ USB 3 cable and a USB 3 port, without a hub, and check the speed of the
 connection.  On macOS, ``system_profiler SPUSBHostDataType`` shows 5 Gb/s for
 USB 3 and 480 Mb/s for USB 2.
 
+If a color FLIR camera is slower than it should be
+--------------------------------------------------
+
+Formats such as ``Mono8`` and ``RGB8Packed`` turn on the image processor of a
+color Blackfly S, which can lower its highest frame rate (from 170 to 90 frames
+per second on a BFS-U3-13Y3C), and it stays on when you return to a Bayer
+format.  Turn it off with ``camera.IspEnable = False``.
+
 .. _interpreter-lock:
 
 If the window lags while a camera streams
@@ -139,8 +147,8 @@ If the window lags while a camera streams
 
 Python runs one thread at a time, and a camera library should let the others
 run while it waits for a frame.  The Viva, OpenCV and Raspberry Pi backends do.
-The ``genicam`` package, which the backends of the vendors' drivers use, did not
-do that up to version 1.6.0, so the whole program waited with it
+The ``genicam`` package, which the backends of the vendors' drivers use, did
+not do that up to version 1.6.0, so the whole program waited with it
 (`genicam/harvesters #508
 <https://github.com/genicam/harvesters/issues/508>`_).
 

@@ -61,7 +61,7 @@ through :class:`~QVideo.cameras.Picamera.QPicameraTree` as usual.
 Showing the results in a camcorder
 ----------------------------------
 
-A program for the AI camera is a recipe like those of :doc:`api/demos`: a
+A program for the AI camera is a recipe like those of :doc:`applications`: a
 widget that uses the results, and a
 :class:`~QVideo.qcamcorder.QCamcorder` that holds it.  This one shows the
 shapes of the tensors that the network returns:

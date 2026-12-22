@@ -22,8 +22,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   rate, as every backend does, and the tests run it.
 - **Examples in the documentation that did not work.**  The recipe for the
   Raspberry Pi AI camera passed a source where `QCamcorder` takes a camera
-  tree, and the script that records a camera had no event loop, so it
-  recorded nothing.  The tests now run the examples of the guides.
+  tree; the script that records a camera had no event loop, so it recorded
+  nothing; and the script that reads an HDF5 file with `h5py` did not load
+  the filter that decompresses it.  The tests now run the examples of the
+  guides.
+
+### Changed
+
+- **The documentation is grouped by what you want to do.**  There are new
+  guides to building an application and to recording, and the API pages are
+  reference only.
+- `TODO.md` holds open work only, and `DECISIONS.md` lists what was settled
+  and why.
 
 ## [4.32.0] — 2026-12-20
 

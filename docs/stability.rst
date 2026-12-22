@@ -30,7 +30,7 @@ Not everything in the package is promised.  There are three levels.
 * the top-level ``QVideo.Camera``, ``QVideo.Filter`` and
   ``QVideo.available_cameras``;
 * the classes, functions and constants that a package exports in its
-  ``__all__`` and that the :doc:`API pages <api/lib>` document, except what
+  ``__all__`` and that the :doc:`API pages <api/index>` document, except what
   the next level lists:
   ``QVideo.lib`` (``QCamera``, ``PropertySpec``, ``QVideoSource``,
   ``FrameSource``, ``QFilterPipeline``, ``QFilterRack``, ``VideoFilter``,
@@ -46,7 +46,7 @@ Not everything in the package is promised.  There are three levels.
 * the **command line**: the flags of ``python -m QVideo`` and of the demos;
 * **files**: a recording that QVideo wrote can be read by every later
   release.  An HDF5 file records its format version, and the reader keeps the
-  earlier versions; the JSON sidecar of the other formats keeps its keys.
+  earlier versions.
 
 **Provisional.**  These may change in a minor release.  The CHANGELOG says
 so when they do, but there is no deprecation period:

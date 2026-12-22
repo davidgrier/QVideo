@@ -100,6 +100,18 @@ class TestExtending(unittest.TestCase):
                 self.assertEqual(video[0].shape, (480, 640, 3))
 
 
+class TestApplications(unittest.TestCase):
+
+    def test_the_smallest_application(self):
+        tree = QCameraTree(QNoiseCamera())
+        self.addCleanup(tree.stop)
+        widget = names('applications.rst',
+                       'class MyApplication')['MyApplication'](tree)
+        self.addCleanup(widget.deleteLater)
+        self.assertGreaterEqual(
+            widget._controls.indexOf(widget.histogram), 0)
+
+
 class TestBackends(unittest.TestCase):
 
     def test_the_example_camera_has_controls_and_frames(self):
@@ -116,12 +128,29 @@ class TestBackends(unittest.TestCase):
 class TestRecording(unittest.TestCase):
 
     def test_the_script_writes_a_file(self):
-        code = block('api/dvr.rst', "recorder.start('noise.h5'")
+        script = block('recording.rst', 'QCoreApplication([])')
+        analysis = block('recording.rst', 'formats.openVideo')
+        code = (script.replace('nframes=300', 'nframes=5')
+                + analysis.replace('100:200', '1:4'))
         with tempfile.TemporaryDirectory() as folder:
-            result = run(code.replace('nframes=300', 'nframes=5'), folder)
+            result = run(code, folder)
             self.assertEqual(result.returncode, 0, result.stderr[-600:])
-            with formats.openVideo(str(Path(folder) / 'noise.h5')) as video:
-                self.assertEqual(len(video), 5)
+            self.assertEqual(result.stdout.strip(), '5 (480, 640)')
+
+    def test_an_hdf5_file_is_as_described(self):
+        path = 'run.h5'
+        with tempfile.TemporaryDirectory() as folder:
+            writer = formats.openWriter(str(Path(folder) / path), fps=30.,
+                                        nframes=101)
+            for _ in range(101):
+                writer.write(GRAY)
+            writer.close()
+            code = block('recording.rst', 'import h5py')
+            result = run(code + '\n    print(sorted(f))', folder)
+            self.assertEqual(result.returncode, 0, result.stderr[-600:])
+            self.assertEqual(
+                result.stdout.strip(),
+                "['frames', 'hardware_timestamp', 'index', 'timestamp']")
 
 
 class AICamera(QNoiseCamera):

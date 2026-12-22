@@ -1,18 +1,10 @@
 Demos
 =====
 
-Runnable demo applications built on the QVideo framework.
+Runnable demo applications.  :doc:`../applications` explains how they are
+written, and which one to start from.
 
-Each demo composes a :class:`~QVideo.lib.qcameratree.QCameraTree` with one
-or more QVideo widgets into a standalone window.  All demos use
-:func:`~QVideo.cameras.chooser.choose_camera` to present a camera-selection
-dialog at startup, so no camera-specific code is needed in the demo itself.
-Each demo's entry point is a single call to
-:func:`~QVideo.lib.launch`, which an application of your own can use in the
-same way.
-
-The default application is :class:`~QVideo.qcamcorder.QCamcorder` and can
-be launched via the package entry point::
+The default application is :class:`~QVideo.qcamcorder.QCamcorder`::
 
     python -m QVideo [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
 
@@ -45,90 +37,6 @@ If no flag is given, a noise camera is used as a fallback.
     -p [cameraID]   Raspberry Pi camera module (requires picamera2)
     -v [cameraID]   Allied Vision VimbaX camera
     -h              Show help and exit
-
-The demos are recipes
----------------------
-
-Each demo adds one idea to the demo before it, so that you can read them in
-order and then combine the ideas in an application of your own.  They are
-all written the same way:
-
-1. A demo is a widget that takes the camera tree as its first argument.
-   :class:`~QVideo.demos.demo.Demo` and
-   :class:`~QVideo.qcamcorder.QCamcorder` are the two bases: both make the
-   screen and a panel of controls, and both connect the camera to the
-   screen.
-2. A demo overrides ``_setupUi()`` and calls ``super()._setupUi()`` first.
-   It then builds its widget, connects it, and adds it to the panel of
-   controls, ``self._controls``.  Everything the demo adds is in that one
-   method.
-3. Wiring that has to follow the base class, such as displaying a filter
-   pipeline instead of the camera, is also done in ``_setupUi()``, because
-   the base classes connect the camera before it runs.  Signal connections
-   go in ``_connectSignals()``.
-4. The class docstring starts with a one-line summary and a ``Data flow``
-   sketch that shows where the frames go.
-
-For example, this is all of :class:`~QVideo.demos.histogramdemo.HistogramDemo`
-except its documentation:
-
-.. literalinclude:: /../demos/histogramdemo.py
-   :language: python
-   :pyobject: HistogramDemo._setupUi
-
-Combining ideas is application code, not a framework feature, because only
-the application knows which stream each extension needs.
-:class:`~QVideo.demos.combineddemo.CombinedDemo` shows how.
-
-The ladder
-----------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 22 18 60
-
-   * - Demo
-     - Extends
-     - The idea it adds
-   * - :class:`~QVideo.demos.demo.Demo`
-     - ``QWidget``
-     - Live video beside the controls of the camera that makes it.
-   * - :class:`~QVideo.demos.histogramdemo.HistogramDemo`
-     - ``Demo``
-     - A widget that watches the screen, and sets its display range.
-   * - :class:`~QVideo.demos.uniformitydemo.UniformityDemo`
-     - ``Demo``
-     - Another widget that watches the screen.
-   * - :class:`~QVideo.demos.circulardemo.CircularDemo`
-     - ``Demo``
-     - A recorder that listens to the camera, not to the screen.
-   * - :class:`~QVideo.demos.filterdemo.FilterDemo`
-     - ``Demo``
-     - Filters on a worker thread: the screen displays a pipeline.
-   * - :class:`~QVideo.demos.trackpydemo.TrackpyDemo`
-     - ``Demo``
-     - A detector on a worker thread, and an overlay the screen draws.
-   * - :class:`~QVideo.demos.yolodemo.YoloDemo`
-     - ``Demo``
-     - The same recipe with another detector.
-   * - :class:`~QVideo.qcamcorder.QCamcorder`
-     - ``QWidget``
-     - The camera, the screen and a recorder.
-   * - :class:`~QVideo.demos.filterrackdemo.FilterRackDemo`
-     - ``QCamcorder``
-     - Choose which stream the recorder saves: raw, filtered or displayed.
-   * - :class:`~QVideo.demos.compositedemo.CompositeDemo`
-     - ``QCamcorder``
-     - Record the rendered scene, markers included.
-   * - :class:`~QVideo.demos.combineddemo.CombinedDemo`
-     - ``FilterRackDemo``
-     - Filters, an overlay and composite recording together.
-   * - :class:`~QVideo.demos.roidemo.ROIDemo`
-     - ``QCamcorder``
-     - Record only the region inside a draggable ROI.
-   * - :class:`~QVideo.demos.webdemo.WebDemo`
-     - ``QCamcorder``
-     - Share the video with a tablet or phone (:doc:`../streaming`).
 
 Demo
 ----

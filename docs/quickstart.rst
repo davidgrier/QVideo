@@ -217,7 +217,7 @@ debug logging, which also prints the traceback::
 
     python -m QVideo -f --log-level debug
 
-Replace ``-f`` by the flag of your camera (see :doc:`api/demos`).
+Replace ``-f`` by the flag of your camera (see :doc:`compatibility`).
 
 Next steps
 ----------

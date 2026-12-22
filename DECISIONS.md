@@ -1,0 +1,101 @@
+# QVideo: decisions
+
+Choices that have been made, so that nobody has to make them again, with the
+reason for each and, where there is one, what would reopen it.  Open work is
+in [TODO.md](TODO.md).  The history of the repository has the discussions:
+`git log -p TODO.md` before 2026-12-21.
+
+## Scope
+
+- **Imaging only.**  Instruments that are not cameras belong in QInstrument.
+- **Video first.**  A still image is an addition (hotkeys and an API), so the
+  camcorder window has no button for it, and none for sharing with a tablet:
+  `WebDemo` shows how to add that.
+- **Combining extensions is application code**, not a feature of the
+  framework, because only the application knows which stream each one needs.
+- **Analysis is not a filter.**  A filter turns a frame into a frame.
+  Results are data, which an overlay draws and emits.  So there is no trackpy
+  filter and no YOLO filter.
+
+## Cameras
+
+- **No reconnection.**  A camera that goes is reported once, and restarting
+  the program is the recovery.  Reconnection would be a solution in search of
+  a problem.
+- **No detector of dropped frames.**  One was built and removed: no lost
+  frame has been seen on the hardware that QVideo runs on.  The timestamps in
+  an HDF5 file show a gap.  Reopen if a recording is found to have one.
+- **A camera tree needs an open camera**, and raises if it is closed.  A tree
+  that tried to open its camera would try each time that one is made.
+- **Viva is the preferred GenICam backend.**  It needs no driver and no
+  environment variable.  The Harvesters backends stay, because a vendor's
+  producer reaches cameras that Viva cannot, and each is about 60 lines.
+- **Genicam and Viva share no code**, though they overlap, so that either can
+  be dropped.  A fix goes into Viva first.
+- **No PySpin backend.**  It pins the version of Python and `numpy<2`, and
+  serves FLIR cameras only.
+- **The worker process is for the Harvesters backends that hold the
+  interpreter lock**, on macOS and Linux, with no flag.  With `genicam` 1.6.0
+  a Flir camera in the program left the event loop of QHOT waiting a median of
+  23.5 ms (4.6 ms in a worker), because the binding held the lock while it
+  waited for a frame
+  ([genicam/harvesters #508](https://github.com/genicam/harvesters/issues/508)).
+  1.6.1b1 releases it, so Flir opens in the program.  Reopen for the other
+  four when someone tries them with it on hardware.
+- **No worker on Windows.**  It would serve only backends that have never run
+  on hardware.
+- **QVideo does not measure the frame rate of a camera.**  `actualFps` is
+  what the camera reports.  A camera that reports a rate that it does not
+  deliver is not suitable for serious work.
+- **A Bayer frame stays a mosaic.**  It is the best data for quantitative
+  work.  For color, choose an `RGB` or `YUV` format, or the Bayer filter.
+- **`Mono10Packed` through Harvesters is not supported**, because Harvesters
+  does not unpack it.  Viva does.
+
+## Frames and filters
+
+- **Counts stay as the camera sends them**, and `FrameInfo.levels` says what
+  black and white are.  A filter that is not `deep` gets an 8 bit copy.
+- **No contrast filter for deep frames.**  `QVideoScreen.autoLevels` shows a
+  dim image without changing the counts.
+- **The pipeline does not slow down to the rate of the screen.**  It would
+  save processor time and no more, and picking frames by their arrival made
+  the display less even.  Reopen on a measurement in an application; then pass
+  every Nth frame by `FrameInfo.index`.
+- **A recorder ignores the skipped frames in the rate of the file**: recording
+  every Nth frame plays N times faster, as a time-lapse should.
+- **The circle transform lives in `dgimage`**, which pylorenzmie shares.
+
+## Interface
+
+- **No placard on the screen when a camera is lost**: it could cover
+  something important.  An application can draw one from the signal `lost`.
+- **`launch()` does not quit when a camera is lost.**  Nobody has asked.
+- **No `Screen()` beside `Camera()` and `Filter()`**, and no operators to join
+  them.  `QWebScreen` shows any source in a browser, and
+  `QFilterPipeline(source, filters)` is already one line.
+
+## Dependencies
+
+- **OpenCV is a core dependency**: the cameras, the recorder and the filters
+  use it.  A headless variant cannot be offered as an alternative in the
+  metadata of a package.
+- **The Qt binding is an extra**, never a requirement, so that a Raspberry Pi
+  can use the packages of its system.
+- **YOLO runs in OpenCV from an ONNX file**, without `torch` or
+  `ultralytics`.  The cost is that there is no GPU.
+- **No YOLO weights in the package.**  Ultralytics licenses them, and what is
+  exported from them, under the AGPL-3.0, which could bind the programs of
+  our users.
+
+## Code
+
+- **`Q` marks a `QObject`**, and a module is named for its main class in
+  lowercase.  `CLAUDE.md` has the rule and its exceptions.
+- **`QVideoWriter.framenumber` keeps its name.**  It is documented, and it is
+  a count, where the signal `frameNumber` is an event.
+- **Filters keep the names of OpenCV and the literature** for their
+  parameters (`sigma_s`, `block_size`).
+- **Many keyword arguments are better than a configuration object** for a
+  camera: each stands alone.
+- **`dnn.py` stays in `lib/`** until a second user suggests a better home.

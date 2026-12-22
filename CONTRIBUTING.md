@@ -13,7 +13,8 @@ recording, analysis).  Instruments that are not cameras, such as stages,
 shutters and lasers, belong in the sister project
 [QInstrument](https://github.com/davidgrier/QInstrument).
 
-If you are not sure whether an idea fits, open an issue and ask before you
+[DECISIONS.md](DECISIONS.md) lists what was considered and not built, and
+why.  If you are not sure whether an idea fits, open an issue and ask before you
 write code.
 
 ## Setting up a development environment

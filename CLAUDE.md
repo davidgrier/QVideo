@@ -41,6 +41,13 @@ Any directory named `devel/` (at any depth) is a local scratchpad and is
 excluded from git via `.gitignore`.  These directories exist only on the
 developer's machine and must never be committed.
 
+## Open work and decisions
+
+`TODO.md` holds open work only: delete an item when it is finished.  A choice
+that is settled, above all a feature that was considered and not built, goes
+into `DECISIONS.md` in a line or two, with its reason.  Read it before
+proposing a feature.
+
 ## Releasing
 
 `pyproject.toml` is the single source of truth for the version number.
@@ -88,20 +95,15 @@ and UI into distinct layers.
 hard dependency: pip cannot say "use whichever is installed", and a forced
 install would break Raspberry Pi systems that use the system `python3-pyqt*`
 packages.  `import QVideo` with no binding raises an `ImportError` naming the
-extras.  PySide6 is experimental: the library and the whole test suite run
-under it, and three full runs on 2026-11-23 (PySide6 6.12, macOS) had no
-failure.  It had crashed at random inside pyqtgraph's `PlotItem` constructor,
-at `QWidgetAction.setDefaultWidget`, while `tests/test_mainwindow.py` builds
-its plots (about half of the runs on that machine earlier); it did not in
-those runs, but the cause was never found.  A crash that was found is ours,
-and is not fixed: the stage of a `QFilterPipeline` is the receiver of a
-direct connection, and a stage that is destroyed while its source emits
-crashes PySide6 and, rarely, PyQt6 (a fix, `_Tap`, was released in 4.30.1 and
-reverted for its complexity; see `TODO.md`, "Flaky CI jobs").  Two differences of PySide6 to know when
-a test fails there and not under PyQt: a lambda that is connected to the
-signal of an object in another thread runs in that thread, and the override
-of a slot is not called when the sender lives in another thread (connect to
-a slot that is not overridden, as `QCameraTree._onPropertiesChanged`).  CI
+extras.  PySide6 is experimental: the suite has passed under it on macOS, and
+it crashes at random, in CI above all.  `TODO.md` ("Flaky CI jobs") has the
+crashes that are open, one of them ours (a pipeline that is dropped while its
+source emits), and the differences of PySide6 to know when a test fails there
+and not under PyQt.  Two matter when writing code: a lambda that is connected
+to the signal of an object in another thread runs in that thread, and the
+override of a slot is not called when the sender lives in another thread
+(connect to a slot that is not overridden, as
+`QCameraTree._onPropertiesChanged`).  CI
 runs PySide6 weekly, with Python 3.15 and Windows, in `experimental.yml`,
 not on each push.  Abstract
 `QObject` classes use the shared `QABCMeta` (`lib/_qabc.py`) rather than

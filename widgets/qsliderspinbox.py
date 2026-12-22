@@ -3,8 +3,8 @@
 A slider is dragged to find a value and a spin box is typed in to set it
 exactly; pyqtgraph has a control of each, and nothing that offers both.
 :class:`QSliderSpinBox` is one number with both, and a logarithmic scale for
-a range of decades (an exposure time).  It has no camera in it, and nothing
-of QVideo.  :mod:`QVideo.lib._sliderspin` makes it a control of a
+a range of decades (an exposure time).  It has no camera in it.
+:mod:`QVideo.lib._sliderspin` makes it a control of a
 :class:`~pyqtgraph.parametertree.ParameterTree`, the parameter type
 ``'sliderspin'``.
 '''
@@ -15,6 +15,8 @@ from typing import Any
 
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox
+
+from QVideo.lib._slider import horizontalSlider
 
 __all__ = ['QSliderSpinBox']
 
@@ -84,7 +86,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
                           bounds=(self._minimum, self._maximum), **spin)
         if self._integer:
             self.spin.setOpts(minStep=1.)
-        self.slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
+        self.slider = horizontalSlider()
         self.slider.setMinimumWidth(60)
         layout = QtWidgets.QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

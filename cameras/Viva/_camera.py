@@ -224,12 +224,7 @@ class QVivaCamera(QCamera):
         if state.access not in ('RO', 'RW') or not state.is_available:
             return
         self._kinds[name] = kind
-        meta = {}
-        if state.range is not None:
-            meta.update(minimum=ptype(state.range.min),
-                        maximum=ptype(state.range.max))
-            if state.range.inc:
-                meta['step'] = ptype(state.range.inc)
+        meta = self._range(state, ptype)
         if state.enum_entries:
             meta['choices'] = list(state.enum_entries)
         unit = getattr(state, 'unit', None)
@@ -239,6 +234,17 @@ class QVivaCamera(QCamera):
                   if self._isWritable(state, name) else None)
         self.registerProperty(name, getter=self._getter(name, call),
                               setter=setter, ptype=ptype, **meta)
+
+    @staticmethod
+    def _range(state: 'vg.FeatureState', ptype: type) -> dict:
+        '''Return the range that a feature with *state* has now.'''
+        if state.range is None:
+            return {}
+        found = {'minimum': ptype(state.range.min),
+                 'maximum': ptype(state.range.max)}
+        if state.range.inc:
+            found['step'] = ptype(state.range.inc)
+        return found
 
     def _isWritable(self, state: 'vg.FeatureState', name: str) -> bool:
         '''Whether a feature with *state* accepts a value now.
@@ -257,13 +263,14 @@ class QVivaCamera(QCamera):
             and self._device.feature_state(name).access != 'RW'}
 
     def updateAccess(self, names: Iterable[str] | None = None) -> None:
-        '''Give a setter to the features that are writable now, and take
-        it from those that are not.
+        '''Give a setter to the features that are writable now, take it
+        from those that are not, and update the range of each number.
 
         A camera changes what can be written as its settings change: the
-        exposure time is read-only while the exposure is automatic.  Call
-        this after a change, and each property is writable exactly when
-        it has a setter.
+        exposure time is read-only while the exposure is automatic, and
+        the highest frame rate depends on the pixel format.  Call this
+        after a change, and each property is writable exactly when it has a
+        setter.
 
         Parameters
         ----------
@@ -279,8 +286,12 @@ class QVivaCamera(QCamera):
         for name, kind in kinds.items():
             state = self._device.feature_state(name)
             writable = self._isWritable(state, name)
-            if writable != (self.properties[name].setter is not None):
+            spec = self.properties[name]
+            if writable != (spec.setter is not None):
                 self._registerFeature(name, kind)
+                continue
+            for key, value in self._range(state, spec.ptype).items():
+                setattr(spec, key, value)
 
     #: Seconds between asking the camera what to read again.  The XML of a
     #: camera declares a ``PollingTime`` for the features that change by
@@ -288,6 +299,11 @@ class QVivaCamera(QCamera):
     #: frame rate of a Blackfly S), and a read gives the value from the
     #: camera only after that time has passed.
     POLL_PERIOD = 0.5
+
+    #: An exposure [us] that is longer than this ends when a shorter one is
+    #: set.  Starting the stream again takes about 0.05 s, so there is
+    #: nothing to gain below it.
+    LONG_EXPOSURE = 200_000.
 
     #: Polls without news after which the camera stops asking, unless a
     #: feature is in an automatic mode.
@@ -376,18 +392,38 @@ class QVivaCamera(QCamera):
         Only features that were writable when the camera opened get one.
         Of those, a feature that the camera locks while it streams (the
         frame size, the pixel format) is written with the stream
-        stopped.  A write that fails is reported and not raised.
+        stopped.  A value that is out of range is refused either way, so
+        the stream goes on.  A write that fails is reported and not raised.
         '''
         write = getattr(self._device, f'set_{call}')
 
         def setter(value):
             value = ptype(value)
+            if name == 'ExposureTime' and self._endsLongExposure(value):
+                self._writeStopped(write, name, value)
+                return
             try:
                 write(name, value)
             except vg.GenicamError as ex:
+                found = self._device.feature_state(name).range
+                if found and not found.min <= value <= found.max:
+                    logger.warning(f'{name} was not set: {ex}')
+                    return
                 logger.debug(f'{name} not written while streaming: {ex}')
                 self._writeStopped(write, name, value)
         return setter
+
+    def _endsLongExposure(self, exposure: float) -> bool:
+        '''Return whether *exposure* [us] replaces a longer one that the
+        user would have to wait for.
+
+        A camera finishes the exposures that it has begun before it uses a
+        new time, so the picture would stay frozen for as long.  Stopping
+        the stream ends them at once.
+        '''
+        current = self.properties['ExposureTime'].getter()
+        return (current is not None
+                and exposure < current and current > self.LONG_EXPOSURE)
 
     def _writeStopped(self, write, name: str, value) -> None:
         '''Write with the stream stopped, then start it again.'''

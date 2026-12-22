@@ -61,6 +61,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **A shorter exposure ends a long one.**  When the exposure of a Viva camera
+  was changed from seconds to milliseconds, the picture stayed frozen until
+  the long exposures had finished.
+- **Sliders under PyQt5 on macOS.**  Holding one slider drew all of the others
+  at its position, a bug of Qt 5 (QTBUG-98093).  QVideo's sliders use the
+  Fusion style there.
+- **The controls of a Viva camera follow the limits of the camera.**  The
+  highest frame rate depends on the pixel format, for example, but the slider
+  kept the limit that it had at first, and each value above the new limit was
+  refused with a warning and interrupted the video.
 - **A script can set the exposure of a Viva camera after it turns the automatic
   exposure off.**  `camera.ExposureTime = 5000` was refused as read-only,
   with a warning, until something had asked the camera again.

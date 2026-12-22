@@ -30,6 +30,10 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   neither calls for a detector.
 - **A camera tree needs an open camera**, and raises if it is closed.  A tree
   that tried to open its camera would try each time that one is made.
+- **The limits of a control are those that the camera reports now.**  They
+  change with other settings (the highest frame rate with the pixel format).
+  A control has no limit of our own, so the exposure goes as far as the camera
+  allows.
 - **Viva is the preferred GenICam backend.**  It needs no driver and no
   environment variable.  The Harvesters backends stay, because a vendor's
   producer reaches cameras that Viva cannot, and each is about 60 lines.

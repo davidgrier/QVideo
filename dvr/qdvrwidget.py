@@ -9,6 +9,7 @@ import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
 
 from QVideo.lib import clickable, QVideoSource, _settings
+from QVideo.lib._slider import horizontalSlider
 from . import formats
 from .qrecorder import QRecorder
 from .qplayer import QPlayer
@@ -238,7 +239,7 @@ class QDVRWidget(QtWidgets.QFrame):
             self.rewindButton, self.backButton, self.playButton,
             self.forwardButton)
 
-        self.slider = QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
+        self.slider = horizontalSlider()
         self.positionLabel = self._label()
         self.timeLabel = self._label(QtCore.Qt.AlignmentFlag.AlignRight)
         statusRow = self._row(6, (6, 0, 6, 0), self.positionLabel,

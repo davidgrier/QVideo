@@ -273,13 +273,13 @@ class QCameraTree(ParameterTree):
         us write now.
         '''
         with self._syncIgnored():
+            self._showAccess()          # a value may need a new range
             for key, value in values.items():
                 if (key in self._parameters
                         and not self._outstanding(key)
                         and self._differs(self._parameters[key].value(),
                                           value)):
                     self.set(key, value)
-        self._showAccess()
 
     def _outstanding(self, key: str) -> bool:
         '''Return whether the user has changed *key* since the camera last
@@ -390,10 +390,10 @@ class QCameraTree(ParameterTree):
         current = {key: value for key, value in values.items()
                    if not self._outstanding(key)}
         with self._syncIgnored():
+            self._showAccess()          # a value may need a new range
             for key, value in current.items():
                 if key in self._parameters:
                     self.set(key, self._fromCamera(key, value))
-        self._showAccess()
         self._announce(current)
 
     # The places where a tree for a camera that needs more may differ.

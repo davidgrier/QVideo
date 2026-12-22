@@ -80,21 +80,27 @@ class QVivaTree(QCameraTree):
                        if entry['name'] in controls]
         super().__init__(camera, description, *args, **kwargs)
         camera.updateAccess()
-        self._showAccess()
+        with self._syncIgnored():
+            self._showAccess()
 
     def _showAccess(self) -> None:
-        '''Enable the controls whose features the camera lets us write.
+        '''Enable the controls whose features the camera lets us write, and
+        give each number the range that it has now.
 
-        The camera changes what is writable as its settings change (the
-        exposure time while the exposure is automatic), so the controls
-        follow it.  The camera has already looked at the shown features:
-        its snapshot does so after a change in :meth:`_sync`, and it does so
-        when it reports a change of its own.
+        The camera changes both as its settings change (the exposure time
+        is locked while the exposure is automatic, and the highest frame
+        rate depends on the pixel format), so the controls follow it.  The
+        camera has already looked at the shown features: its ``state()``
+        does so after a change in the tree, and it does so when it reports
+        a change of its own.
         '''
         properties = self.camera.properties
         for key, param in self._parameters.items():
             if key in properties:
-                param.setOpts(enabled=properties[key]['setter'] is not None)
+                spec = properties[key]
+                param.setOpts(enabled=spec.setter is not None)
+                if None not in (spec.minimum, spec.maximum):
+                    param.setLimits((spec.minimum, spec.maximum))
 
 
 if __name__ == '__main__':  # pragma: no cover

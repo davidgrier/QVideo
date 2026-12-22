@@ -3,6 +3,7 @@ package.'''
 import sys
 import types
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from qtpy import QtWidgets
 from QVideo.lib.errors import DeviceError
@@ -502,6 +503,147 @@ class TestAccess(unittest.TestCase):
                 camera.updateAccess()
                 tree._showChanges({})
                 self.assertTrue(tree._parameters['Height'].opts['enabled'])
+            finally:
+                tree.stop()
+
+
+class Exposed:
+
+    '''A device that has an exposure time.'''
+
+    def __init__(self, device):
+        self._device = device
+        self.exposure = 5000.
+
+    def __getattr__(self, name):
+        return getattr(self._device, name)
+
+    def feature_state(self, name):
+        if name != 'ExposureTime':
+            return self._device.feature_state(name)
+        return SimpleNamespace(
+            access='RW', is_available=True, enum_entries=None,
+            range=SimpleNamespace(min=6., max=3e7, inc=None))
+
+    def get_float(self, name):
+        return (self.exposure if name == 'ExposureTime'
+                else self._device.get_float(name))
+
+    def set_float(self, name, value):
+        if name == 'ExposureTime':
+            self.exposure = value
+        else:
+            self._device.set_float(name, value)
+
+
+class ExposedCamera(FakeCamera):
+
+    def _connect(self):
+        return Exposed(super()._connect())
+
+    def _registerFeatures(self):
+        super()._registerFeatures()
+        self._registerFeature('ExposureTime', 'Float')
+
+
+@unittest.skipIf(vg is None, 'viva-genicam is not installed')
+class TestLongExposure(unittest.TestCase):
+
+    def stops(self, *exposures):
+        '''Return whether each change of the exposure stops the stream.'''
+        with ExposedCamera() as camera:
+            stopped = []
+            for exposure in exposures:
+                with patch.object(camera, '_stopStream',
+                                  wraps=camera._stopStream) as stop:
+                    camera.set('ExposureTime', exposure)
+                stopped.append(stop.called)
+                self.assertEqual(camera.get('ExposureTime'), exposure)
+                self.assertTrue(camera.saferead()[0])
+            return stopped
+
+    def test_a_shorter_exposure_ends_a_long_one(self):
+        self.assertEqual(self.stops(2e6, 5000.), [False, True])
+
+    def test_a_longer_exposure_leaves_the_stream_alone(self):
+        self.assertEqual(self.stops(2e6, 4e6), [False, False])
+
+    def test_short_exposures_leave_the_stream_alone(self):
+        self.assertEqual(self.stops(50_000., 5000.), [False, False])
+
+
+class Ranged:
+
+    '''A device whose highest frame rate is *highest*, as it changes with
+    the pixel format.'''
+
+    def __init__(self, device):
+        self._device = device
+        self.highest = 100.
+
+    def __getattr__(self, name):
+        return getattr(self._device, name)
+
+    def feature_state(self, name):
+        state = self._device.feature_state(name)
+        if name != 'AcquisitionFrameRate':
+            return state
+        return SimpleNamespace(
+            access=state.access, is_available=True, enum_entries=None,
+            range=SimpleNamespace(min=1., max=self.highest, inc=None))
+
+    def set_float(self, name, value):
+        if name == 'AcquisitionFrameRate' and value > self.highest:
+            raise vg.GenApiError(f'{name}: {value} is above the maximum')
+        self._device.set_float(name, value)
+
+
+class RangedCamera(FakeCamera):
+
+    def _connect(self):
+        return Ranged(super()._connect())
+
+
+@unittest.skipIf(vg is None, 'viva-genicam is not installed')
+class TestRange(unittest.TestCase):
+
+    '''The range of a number is the one that it has now.'''
+
+    def test_a_property_follows_the_range_of_the_camera(self):
+        with RangedCamera() as camera:
+            spec = camera.properties['AcquisitionFrameRate']
+            self.assertEqual((spec.minimum, spec.maximum), (1., 100.))
+            camera._device.highest = 50.
+            camera.state(['AcquisitionFrameRate'])
+            self.assertEqual(spec.maximum, 50.)
+
+    def test_a_value_that_is_out_of_range_does_not_stop_the_stream(self):
+        with RangedCamera() as camera:
+            camera.fps = 20.
+            with patch.object(camera, '_stopStream') as stop:
+                with self.assertLogs(level='WARNING') as logs:
+                    camera.fps = 200.
+            stop.assert_not_called()
+            self.assertEqual(len(logs.records), 1)
+            self.assertEqual(camera.fps, 20.)
+
+    def test_the_slider_follows_the_range(self):
+        with RangedCamera() as camera:
+            camera.fps = 90.
+            tree = QVivaTree(camera=camera,
+                             controls=['AcquisitionFrameRate', 'Width'])
+            try:
+                param = tree._parameters['AcquisitionFrameRate']
+                widget = next(iter(param.items)).widget
+                self.assertEqual(widget.maximum, 100.)
+                for highest, value in ((50., 40.), (200., 150.)):
+                    camera._device.highest = highest
+                    camera.fps = value
+                    tree.set('Width', camera.width - 16)
+                    tree.flush()
+                    self.assertEqual(widget.maximum, highest)
+                    self.assertEqual(widget.value(), value)
+                    self.assertEqual(camera.fps, value)
             finally:
                 tree.stop()
 

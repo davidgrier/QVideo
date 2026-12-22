@@ -12,33 +12,11 @@ so ``import QVideo`` works afterwards:
 
    %pip install "QVideo[pyqt6,jupyter]"
 
-The extras do two things.  ``pyqt6`` installs the Qt layer that QVideo
-needs (without one, ``import QVideo`` stops with a message that names the
-choices), and ``jupyter`` installs :mod:`ipywidgets`, which the camera
-chooser, the property panel and the live view use.  OpenCV and the other
-required packages come with QVideo.
-
-Restart the kernel after the installation (**Kernel > Restart**), and
-reload the browser tab if you installed :mod:`ipywidgets` for the first
-time, so that the notebook can draw its widgets.
-
-.. note::
-
-   If ``import QVideo`` still fails, the notebook kernel probably runs in
-   another environment than the one you installed into.  Check it:
-
-   .. code-block:: python
-
-      import sys
-      print(sys.executable)   # the interpreter where QVideo is installed
-
-   Install into the environment shown, or register a kernel from the right
-   environment and select it in the kernel menu:
-
-   .. code-block:: bash
-
-      pip install ipykernel
-      python -m ipykernel install --user --name qvideo --display-name "QVideo"
+``pyqt6`` is the Qt binding that QVideo needs, even without a window, and
+``jupyter`` installs :mod:`ipywidgets`, which draws the controls and the live
+video in the notebook.  Then restart the kernel (**Kernel > Restart**) and
+reload the browser tab.  If something does not work, see
+:ref:`jupyter-widgets`.
 
 Acquiring a frame
 -----------------
@@ -58,15 +36,6 @@ works:
 - With no camera, it says that no hardware was found and uses Noise.
 - With several real cameras, a chooser appears: select a camera from the
   drop-down and click **Open**.  The cell shows ``[*]`` until you do.
-
-When :mod:`ipywidgets` is not installed the chooser falls back to a
-printed summary::
-
-   Available cameras: Flir, OpenCV
-   Using Flir. To select a different one: Camera('OpenCV')
-
-If the chooser prints ``HBox(...)`` instead of a drop-down, see
-:ref:`jupyter-widgets`.
 
 To see which cameras there are without opening one:
 
@@ -130,39 +99,22 @@ To list all properties the active camera exposes:
 Interactive property panel
 --------------------------
 
-``camera.controls()`` returns an :mod:`ipywidgets`-based property panel
-that exposes all camera settings as interactive inputs.  Place it as the
-last expression in a cell to render it inline:
+``camera.controls()`` shows the settings of the camera as sliders, check boxes
+and lists.  Make it the last line of a cell:
 
 .. code-block:: python
 
    camera.controls()
 
-Each registered property appears as an appropriate widget:
-
-- **float** with known bounds → slider
-- **float** without bounds → numeric text field
-- **int** with known bounds → integer slider
-- **int** without bounds → integer text field
-- **bool** → checkbox
-- **string** with a fixed set of values → dropdown
-- **string** free-form → text field
-
 Read-only properties are shown but disabled.  Click **Refresh** to
 re-read all values from the camera (useful after a resolution change or
 other external adjustment).
 
-.. note::
-
-   :mod:`ipywidgets` must be installed for ``camera.controls()`` to work::
-
-       pip install ipywidgets
-
 Live video feed
 ---------------
 
-``camera.live_view()`` streams frames into an :mod:`ipywidgets` image widget
-using an ``asyncio`` background loop — no matplotlib backend setup required:
+``camera.live_view()`` shows live video in the cell, and you can run other
+cells while it plays:
 
 .. code-block:: python
 
@@ -186,12 +138,6 @@ the range of the camera (the default), auto contrast (the 1st and 99th
 percentiles of the frames, smoothed so that the picture does not flicker),
 or the full 16 bits.  It changes the display only, not the frames that
 ``camera.read()`` returns.
-
-.. note::
-
-   :mod:`ipywidgets` must be installed (included in the ``jupyter`` extra)::
-
-       pip install "QVideo[jupyter]"
 
 Looking at one frame
 --------------------
@@ -326,64 +272,64 @@ that its black and white levels run from 0 to 65535; a JPEG gets 8 bits.
 It raises ``ValueError`` for an image that cannot be saved and ``OSError``
 for a file that cannot be written.
 
+Choosing between webcams
+------------------------
+
+``Camera('OpenCV', cameraID=1)`` opens the second webcam.  The number is
+OpenCV's, and it can change when you plug in another camera.  To name the
+camera instead, use its class, which takes a part of the name:
+
+.. code-block:: python
+
+   from QVideo.cameras.OpenCV import OpenCVDevices, QOpenCVCamera
+
+   for device in OpenCVDevices.devices():
+       print(device)       # CameraDevice(index=0, name='HD Pro ...', ...)
+
+   camera = QOpenCVCamera(cameraID='C920')
+
 .. _jupyter-widgets:
 
-Widgets show up as text
------------------------
+If something does not work
+--------------------------
 
-If a cell prints something like ``HBox(children=(Dropdown(...)))``
-instead of a drop-down, the notebook received the widget but cannot draw
-it.  The Python side is fine; the browser side of :mod:`ipywidgets` is not
-loaded.  Try these in order:
+**A cell prints** ``HBox(children=(Dropdown(...)))`` **instead of a list.**
+The notebook got the widget and cannot draw it, because the browser part of
+:mod:`ipywidgets` is not loaded.  Try these in order:
 
-1. Run ``import ipywidgets; ipywidgets.IntSlider()`` in a cell.  If a
-   slider appears, the problem is in QVideo's cell, not in Jupyter.
-2. Reload the browser tab, then rerun the cell.
-3. Restart the kernel.  If you installed :mod:`ipywidgets` after JupyterLab
-   started, restart JupyterLab as well.
-4. Install the browser side into the environment that runs JupyterLab:
-   ``pip install -U ipywidgets jupyterlab_widgets``, then restart.
-5. Compare ``sys.executable`` in a notebook cell with ``which jupyter`` in
-   a terminal.  If they name different environments, install into the one
-   that the kernel uses (with ``%pip``).
+1. Reload the browser tab, and run the cell again.
+2. Restart the kernel.  If you installed :mod:`ipywidgets` while JupyterLab was
+   running, restart JupyterLab as well.
+3. Install the browser part into the environment that runs JupyterLab:
+   ``pip install -U ipywidgets jupyterlab_widgets``, and restart it.
 
-Meanwhile you do not need widgets: ``Camera('OpenCV')`` opens a camera by
-name, and ``camera.read()`` returns a frame.
+Meanwhile you do not need widgets: ``Camera('OpenCV')`` opens a camera by name,
+``camera.read()`` returns a frame, and ``camera.show()`` displays one.
 
-Environment notes
------------------
+**No list appears, only a line of text** such as ``Using Flir``.
+:mod:`ipywidgets` is not installed.  Install the ``jupyter`` extra as above.
 
-**Headless servers**: Qt requires a display.  On a headless server set
-the platform plugin to ``offscreen`` *before* importing QVideo:
+**import QVideo fails after you installed it.**  The kernel probably runs in
+another environment than the one that you installed into.  This shows which:
+
+.. code-block:: python
+
+   import sys
+   print(sys.executable)
+
+The ``%pip`` magic always installs into that one.  To use another environment,
+register it as a kernel, and choose it in the kernel menu:
+
+.. code-block:: bash
+
+   pip install ipykernel
+   python -m ipykernel install --user --name qvideo --display-name "QVideo"
+
+**The computer has no display**, such as a server.  Say so before you import
+QVideo:
 
 .. code-block:: python
 
    import os
    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
    from QVideo import Camera
-
-**Multiple USB cameras**: pass ``cameraID`` to select a specific device
-index:
-
-.. code-block:: python
-
-   camera = Camera('OpenCV', cameraID=1)   # second USB camera
-
-The index is the one that OpenCV gives the camera, which is not always the
-order in which the system lists them (on a Mac, OpenCV sorts the cameras by
-their ids).  ``OpenCVDevices.devices()`` lists each camera with the index
-that opens it and the identifier that stays with the device, and
-``QOpenCVCamera`` opens a camera by that identifier or by a part of its
-name, which does not change when another camera is plugged in:
-
-.. code-block:: python
-
-   from QVideo.cameras.OpenCV import QOpenCVCamera, OpenCVDevices
-   for device in OpenCVDevices.devices():
-       print(device)       # CameraDevice(index=0, name='HD Pro ...', ...)
-   camera = QOpenCVCamera(cameraID='C920')
-
-The command line takes the same text: ``python -m QVideo -c C920`` opens the
-camera whose name contains ``C920``.  With ``-c`` alone, and multiple cameras
-connected, a window lists them and asks which to open (``-c 0`` opens the
-first one without asking).

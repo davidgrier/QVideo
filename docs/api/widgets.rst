@@ -1,8 +1,7 @@
 Widgets
 =======
 
-Finished widgets that an application places beside the video.  See
-``widgets/README.md`` for what belongs here.
+Finished widgets that an application places beside the video.
 
 QHistogramWidget
 ----------------
@@ -60,8 +59,7 @@ see that it works can take seconds, so the chooser looks on a thread of its
 own: it says that it is looking, and the window does not freeze.  Choosing
 an entry emits ``cameraSelected(model, cameraID)``, the arguments of
 :func:`~QVideo.interactive.Camera`.  The names of the OpenCV cameras come from
-the
-``cv2-enumerate-cameras`` package (the ``opencv`` extra); without it the
+the ``cv2-enumerate-cameras`` package (the ``opencv`` extra); without it the
 entries read "OpenCV 0" and so on.
 
 .. automodule:: QVideo.widgets.qcamerachooser

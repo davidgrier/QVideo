@@ -9,5 +9,6 @@ Run one with, for example, `python -m QVideo.demos.demo -c` (`-c` selects
 an OpenCV camera; without a flag you get the noise camera).
 
 To write an application, copy the demo that is closest, override
-`_setupUi()` (calling `super()._setupUi()` first) and connect your widgets
-in `_connectSignals()`.  The full application is `qcamcorder.py`.
+`_setupUi()` (calling `super()._setupUi()` first) and add your widgets there.
+`docs/applications.rst` explains the pattern.  The full application is
+`qcamcorder.py`.

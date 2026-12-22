@@ -3,31 +3,15 @@ Overlays
 
 Graphical overlays for :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
-Each overlay is a :class:`pyqtgraph.GraphicsObject` subclass that renders
-analysis results directly on the live video image.  A companion
-:class:`~pyqtgraph.Qt.QtWidgets.QGroupBox` widget owns the background
-worker thread, exposes analysis parameters, and forwards results via a
-``newData`` signal.
+Use one like this::
 
-Typical usage::
-
-    widget = QTrackpyWidget(parent)   # or QYoloWidget
-    widget.source = camera_source
+    widget = QTrackpyWidget()
+    widget.source = source
     screen.addOverlay(widget.overlay)
-    widget.newData.connect(my_slot)
+    widget.newData.connect(my_slot)     # the results, if you want them
 
-Recording the overlays
-----------------------
-
-Overlays are drawn by the screen, so a recorder connected to the camera does
-not see them.  To record what the screen shows, set
-:attr:`~QVideo.screens.qvideoscreen.QVideoScreen.composite` to ``True`` and
-record from the screen: its ``newFrame`` signal then carries the rendered
-scene (the video frame with the overlays on it) as an ``(H, W, 3)`` RGB
-array, instead of the frame.  The rendering costs time on the interface
-thread, so it suits a demonstration or a figure better than a measurement.
-:mod:`QVideo.demos.compositedemo` shows the wiring, with a menu that chooses
-what the recorder records.
+:ref:`extending-overlays` explains how to write one, and how to record the
+video with the overlays drawn on it.
 
 Trackpy
 -------
@@ -91,8 +75,9 @@ with the number of its class.
     The reader has been tested against the exports of ``yolo11n.pt`` and
     ``yolo26n.pt`` by Ultralytics 8.4, with default options: it finds the
     objects that ``ultralytics`` finds, with the same labels, and the boxes
-    differ by a few pixels (OpenCV is given a square, padded input).  Other exports are expected to work if they have
-    the layout above.  If one does not read, ``QYoloWidget`` logs the
+    differ by a few pixels (OpenCV is given a square, padded input).  Other
+    exports are expected to work if they have the layout above.  If one does
+    not read, ``QYoloWidget`` logs the
     reason and shows no boxes.
 
 .. automodule:: QVideo.overlays.yolo

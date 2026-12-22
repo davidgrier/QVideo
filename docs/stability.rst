@@ -4,10 +4,6 @@ Stability
 QVideo is used in laboratory programs that run for years.  This page says
 what a program can count on when it upgrades QVideo, and what it cannot.
 
-The policy applies from the release that contains this page.  Releases
-before it changed names without notice (4.15.0 removed three without a
-shim); the CHANGELOG records each.
-
 Version numbers
 ---------------
 
@@ -35,8 +31,9 @@ Not everything in the package is promised.  There are three levels.
   ``QVideo.lib`` (``QCamera``, ``PropertySpec``, ``QVideoSource``,
   ``FrameSource``, ``QFilterPipeline``, ``QFilterRack``, ``VideoFilter``,
   ``QVideoFilter``, ``QVideoReader``, ``QVideoWriter``, ``FrameInfo`` and the
-  others), ``QVideoScreen`` in ``QVideo.screens``, ``QVideo.dvr`` and ``QVideo.dvr.formats``,
-  ``QVideo.filters``, and the camera and tree class of each backend;
+  others), ``QVideoScreen`` in ``QVideo.screens``, ``QVideo.dvr`` and
+  ``QVideo.dvr.formats``, ``QVideo.filters``, and the camera and tree class of
+  each backend;
 * the **contract of what you subclass**: the methods a backend overrides
   (``_initialize``, ``_deinitialize``, ``read``) and calls
   (``registerProperty``, ``registerMethod``, ``_deviceLost``), the hooks a
@@ -58,7 +55,7 @@ so when they do, but there is no deprecation period:
 * ``QWebScreen``, ``QWebShareDialog`` and the protocol (:doc:`streaming`);
 * ``QRemoteCamera``, its protocol, and the node-map methods that only the
   GenICam backends have (``nodeTree``, ``states``, ``hasNode``);
-* a backend that the compatibility page lists as not tested, and PySide6.
+* a backend that :doc:`compatibility` lists as not tested, and PySide6.
 
 **Private.**  A name that begins with an underscore (a method, an attribute,
 a module such as ``cameras/Genicam/_nodes.py``), and anything that no API

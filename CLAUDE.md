@@ -251,7 +251,7 @@ backends, except Flir) has `worker=True` in its `BACKENDS` entry:
 Linux, and there is no command-line flag for that.  The camera class itself
 stays an ordinary in-process `QCamera`.  Flir opens in the program since
 2026-11-25: `genicam` 1.6.1b1 (a beta) releases the lock while it waits for
-a frame (`docs/compatibility.rst`, "Known issues"; the other Harvesters
+a frame (`DECISIONS.md`, "Cameras"; the other Harvesters
 backends are untested with it, and `QRemoteCamera('flir')` still works).
 Viva and `QRemoteCamera` stay supported.
 
@@ -474,6 +474,16 @@ Qt code; the locks around its state are Python's.
 - Docstrings use NumPy style.
 
 ## Documentation
+
+Each page has one reader and one purpose; keep a new text where its reader
+looks, and link instead of repeating.  `README.md` persuades and starts;
+`docs/quickstart.rst` teaches by building one program; `compatibility.rst`
+("Choosing a camera") says which backend and what was tested;
+`applications.rst` and `recording.rst` are for people who build with QVideo;
+`architecture.rst`, `extending.rst` and `backends.rst` for people who extend
+it; `docs/api/` is reference only.  Measurements, dates and the history of a
+decision do not belong in a guide: put a decision in `DECISIONS.md`.  An
+example must run as it is printed: `tests/test_docs_*.py` run them.
 
 Sphinx documentation uses the **PyData Sphinx Theme** (`pydata-sphinx-theme`)
 with NYU brand colors applied via `docs/_static/nyu.css`:

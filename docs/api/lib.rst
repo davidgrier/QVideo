@@ -135,29 +135,8 @@ controls.  See :ref:`extending-overlays` for an example.
 QFilterPipeline
 ---------------
 
-:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` runs filters on a worker
-thread between a source and its consumers.  It receives ``newFrame`` from
-the source, applies the filters in order, and emits ``newFrame`` with the
-result and the
-:class:`~QVideo.lib.videotypes.FrameInfo`, so processed frames keep the
-capture time and index of the frames they came from.  A frame of more
-than 8 bits is scaled to 8 bits, between its levels, before the first filter
-that is not ``deep``.  It has the same
-``newFrame``, ``shapeChanged``, ``fps`` and ``shape`` as a
-:class:`~QVideo.lib.qvideosource.QVideoSource`, so a screen or recorder
-can use it as its source.
-
-While the worker is busy it keeps up to ``depth`` waiting frames and drops
-the oldest when more arrive.  The default ``depth=1`` always processes the
-newest frame; a larger depth gives a bounded queue for recording.  Drops
-are counted and reported through ``framesDropped``.
-
-A filter that raises is logged, removed from the pipeline, and reported
-through ``filterFailed``.  Given a
-:class:`~QVideo.lib.qfilterrack.QFilterRack`, the pipeline
-follows the rack's switched-on filters and switches off the widget of a
-filter that fails.  :class:`~QVideo.lib.qfilterrack.QFilterRack` builds
-this pairing for you.
+Runs filters on a worker thread between a source and its consumers.  See
+:doc:`../extending`.
 
 .. automodule:: QVideo.lib.qfilterpipeline
    :members:
@@ -171,18 +150,6 @@ slot that carries a ⋮ drag handle for reordering and a × button for
 removal.  Set
 :attr:`~QVideo.lib.qfilterrack.QFilterRack.editable` to
 ``False`` to hide all editing controls while keeping the rack callable.
-
-The rack owns a :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` that
-follows its switched-on filters.  With a live source the filters run on a
-worker thread, a slow filter cannot stall the interface or the camera,
-and the pipeline keeps the newest frame when it falls behind.  Connect
-consumers to its ``pipeline`` attribute::
-
-   rack = QFilterRack(source=camera)
-   screen.source = rack.pipeline
-
-Calling the rack applies the filters to a frame in the caller's thread,
-which suits recorded frames.
 
 The toolbar provides two buttons:
 

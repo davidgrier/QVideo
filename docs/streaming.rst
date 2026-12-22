@@ -58,12 +58,9 @@ set the auto-lock of the tablet instead.  Several browsers can watch at
 once, and a browser that is closed or loses the connection reconnects by
 itself.
 
-A frame of more than 8 bits is shown between the levels that it comes with,
-as the screen does (``levels``, ``autoLevels``).  ``maxWidth`` (1024),
-``quality`` (70) and ``framerate`` (30) trade picture for bandwidth: at 1280
-by 1024 a typical frame is about 130 KB (31 Mb/s at 30 frames a second) at
-quality 80 and about 65 KB at quality 60, and a noisy one is several times
-larger.
+If the network is slow, lower ``maxWidth`` (1024), ``quality`` (70) or
+``framerate`` (30).  A frame of 1280 by 1024 takes about 130 KB at quality 80
+and 65 KB at quality 60, and several times that if the image is noisy.
 
 .. note::
 
@@ -270,72 +267,5 @@ a slow browser gets the newest frame and skips the rest, and never slows the
 camera or another browser.  A browser that connects sees the last frame at
 once.
 
-The protocol
-------------
-
-A browser pairs with ``/join/<secret>``, which sets a cookie and redirects
-to ``/``.  It then asks for ``/`` (the page) and opens a WebSocket at
-``/ws``; ``/session`` answers 200 while the browser is paired and 401 if
-not.  The server closes the WebSocket with code 4401 when the instrument
-disconnects the browser.  The server sends **binary** messages, one for each
-frame, and **text** messages (JSON, below) about the controls.  A binary
-message holds one frame and everything that belongs to it:
-
-======== ============= ====================================================
-Bytes    Content       Meaning
-======== ============= ====================================================
-0 to 3   ``n``         length of the header, an unsigned 32 bit integer, big
-                       endian
-4 to n+3 header        UTF-8 JSON, below
-n+4 on   picture       a JPEG
-======== ============= ====================================================
-
-The header has these keys:
-
-``version``
-    ``1``.  A reader ignores keys that it does not know.
-``index``
-    the index of the frame (:class:`~QVideo.lib.videotypes.FrameInfo`):
-    a gap means that frames were dropped on the way.
-``time``
-    the capture time on the host [s] (``time.perf_counter``, an arbitrary
-    zero).
-``width``, ``height``
-    the size of the frame before it was scaled; the picture can be smaller.
-``levels``
-    the black and white levels of the frame, or ``null``.
-``overlays``
-    reserved for what is drawn over the frame, in the coordinates of
-    ``width`` by ``height``; empty for now.  It travels in the message of the
-    frame, so an overlay is always drawn on the frame that it describes.
-
-The page is also the specification of a client: another program can read the
-same messages.
-
-The text messages are JSON objects with a ``type``.  The server sends:
-
-``hello``
-    on connecting, when there is a camera: ``controls`` (a list of
-    ``name``, ``type`` (``bool``, ``int``, ``float`` or ``list``), ``value``,
-    ``writable`` and, where the camera says, ``min``, ``max``, ``step`` and
-    ``limits``), ``available``, ``reason`` (why it is not) and ``state``.
-``control``
-    ``state`` (``none``, ``requested``, ``granted``, ``denied`` or
-    ``revoked``), ``available`` and ``reason``.
-``values``
-    ``values``: the exposed properties that changed.
-
-The page sends ``{"type": "request"}``, ``{"type": "release"}`` and
-``{"type": "set", "name": ..., "value": ...}``; the last is ignored unless
-the operator has granted control.  A message of more than 4 KB closes the
-connection.
-
-What it does not do
--------------------
-
-The page controls the camera but nothing else, and it has no touch
-interaction with overlays and no encryption (tier 1) unless the program
-gives a certificate or runs in a tunnel (tier 2).  It sends JPEG frames:
-video with H.264 would need much less bandwidth and is not supported.  The
-format leaves room for overlays that are drawn over the frame and for events
-that the page sends back.
+A program of your own can read the same messages as the page:
+:ref:`web-protocol`.

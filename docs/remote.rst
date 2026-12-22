@@ -1,68 +1,27 @@
 A camera in a process of its own
 ================================
 
-Some camera libraries hold Python's interpreter lock while they wait for a
-frame, and while they hold it every other thread of the program waits too: the
-interface stutters or freezes (see :doc:`compatibility`).
-:class:`~QVideo.lib.remote.camera.QRemoteCamera` is the remedy.  It runs the
-camera in a second process, which has an interpreter and a lock of its own,
-and it looks like any other camera to the rest of the program.
+Some camera libraries stop every other thread of a Python program while they
+wait for a frame, and the window stutters or freezes
+(:ref:`interpreter-lock`).  :class:`~QVideo.lib.remote.camera.QRemoteCamera`
+avoids that by running the camera in a second process.  To the rest of the
+program it looks like any other camera.
 
 When it is used
 ---------------
 
-You do not have to ask.  The backends that use Harvesters (Basler, IDS, MV
-and VimbaX) open this way, on macOS and Linux, whenever the chooser opens
-them: in every application that uses :func:`~QVideo.lib.launch`, in
-``Camera()`` and in ``python qcamcorder.py -b``.  There is no flag.  The
-other backends do not need it, and open in the program: Viva, OpenCV and
-the Raspberry Pi camera do not hold the lock while they wait, and neither
-does Flir with ``genicam`` 1.6.1b1 (a beta) or later.
+You do not have to do anything.  QVideo opens the Basler, IDS, MV and VimbaX
+cameras in this way on macOS and Linux, in every program that uses
+:func:`~QVideo.lib.launch` and in ``Camera()``.  The other backends do not
+need it.
 
-Create the camera class yourself, as in ``QBaslerCamera()``, to keep a camera
-in the program.  To run a camera that the chooser opens in the program in a
-worker, as for Flir with an older ``genicam``, make
-``QRemoteCamera('flir')``.
+- To keep such a camera in the program, make it yourself: ``QBaslerCamera()``.
+- To run another camera in a process of its own, name its backend.  This
+  helps with a Flir camera and ``genicam`` 1.6.0 or older::
 
-What it fixes
--------------
+      QRemoteCamera('flir')
 
-The interface stays responsive.  With a Blackfly S, the event loop of QHOT
-waited a median of 23.5 ms for a turn when the camera ran in the program, and
-4.6 ms when it ran in a process of its own (the table in :doc:`compatibility`;
-one camera, one program, three runs).  It also keeps the program alive when
-the vendor's library crashes: the worker ends, the camera is lost, and the
-program says so and goes on.  (This has been tried by killing the worker and
-by pulling the cable of a Blackfly S, not by a crash of a vendor's library.)
-
-What it costs, and what it cannot do
-------------------------------------
-
-* **A start.**  The worker is a new interpreter that imports QVideo and the
-  vendor's library: 3.7 s for OpenCV on the machine that measured it.  The
-  program waits for it, up to 30 s, when it opens the camera.  Nothing else
-  here has been measured: not the copy of each frame into and out of shared
-  memory, nor the delay of a frame or of a setting.  A setting waits for the
-  worker, and the worker answers between frames, so it takes up to one frame
-  time.
-* **Not every frame.**  The program gets the newest frame.  If it is slower
-  than the camera, the frames in between are lost.  A camera in the program
-  hands over the frames of its driver's queue, late.  A recording that needs
-  every frame of a fast camera should be tried, and measured, before it is
-  trusted.
-* **Only what the camera registers.**  Properties and methods that the camera
-  registers cross the process, and so do the node calls that the tree of a
-  GenICam camera makes.  Anything else that the backend's class has stays in
-  the worker.  A property must be a ``bool``, an ``int``, a ``float`` or a
-  ``str``, and a frame must be ``uint8`` or ``uint16``.
-* **Not on Windows.**  There is no file descriptor to give to a child there, so
-  these backends open in the program and have the defect.
-
-How to use it
--------------
-
-Name the backend by its key in :data:`~QVideo.cameras.chooser.BACKENDS`.  The
-noise camera makes an example that runs without hardware:
+The simulated camera makes an example that needs no hardware:
 
 .. code-block:: python
 
@@ -72,39 +31,44 @@ noise camera makes an example that runs without hardware:
        ok, frame = camera.saferead()
        print(ok, camera.name, frame.shape, frame.dtype)
 
-which prints ``True QNoiseCamera (480, 640) uint8``.  For a Flir it is
-``QRemoteCamera('flir', cameraID=1)``.  A camera class that is not in the
-table is named ``'module:Class'``, and ``python='/path/to/python'`` chooses the
-interpreter of the worker, which must have QVideo.  The object is a
-:class:`~QVideo.lib.qcamera.QCamera`, so a
-:class:`~QVideo.lib.qvideosource.QVideoSource`, a
-:class:`~QVideo.lib.qcameratree.QCameraTree` and a recorder use it as they use
-any other.
+It prints ``True QNoiseCamera (480, 640) uint8``.  The names are the keys of
+:data:`~QVideo.cameras.chooser.BACKENDS`.  A camera class that is not there is
+named ``'module:Class'``.
 
-If the worker does not start
-----------------------------
+What it costs
+-------------
 
-Opening raises :exc:`~QVideo.lib.errors.CameraError` with a message that
-begins ``Cannot open the KEY camera``, and the rest says why:
+* **Frames can be lost.**  The program gets the newest frame.  If it is slower
+  than the camera, it does not see the frames in between.  Before you trust a
+  recording that needs every frame, try it and look at the ``index`` of the
+  frames.
+* **It takes longer to open.**  The second process has to load QVideo and the
+  library of the camera, which took 3.7 s for OpenCV on one machine.
+* **A setting takes up to one frame time**, because the camera answers between
+  frames.
+* **Only properties and methods that the camera registers are available.**
+  Anything else that the class of the camera has stays in the other process.
+* **It does not work on Windows**, where these cameras open in the program.
 
-* The camera's own message, for example that no camera was found or that the
-  GenTL producer is missing.  A message that is not a ``CameraError`` (a
-  bug, or a key that the table does not have) prints the traceback of the
-  worker on the terminal of the program as well.
-* ``it did not answer``: the worker took more than 30 s.  The vendor's library
-  may be waiting for a camera or a driver.
-* ``the worker died``: the process ended before it said anything, for example
-  because the interpreter does not have QVideo or the vendor's library.
+If the library of the camera crashes, only the second process ends.  The
+camera is reported as lost, and the program goes on.
 
-To see the error as the vendor's library gives it, create the class in the
-program, as in ``QFlirCamera()``: nothing is in between.  The worker logs under
-``QVideo.remote.worker`` and writes to the terminal that the program was
-started from.
+If the camera does not open
+---------------------------
 
-The protocol
-------------
+:exc:`~QVideo.lib.errors.CameraError` begins with ``Cannot open the KEY
+camera`` and goes on with the reason:
 
-How the two processes talk, what is guaranteed about frames and what is not,
-and what happens when either of them dies, is written once, in
-:mod:`QVideo.lib.remote.protocol`.  Read it before writing a backend that
-needs the worker, or changing the proxy.
+* **The message of the camera**, such as that no camera was found or that the
+  producer is missing.  For an unexpected error, the traceback is printed in
+  the terminal.
+* ``it did not answer``: nothing happened for 30 s.  The library may be
+  waiting for a camera or a driver.
+* ``the worker died``: the process ended at once, for example because its
+  Python does not have QVideo or the library of the camera.
+
+To see the error itself, open the camera in the program:
+``QBaslerCamera()``.
+
+:mod:`QVideo.lib.remote.protocol` describes how the two processes talk.  Read
+it before you write a backend that needs this.

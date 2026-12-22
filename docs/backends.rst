@@ -40,6 +40,89 @@ you can read it, run it and copy it:
 
 ----
 
+A complete example
+------------------
+
+This camera makes a moving gradient.  It is short, but it is a real backend
+that passes the conformance suite.  Replace the bodies of ``_initialize``,
+``_deinitialize`` and ``read`` with calls to your SDK to make it yours.  The
+next section explains what each part must do.
+
+.. code-block:: python
+
+   import time
+   import numpy as np
+   from QVideo.lib import QCamera
+
+
+   class QGradientCamera(QCamera):
+
+       '''A camera that makes a moving gradient (no hardware).'''
+
+       def __init__(self, *args, cameraID: int = 0, **kwargs) -> None:
+           super().__init__(*args, **kwargs)
+           self._width = 640
+           self._height = 480
+           self._fps = 30.
+           self._gain = 1.
+           register = self.registerProperty
+           register('width', ptype=int)
+           register('height', ptype=int)
+           register('fps', ptype=float, minimum=1., maximum=100.)
+           register('gain', ptype=float, minimum=0., maximum=2.)
+           self.open()
+
+       def _initialize(self) -> bool:
+           self._frames = 0
+           return True
+
+       def _deinitialize(self) -> None:
+           pass
+
+       def read(self) -> QCamera.CameraData:
+           if not self.isOpen():
+               return False, None
+           time.sleep(1. / self._fps)
+           x = np.linspace(0., 255. * self._gain, self._width)
+           image = np.roll(x, self._frames)[None, :].repeat(self._height, 0)
+           self._frames += 1
+           return True, np.clip(image, 0, 255).astype(np.uint8)
+
+The camera opens itself at the end of ``__init__``.  Each property is stored in
+an attribute with an underscore (``_width``), which is what
+``registerProperty`` uses if you give it no getter and setter.
+
+The controls need only a few lines, which make the camera if there is none:
+
+.. code-block:: python
+
+   from QVideo.lib import QCameraTree
+
+
+   class QGradientTree(QCameraTree):
+
+       def __init__(self, *args, camera=None, cameraID: int = 0,
+                    **kwargs) -> None:
+           camera = camera or QGradientCamera()
+           super().__init__(camera, *args, **kwargs)
+
+Try it:
+
+.. code-block:: python
+
+   from qtpy import QtWidgets
+   from QVideo.screens import QVideoScreen
+
+   app = QtWidgets.QApplication([])
+   tree = QGradientTree().start()
+   screen = QVideoScreen()
+   screen.source = tree.source
+   screen.show()
+   tree.show()
+   app.exec()
+
+----
+
 The contract
 ------------
 
@@ -218,140 +301,31 @@ it has something to say:
 When the device goes
 ~~~~~~~~~~~~~~~~~~~~
 
-A USB cable is pulled, a network camera loses power.  QVideo does not
-reconnect: the program carries on with the last frame on the screen, and
-the user restarts it to use the camera again.  What it does need is a camera
-that fails once, tells the user, and then answers quietly, instead of
-raising on every control and reading as fast as the processor allows.
+Somebody pulls the cable, or a network camera loses power.  QVideo does not
+reconnect: the last frame stays on the screen, and the user restarts the
+program to use the camera again.  Your part is to say so once.
 
-Call ``self._deviceLost(reason)`` from the place where your backend learns
-that the device is *gone*, not for an error that a working device reports.
-It closes the camera, logs one error and emits
-:attr:`~QVideo.lib.qcamera.QCamera.lost`, which the source passes on, the
-control tree answers by disabling its controls and
-:class:`~QVideo.qcamcorder.QCamcorder` by saying so.  A recording that is
-running is stopped by its :class:`~QVideo.dvr.qrecorder.QRecorder`, which keeps
-the frames recorded so far and reports the reason through ``stopped``.  A
-:class:`~QVideo.screens.web.QWebScreen` that has the camera tells its pages
-(they show "camera lost" in place of the frame counter), takes control back
-from the browser that has it and offers no control after that.  Afterwards
-``saferead()`` returns ``(False, None)``, ``get`` returns ``None``, and
-``set`` and ``execute`` log a warning and do nothing.
+Call ``self._deviceLost(reason)`` where your backend learns that the device is
+*gone*.  It closes the camera, logs one error and emits
+:attr:`~QVideo.lib.qcamera.QCamera.lost`.  Everything else follows from that
+signal: the controls are disabled, a recording stops and keeps its frames, the
+application tells the user, and a web page says "camera lost".
+
+The hard part is to know what means "gone".  A read that times out does not: a
+camera that waits for a trigger also returns nothing.  Find the signal that
+your library gives, and test it by pulling a cable.  The backends that exist
+show three ways:
+
+* ``QVivaCamera``: the end of the stream is the loss.
+* ``QGenicamCamera``: its library reports only timeouts, so after a failed read
+  it asks for a value that the camera keeps itself, such as its temperature.  A
+  camera that does not answer is gone.
+* ``QOpenCVCamera``: there is no signal at all, so a live camera that sends no
+  frame for ``lossTimeout`` seconds (2) is lost.
 
 If ``read()`` raises, the source treats the camera as lost and gives the
 exception as the reason.  Catch the errors that your camera survives, and
 return ``(False, None)`` for them.
-
-Be careful about what means "gone".  A read that times out is not: a
-camera that waits for a trigger or exposes for seconds also returns
-nothing.  ``QVivaCamera`` treats the end of the stream as the loss, because
-a live stream raises when it has no frame and only returns ``None`` when
-the device has gone, after the error that says why.  ``QOpenCVCamera`` has
-no such signal (OpenCV raises nothing, and a video file also ends with
-failed reads), so it uses time: a camera that is live, not a file, and has
-sent no frame for ``lossTimeout`` seconds (2, or ``None`` for never) is
-lost.  Find the signal that your library gives, and test it by pulling a
-cable.
-
-``QGenicamCamera`` (Harvesters) gets no such signal either: the producer
-reports an unplugged camera as timeouts for ever.  What changes is that the
-nodes which the camera keeps itself (``DeviceUptime``, a temperature) raise
-on a read while the cached ones go on answering.  So after a read that fails
-it reads one of those, and a camera that does not answer is lost (tried by
-pulling the cable of a Blackfly S; the loss was reported 1.3 s after the last
-frame).  A camera with no such node cannot be told, and is never lost.
-
-A camera in a process of its own (:class:`~QVideo.lib.remote.camera.QRemoteCamera`,
-which the Basler, IDS, MV and VimbaX backends use on macOS and Linux) is lost
-in either of two ways: its camera in the worker calls ``_deviceLost``, and the worker says
-so; or the worker itself ends.  The proxy then does what any camera does: its
-next read closes it, logs one error and emits ``lost``.
-
-----
-
-A complete example
-------------------
-
-This camera synthesizes a moving gradient.  It is short, but it is a real
-backend: it passes the conformance suite, and it works in the camcorder and
-in a notebook.  Replace the body of ``read`` and ``_initialize`` with calls
-to your SDK to make it yours.
-
-.. code-block:: python
-
-   import time
-   import numpy as np
-   from QVideo.lib import QCamera
-
-
-   class QGradientCamera(QCamera):
-
-       '''A camera that makes a moving gradient (no hardware).'''
-
-       def __init__(self, *args, cameraID: int = 0, **kwargs) -> None:
-           super().__init__(*args, **kwargs)
-           self._width = 640
-           self._height = 480
-           self._fps = 30.
-           self._gain = 1.
-           register = self.registerProperty
-           register('width', ptype=int)
-           register('height', ptype=int)
-           register('fps', ptype=float, minimum=1., maximum=100.)
-           register('gain', ptype=float, minimum=0., maximum=2.)
-           self.open()
-
-       def _initialize(self) -> bool:
-           self._frames = 0
-           return True
-
-       def _deinitialize(self) -> None:
-           pass
-
-       def read(self) -> QCamera.CameraData:
-           if not self.isOpen():
-               return False, None
-           time.sleep(1. / self._fps)
-           x = np.linspace(0., 255. * self._gain, self._width)
-           image = np.roll(x, self._frames)[None, :].repeat(self._height, 0)
-           self._frames += 1
-           return True, np.clip(image, 0, 255).astype(np.uint8)
-
-``width``, ``height`` and ``fps`` use the short form of ``registerProperty``
-(the attributes ``_width``, ``_height`` and ``_fps``), so there is no getter
-or setter to write.  Because ``read`` returns a freshly computed array
-every time, the frames are independent.
-
-The controls are the same for every backend.  A backend needs no class to
-run its camera in a thread, because
-:class:`~QVideo.lib.qvideosource.QVideoSource` runs any camera:
-
-.. code-block:: python
-
-   from QVideo.lib import QCameraTree
-
-
-   class QGradientTree(QCameraTree):
-
-       def __init__(self, *args, camera=None, cameraID: int = 0,
-                    **kwargs) -> None:
-           camera = camera or QGradientCamera()
-           super().__init__(camera, *args, **kwargs)
-
-Try it:
-
-.. code-block:: python
-
-   from qtpy import QtWidgets
-   from QVideo.screens import QVideoScreen
-
-   app = QtWidgets.QApplication([])
-   tree = QGradientTree().start()
-   screen = QVideoScreen()
-   screen.source = tree.source
-   screen.show()
-   tree.show()
-   app.exec()
 
 ----
 
@@ -418,7 +392,8 @@ documentation find your backend:
    earlier entries first, and the synthetic Noise camera stays last.
 2. ``qcamcorder.py``: add the flag to the list in the module docstring.
 3. ``demos/__init__.py``: add the flag to the list in its docstring.
-4. ``docs/api/cameras.rst``: add an ``automodule`` entry.
+4. ``docs/api/cameras.rst``: add an ``automodule`` entry, and a row to the
+   table of ``docs/compatibility.rst``.
 
 Also add the package to the ``packages`` and ``package-dir`` tables in
 ``pyproject.toml``, and an optional dependency (an *extra*) that installs

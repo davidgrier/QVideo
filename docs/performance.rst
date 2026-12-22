@@ -1,10 +1,19 @@
 Performance
 ===========
 
-How fast QVideo moves, filters and records frames, measured with a script
-that anyone can run.  The numbers belong to one computer and one set of
-libraries (below); another machine will give others, so run the script
-before you rely on a number.
+Measured on a laptop (Apple M1 Pro):
+
+* **QVideo keeps up with the camera.**  It delivered up to 1000 small frames a
+  second, or 120 two-megapixel color frames, and dropped none.  A frame
+  typically reached the interface in a fraction of a millisecond.
+* **Most filters take less than 10 ms for a 1280 x 720 gray frame.**  The
+  artistic ones are too slow for live video.
+* **To record a fast camera without loss, use HDF5.**  It wrote more than 600
+  frames of 1280 x 1024 a second.  For a lossless video file, install PyAV,
+  which wrote 220 to 420.
+
+Another machine gives other numbers, so run the script below before you rely on
+one.
 
 Reproducing
 -----------
@@ -108,18 +117,8 @@ before you blame the software for a low rate: the same camera delivered
 only 200 frames a second, with nothing dropped, before its frame rate was
 raised.
 
-Also measured on hardware, with other programs:
-
-* A FLIR Blackfly S (USB 3) passes the holographic-trapping test of QHOT in
-  the same process as Viva (event-loop median 4.9 ms, 99th percentile
-  8.7 ms, 9.8 holograms a second), and Viva holds no interpreter lock.
-* A Blackfly S (BFS-U3-04S2M-CS) delivered 500 frames a second at 720 x 540
-  through Viva.  ``QCamcorder`` recorded the other 720 x 540 camera at its
-  437 frames a second to an ``.mkv`` file, which was saved at that rate.
-
-The comparison of the Harvesters and Viva backends, with the cost of the
-process that keeps the interpreter lock free, is in :doc:`compatibility`
-(Known issues).
+In another test, ``QCamcorder`` recorded the 720 x 540 camera to an ``.mkv``
+file at its full 437 frames a second.
 
 Filters
 -------

@@ -30,8 +30,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - **The documentation is grouped by what you want to do.**  There are new
-  guides to building an application and to recording, and the API pages are
-  reference only.
+  guides to building an application and to recording, the quickstart builds
+  one program in four steps, and the API pages are reference only.
 - `TODO.md` holds open work only, and `DECISIONS.md` lists what was settled
   and why.
 

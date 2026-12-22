@@ -7,75 +7,45 @@
 [![Documentation](https://app.readthedocs.org/projects/qvideo/badge/?version=latest)](https://qvideo.readthedocs.io/en/latest/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19239402.svg)](https://doi.org/10.5281/zenodo.19239402)
 
-**QVideo** is a framework for integrating video cameras into Qt projects
-(PyQt6 or PyQt5; PySide6 is experimental) for scientific research.  It provides a unified, registration-based property
-system so that every camera backend is controlled through the same API.  Property
-trees, display widgets, and a digital video recorder are built on top of that
-abstraction and require no camera-specific code. Components plug together quickly
-and easily to create robust GUI-enabled machine-vision applications that "just work"
-out of the box. QVideo provides hassle-free support for high frame rates and extended
-bit depths, including pixel-accurate video recording with lossless compression.
-Optional Jupyter integration facilitates rapid prototyping. Web-enabled display and control
-supports remote interaction and collaboration.
+**QVideo** connects scientific cameras to Qt programs (PyQt6 or PyQt5; PySide6
+is experimental).  It shows live video, builds the controls of a camera from
+what the camera can do, filters the frames, records them without loss at high
+frame rates and bit depths, and draws the results of an analysis over them.  A
+program that is written for one camera runs with any other.  QVideo also works
+in a Jupyter notebook, and can show the video and the controls in a web
+browser.
 
 <img src="https://raw.githubusercontent.com/davidgrier/QVideo/main/docs/dvrdemo.png" width="75%" alt="QVideo interface demo">
 
 ## Features
 
-- **Unified camera API** — `QCamera` subclasses expose adjustable parameters
-  via `registerProperty` / `registerMethod`; UI and recording layers consume
-  them without knowing the underlying hardware.
-- **Auto-built property trees** — `QCameraTree` reads the registered property
-  map and builds a `pyqtgraph` parameter tree widget automatically.
-- **Threaded video source** — `QVideoSource` wraps any camera in a `QThread`
-  and emits `newFrame(ndarray, FrameInfo)` at acquisition rate.
-- **Composable filter pipeline** — `VideoFilter` objects run in a
-  `QFilterPipeline` on a worker thread between source and consumers (display,
-  recorder).  A `QFilterRack` lets the user add, reorder and adjust 24
-  filters (smoothing, edges, thresholds, background estimates, calibration
-  and more) while the program runs, and exports the pipeline as a Python
-  function.
-- **Graphical overlays** — `QTrackpyWidget` for live particle tracking and
-  `QYoloWidget` for real-time object detection render markers directly on
-  `QVideoScreen`; composite mode lets the DVR record the annotated scene.
-- **Digital video recorder** — lossless HDF5 (with timestamps) and AVI, MKV
-  and MP4 video, written by PyAV if it is installed (`QVideo[av]`: lossless,
-  16-bit gray) and by OpenCV if not; `QRecorder` and `QPlayer` work without a
-  window, and `QDVRWidget` is their control panel.
-- **Jupyter notebooks** — `await Camera()` chooses a camera and returns a
-  proxy that reads frames, applies filters and shows a live view or camera
-  controls inline, with no window or `QApplication` of your own
-  (`QVideo[jupyter]`).
-- **Live display** — `QVideoScreen` supports mouse-aware graphical overlays
-  for annotations, regions of interest, and user interaction.
-- **Web display and control** — `QWebScreen` serves the frames of a source to
-  browsers, such as a tablet at the bench.  A browser pairs by scanning a QR
-  code, and the operator can let one browser adjust the camera.  Install
-  `QVideo[stream]`; use https (or a tunnel) for anything but a trusted
-  network.
+- **One interface for every camera.**  Webcams, GenICam cameras (FLIR, Basler,
+  IDS, Allied Vision and others) and Raspberry Pi cameras are used in the same
+  way, and their controls are built automatically.
+- **Live video that does not freeze.**  The camera, the filters, the recorder
+  and the analysis each have a thread of their own.
+- **Filters.**  Combine 24 filters while the program runs, and export the
+  result as a Python function.
+- **Recording without loss.**  HDF5 with a timestamp for every frame, or AVI
+  and MKV video, up to 16 bits.
+- **Overlays.**  Locate particles with trackpy or detect objects with YOLO, and
+  record the video with the markers drawn on it.
+- **Notebooks.**  `await Camera()` finds a camera, and `camera.live_view()`
+  shows it in the cell.
+- **Tablets and phones.**  Scan a QR code to watch in a browser.  With the
+  operator's permission, adjust the camera from there.
 
 ## Installation
 
 ```bash
 pip install "QVideo[pyqt6]"
+python -m QVideo              # try it, with a simulated camera
+python -m QVideo -c           # or with a webcam
 ```
 
-### Qt binding
-
-QVideo needs a Qt binding: PyQt6 (recommended) or PyQt5.  The binding is
-an optional extra so that QVideo can use one you already have, such as the
-system packages on a Raspberry Pi, instead of installing a second copy:
-
-```bash
-pip install "QVideo[pyqt6]"   # PyQt6 (recommended)
-pip install "QVideo[pyqt5]"   # PyQt5
-pip install QVideo            # use a binding that is already installed
-```
-
-PySide6 is experimental (`pip install "QVideo[pyside6]"`): interactions with
-core pyqtgraph features appear to cause intermittent crashes, and a filter
-pipeline that is dropped while its camera streams (a change of camera, or the
-end of the program) can crash it.
+QVideo needs a Qt binding: PyQt6 (recommended) or PyQt5 (`QVideo[pyqt5]`).
+`pip install QVideo` installs none and uses the one that you have.  PySide6
+(`QVideo[pyside6]`) is experimental and crashes at random.
 
 ### Raspberry Pi
 
@@ -92,17 +62,21 @@ pip install QVideo
 
 Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 
-### Optional hardware backends
+### Extras
 
-| Backend | Extra | Notes |
-|---------|-------|-------|
-| GenICam cameras | `pip install QVideo[genicam]` | Installs viva-genicam (preferred, `-g`: no vendor SDK or `.cti` file, and it does not hold the interpreter lock) where it has wheels, and harvesters for the vendors' producers (`.cti` files) |
-| GenICam cameras, viva-genicam only | `pip install QVideo[viva]` | The preferred interface alone, without harvesters |
-| Raspberry Pi camera | `pip install QVideo[picamera]` | Requires `picamera2` |
-| Camera names for USB cameras | `pip install QVideo[opencv]` | Uses `cv2-enumerate-cameras`; without it the cameras are listed as "Camera 0" and so on |
-| Video in a web browser or on a tablet | `pip install QVideo[stream]` | Uses `aiohttp` and `segno`: a tablet scans a QR code to watch, and with the operator's permission can change exposure, gain and the like; see the streaming page of the documentation |
-| HDF5 recording (compressed without loss) | `pip install QVideo[dvr]` | Requires `h5py` and `hdf5plugin` |
-| Faster lossless AVI/MKV, 16-bit gray | `pip install QVideo[av]` | Uses PyAV instead of OpenCV when installed |
+| Extra | What it adds |
+|-------|--------------|
+| `viva` | GenICam cameras (USB3 Vision and GigE Vision), with no vendor SDK |
+| `genicam` | The same, and GenICam cameras through the driver of their vendor |
+| `picamera` | Raspberry Pi cameras |
+| `opencv` | The names of USB cameras |
+| `dvr` | HDF5 recording |
+| `av` | Faster lossless AVI and MKV recording, with 16 bit gray |
+| `trackpy`, `yolo` | The overlays (`overlays` installs both) |
+| `jupyter` | Controls and live video in a notebook |
+| `stream` | Video in a web browser or on a tablet |
+
+Combine them: `pip install "QVideo[pyqt6,viva,dvr]"`.
 
 ## Quick start
 
@@ -123,8 +97,10 @@ source.start()
 pg.exec()
 ```
 
-Replace `QNoiseCamera` with `QOpenCVCamera`, `QFlirCamera`, etc. to switch
-hardware — the rest of the code is identical.
+Replace `QNoiseCamera` with `QOpenCVCamera` (from `QVideo.cameras.OpenCV`),
+`QVivaCamera` (from `QVideo.cameras.Viva`) or another camera, and the rest
+stays as it is.  The [quickstart](https://qvideo.readthedocs.io/en/latest/quickstart.html)
+adds controls, filters and a recorder to this program.
 
 ## In a Jupyter notebook
 
@@ -148,41 +124,21 @@ frame = camera.read()                          # a (filtered) NumPy array
 [Jupyter chapter](https://qvideo.readthedocs.io/en/latest/jupyter.html) for
 details, including what to do if widgets show up as text.
 
-## Camera backends
+## Cameras
 
-| Backend | Class | Hardware |
-|---------|-------|----------|
-| `cameras/Noise` | `QNoiseCamera` | Synthetic — no hardware required |
-| `cameras/OpenCV` | `QOpenCVCamera` | USB webcams via OpenCV |
-| `cameras/Genicam` | `QGenicamCamera` | Abstract base for all GenICam/GigE Vision cameras |
-| `cameras/Flir` | `QFlirCamera` | FLIR cameras via GenICam (Spinnaker GenTL producer) |
-| `cameras/Basler` | `QBaslerCamera` | Basler cameras via GenICam (pylon GenTL producer) |
-| `cameras/IDS` | `QIDSCamera` | IDS Imaging cameras via GenICam |
-| `cameras/MV` | `QMVCamera` | Any GenICam camera via MATRIX VISION mvGenTLProducer |
-| `cameras/Vimbax` | `QVimbaXCamera` | Allied Vision cameras via VimbaX GenTL producer |
-| `cameras/Viva` | `QVivaCamera` | Any GenICam camera via viva-genicam (preferred; no producer) |
-| `cameras/Picamera` | `QPicamera` | Raspberry Pi camera module |
+| Camera | Flag | Tested on |
+|--------|------|-----------|
+| USB webcam (OpenCV) | `-c` | macOS, Ubuntu, Raspberry Pi OS |
+| Any GenICam camera (viva-genicam) | `-g` | macOS, Ubuntu |
+| FLIR, with Spinnaker | `-f` | macOS, Ubuntu |
+| Raspberry Pi camera module | `-p` | Raspberry Pi OS |
+| Basler, IDS, Allied Vision, MATRIX VISION, with their SDKs | `-b`, `-i`, `-v`, `-m` | not tested |
 
-## Compatibility
+Nothing has been tested on Windows.
+[Choosing a camera](https://qvideo.readthedocs.io/en/latest/compatibility.html)
+has the versions, and what each camera needs.
 
-Verified on real hardware (the unit tests mock all hardware):
-
-| Backend | macOS | Ubuntu | Raspberry Pi OS | Windows |
-|---------|-------|--------|-----------------|---------|
-| OpenCV | 14 – 26 | 24.04 | tested | not tested |
-| FLIR (GenICam) | 14 – 26 | 24.04 | — | not tested |
-| Viva (GenICam, `-g`) | 26 | 24.04 | — | not tested |
-| Raspberry Pi camera | — | — | tested (Pi 5) | — |
-
-On macOS 26.7.1 (Tahoe), the OpenCV backend was tested with OpenCV
-5.0.0_11 and the FLIR backend with Spinnaker SDK 4.4.0.246.  Other combinations are expected to work but have not been
-checked.  See the [documentation](https://qvideo.readthedocs.io) for
-details.
-
-QVideo itself is pure Python and is tested on Python 3.11 – 3.14.  The
-newest Python release may lag: Python 3.15 is run in CI as an
-allowed-failure job because some dependencies (e.g. scipy) do not yet
-publish wheels for it.
+QVideo is tested with Python 3.11 to 3.14.
 
 ## Writing a new camera backend
 
@@ -224,8 +180,9 @@ class MyCamera(QCamera):
 Every camera registers `width`, `height` and `fps`, which the screen and the
 recorder use; add whatever else your camera can adjust.  That is all:
 `QCameraTree(MyCamera())` shows the controls of the camera, and its `source`
-supplies the frames.  `read()` returns `(False, None)` when there is no frame;
-if it raises, the camera is closed and reported as lost.
+supplies the frames.
+[Writing a camera backend](https://qvideo.readthedocs.io/en/latest/backends.html)
+explains the rest.
 
 ## Filters
 
@@ -247,13 +204,12 @@ builds one without a window.
 ## Overlays
 
 Overlays render analysis results directly on the live `QVideoScreen`.  Each
-needs its own optional packages: `pip install QVideo[trackpy]` for the trackpy
-overlay, `pip install QVideo[yolo]` for the YOLO overlay (an ONNX model run
-by OpenCV: no PyTorch), or `pip install QVideo[overlays]` for both.
+needs its own extra: `trackpy`, `yolo` (an ONNX model run by OpenCV, with no
+PyTorch), or `overlays` for both.
 
 | Overlay | Class | Description |
 |---------|-------|-------------|
-| Particle tracking | `QTrackpyWidget` | Live particle detection and tracking using `trackpy` |
+| Particle tracking | `QTrackpyWidget` | Live particle detection using `trackpy` |
 | Object detection | `QYoloWidget` | Real-time bounding-box detection using YOLO (ONNX, run by OpenCV) |
 
 ## Acknowledgements

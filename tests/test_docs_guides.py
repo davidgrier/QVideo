@@ -1,4 +1,5 @@
 '''The examples in the guides must work as they are printed.'''
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -98,6 +99,23 @@ class TestExtending(unittest.TestCase):
             with formats.openVideo(path) as video:
                 self.assertEqual(len(video), 5)
                 self.assertEqual(video[0].shape, (480, 640, 3))
+
+
+    def test_the_exported_code_does_what_the_filter_does(self):
+        gain = names('extending.rst', 'def to_code')['BrightnessFilter'](2.)
+        code = gain.to_code()
+        known = {'image': GRAY}
+        exec('\n'.join([*code.imports, *code.lines]), known)
+        np.testing.assert_array_equal(known['image'], gain(GRAY))
+
+
+class TestRemote(unittest.TestCase):
+
+    @unittest.skipIf(sys.platform == 'win32', 'there is no worker')
+    def test_the_example_prints_what_the_page_says(self):
+        result = run(block('remote.rst', "QRemoteCamera('noise')"))
+        self.assertEqual(result.stdout.strip(),
+                         'True QNoiseCamera (480, 640) uint8', result.stderr)
 
 
 class TestApplications(unittest.TestCase):

@@ -4,7 +4,7 @@
 GenICam stack written in Rust that speaks USB3 Vision and GigE Vision
 itself.  It needs no vendor SDK and no ``.cti`` file, and it releases the
 interpreter lock while it waits for a frame.  It is the preferred interface
-to GenICam cameras (see the compatibility page of the documentation).
+to GenICam cameras (see "Choosing a camera" in the documentation).
 
 Requires the ``viva-genicam`` package::
 

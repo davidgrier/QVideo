@@ -92,27 +92,10 @@ export or hook only when you mean to keep it.
 ## Adding a camera backend
 
 Read **[Writing a camera backend](docs/backends.rst)**.  It explains the
-contract that a camera must satisfy and walks through a complete example.
-In outline:
-
-1. Create `cameras/<Name>/` with `_camera.py` (`Q<Name>Camera`),
-   `_tree.py` (`Q<Name>Tree`) and `__init__.py`.  A source is not needed:
-   `QVideoSource(camera)` runs any camera.  The
-   camera subclasses `QCamera` and implements `_initialize`,
-   `_deinitialize` and `read`, and registers its adjustable parameters
-   with `registerProperty`.  `cameras/Noise` is the reference.
-2. Register it in `cameras/chooser.py` (with its command-line flag),
-   `qcamcorder.py`, `demos/__init__.py` and `docs/api/cameras.rst`.
-3. Add `tests/test_conformance_<name>.py`: mix `CameraConformance`
-   (`tests/conformance.py`) into a `TestCase` that makes your camera on a
-   **simulated device**.  The suite states what the rest of QVideo relies
-   on; fix the camera, not the check.
-4. Add `tests/test_q<name>camera.py` for what is specific to your camera.
-
-If the hardware SDK is an optional dependency, import it inside
-`try/except (ImportError, ModuleNotFoundError)` together with every name
-derived from it, and tell the user what to install when it is missing
-(`DriverError`) or when the camera is not found (`DeviceError`).
+contract that a camera must satisfy, walks through a complete example, and ends
+with a checklist.  Two things matter most: the camera passes the conformance
+suite (`tests/conformance.py`), and it does so on a **simulated device**, so
+that anyone can test it.
 
 You may not own every camera that you add support for.  Say in the pull
 request what you tested on hardware and what is only tested against a mock;
@@ -120,15 +103,9 @@ we record that in `docs/compatibility.rst`.
 
 ## Adding a filter
 
-Subclass `VideoFilter` (in `lib/videofilter.py`).  A filter is plain
-Python: it has no Qt in it, so it runs without a `QApplication` and pickles.
-A stateless filter overrides `process(frame)`; a filter that keeps state
-overrides `add` and `get`.  If the filter has controls, add its widget, a
-`QVideoFilter` subclass in the same module that names the filter with the
-class attribute `filterClass`.  `filters/invert.py` is a minimal example, and
-`docs/extending.rst` walks through writing filters and overlays.  Filters
-live in `filters/`.  The filter pipeline runs them on a worker thread, so a
-slow filter does not freeze the display.
+Read **[Writing filters and overlays](docs/extending.rst)**.
+`filters/invert.py` is the shortest example.  Export the filter and its widget
+from `filters/__init__.py`, and add tests.
 
 ## Coding conventions
 

@@ -53,7 +53,7 @@ class TestQABCMeta(unittest.TestCase):
 
     def test_framework_base_classes_use_it(self):
         for cls in (QCamera, QVideoReader, QVideoWriter):
-            self.assertIs(type(cls), QABCMeta, cls.__name__)
+            self.assertIsInstance(cls, QABCMeta, cls.__name__)
 
 
 if __name__ == '__main__':  # pragma: no cover

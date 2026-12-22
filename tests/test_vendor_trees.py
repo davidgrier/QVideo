@@ -258,7 +258,8 @@ class TestVendorDefaults(unittest.TestCase):
              patch.object(type(cam), 'settings',
                           new_callable=unittest.mock.PropertyMock) as prop:
             QFlirTree(camera=cam)
-        prop.assert_called_once_with({name: 1})
+        assigned = [call for call in prop.mock_calls if call.args]
+        self.assertEqual(assigned, [unittest.mock.call({name: 1})])
 
     def test_every_genicam_tree_starts_with_gamma_one_and_off(self):
         from QVideo.cameras.IDS import QIDSTree

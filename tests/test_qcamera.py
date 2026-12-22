@@ -384,10 +384,12 @@ class TestSetattr(unittest.TestCase):
         with self.assertLogs('QVideo.lib.qcamera', level='WARNING'):
             cam.color = True
 
-    def test_unregistered_attribute_assignment_sets_python_attribute(self):
+    def test_an_alias_is_a_known_name(self):
         cam = open_camera()
-        cam.custom_attr = 'hello'
-        self.assertEqual(cam.custom_attr, 'hello')
+        cam.aliases['rate'] = 'fps'
+        cam.rate = 12.
+        self.assertEqual(cam.get('fps'), 12.)
+        self.assertIn('rate', dir(cam))
 
     def test_internal_attribute_set_directly(self):
         cam = open_camera()
@@ -404,6 +406,11 @@ class TestSetattr(unittest.TestCase):
 
 
 class TestActualFps(unittest.TestCase):
+
+    def test_the_rate_of_a_closed_camera_is_zero(self):
+        cam = open_camera()
+        cam.close()
+        self.assertEqual(cam.actualFps, 0.)
 
     def test_it_is_the_requested_rate_by_default(self):
         self.assertEqual(open_camera().actualFps, 30.)

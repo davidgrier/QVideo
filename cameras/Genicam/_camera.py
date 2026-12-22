@@ -510,7 +510,7 @@ class QGenicamCamera(QCamera):
                     continue
                 if value > 0.:
                     return value
-        return self.fps
+        return super().actualFps
 
     # ------------------------------------------------------------------
     # Properties: what the camera offers and how to read and write it

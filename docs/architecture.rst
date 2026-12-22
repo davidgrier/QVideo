@@ -41,7 +41,10 @@ A :class:`~QVideo.lib.qcamera.QCamera` opens the device, reads a frame, and
 rest of QVideo work with a camera that it knows nothing about: the controls
 (:class:`~QVideo.lib.qcameratree.QCameraTree`), the notebook and the web page
 are all built from the list of properties.  A registered property is also an
-attribute, so ``camera.exposure = 5`` works.
+attribute, so ``camera.exposure = 5`` works, and a misspelled name raises
+``AttributeError`` instead of being lost.  For the same reason a camera takes
+no new public attributes once it has been made: one that needs more is a
+subclass.
 
 A camera has two frame rates.  ``fps`` is the rate that was asked for, and
 :attr:`~QVideo.lib.qcamera.QCamera.actualFps` is the rate that the camera says

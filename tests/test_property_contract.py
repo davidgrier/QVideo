@@ -160,6 +160,54 @@ class TestPropertyContract(unittest.TestCase):
         self.device.execute('reset')
         self.assertEqual(self.calls, ['reset'])
 
+    # -- properties as attributes ------------------------------------
+
+    def test_a_property_is_an_attribute(self):
+        self.device.power = 7.
+        self.assertEqual(self.device.power, 7.)
+        self.assertEqual(self.values['power'], 7.)
+        self.assertNotIn('power', self.device.__dict__)
+        self.assertIn('power', dir(self.device))
+
+    def test_a_misspelled_attribute_is_an_error(self):
+        with self.assertRaisesRegex(AttributeError, 'powre') as caught:
+            self.device.powre = 7.
+        self.assertEqual(caught.exception.name, 'powre')
+        self.assertIs(caught.exception.obj, self.device)
+        with self.assertRaisesRegex(AttributeError, 'powre'):
+            self.device.powre
+        self.assertEqual(self.calls, [])
+
+    def test_a_private_attribute_may_be_new(self):
+        self.device._note = 'x'
+        self.assertEqual(self.device._note, 'x')
+
+    def test_a_constructor_may_add_an_attribute(self):
+
+        class Special(type(self.device)):
+            def __init__(self):
+                super().__init__()
+                self.note = 'x'
+
+        device = Special()
+        self.addCleanup(device.close)
+        device.note = 'y'
+        self.assertEqual(device.note, 'y')
+        with self.assertRaises(AttributeError):
+            device.other = 'x'
+
+    def test_an_attribute_of_a_closed_device_is_none(self):
+        self.device.close()
+        self.assertIsNone(self.device.power)
+        with self.assertLogsOnce('WARNING'):
+            self.device.power = 1.
+        self.assertEqual(self.calls, [])
+
+    def test_a_read_only_attribute_is_not_set(self):
+        with self.assertLogsOnce('WARNING'):
+            self.device.heat = 1.
+        self.assertEqual(self.device.heat, 40.)
+
     # -- what it does not do -----------------------------------------
 
     def test_an_unknown_name_is_an_error_in_the_log(self):

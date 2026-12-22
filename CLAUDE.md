@@ -164,7 +164,9 @@ watched nodes, both only after a write to a watched feature and while an
 `...Auto` mode is on; a camera in a worker reports through a `changes`
 event that `QRemoteCamera` re-emits. `__getattr__`
 delegates attribute access (`camera.fps`) to registered getters, so subclasses
-do not need explicit Python properties for every camera parameter.  A
+do not need explicit Python properties for every camera parameter; a new
+public attribute can be added by a constructor only, so that a misspelled name
+raises (`_CameraMeta` marks a finished camera).  A
 backend whose properties have the names of a standard (GenICam's `Width`)
 lists the shared lowercase names (`width`, `height`, `fps`) in
 `camera.aliases`; an alias works as an attribute and in `get`, `set` and

@@ -34,6 +34,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **A misspelled property is an error.**  `camera.exposuer = 5` raises
+  `AttributeError` (and names a similar property); it used to make a new
+  attribute, and the camera was not told.  A script that keeps its own
+  attribute on a camera (`camera.note = ...`) must use a private name
+  (`_note`) or a subclass, whose constructor may add attributes.
+- A property that is read as an attribute of a closed camera (`camera.fps`) is
+  `None`, as it is with `get()`.  Tab completion lists the properties.
 - **The valid values of a text property are its `choices`**, as in
   QInstrument, and no longer its `limits`, which sounds like a range:
   `registerProperty('mode', ..., choices=['mono', 'color'])`.  `limits` still

@@ -139,7 +139,17 @@ class PropertySpec(MutableMapping):
                 f'writable={self.setter is not None}, {self.meta})')
 
 
-class QCamera(QtCore.QObject, metaclass=QABCMeta):
+class _CameraMeta(QABCMeta):
+
+    '''Marks a camera whose constructors, all of them, have finished.'''
+
+    def __call__(cls, *args, **kwargs):
+        camera = super().__call__(*args, **kwargs)
+        camera.__dict__['_isComplete'] = True
+        return camera
+
+
+class QCamera(QtCore.QObject, metaclass=_CameraMeta):
 
     '''Abstract base class for camera devices.
 
@@ -159,7 +169,10 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
     Registered properties are accessible both through the explicit
     :meth:`get` / :meth:`set` API and as ordinary Python attributes —
     reads (``camera.fps``) and writes (``camera.fps = 30``) are both
-    routed through the registered getter and setter.
+    routed through the registered getter and setter.  A misspelled name
+    (``camera.fsp = 30``) raises ``AttributeError``: once a camera has been
+    constructed, no public attribute can be added to it.  A camera that
+    needs more is a subclass.
 
     A camera has two frame rates, as GenICam does: ``fps`` is the rate that
     was asked for, and :attr:`actualFps` is the rate that the camera
@@ -294,9 +307,10 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         This is ``fps``, the rate that was asked for, unless a subclass can
         learn what the hardware really does (a camera may deliver less than
         it was asked for, for example when its exposure is long or its
-        buffers overrun).  It is read-only: set ``fps``.
+        buffers overrun).  It is read-only: set ``fps``.  A rate that
+        cannot be read, as when the camera is closed, is 0.
         '''
-        return cast(float, self.fps)
+        return cast(float, self.fps or 0.)
 
     def __getattr__(self, name: str) -> object:
         '''Delegate attribute lookup to registered property getters.
@@ -304,23 +318,25 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         Allows ``camera.fps``, ``camera.width``, etc. to work without
         declaring explicit Python properties for every camera parameter.
         An alias (see :attr:`aliases`) reads the property that it stands
-        for.  Only called when normal attribute lookup has already failed.
+        for.  A property of a closed camera is ``None``.  Only called when
+        normal attribute lookup has already failed.
         '''
         if 'properties' in self.__dict__:
             key = self._canonical(name)
             if key in self.properties:
-                return self.properties[key].getter()
-        raise AttributeError(
-            f"'{type(self).__name__}' object has no attribute '{name}'")
+                return self.properties[key].getter() if self._isOpen else None
+        raise self._noAttribute(name)
 
     def __setattr__(self, name: str, value) -> None:
         '''Delegate attribute assignment to registered property setters.
 
         Routes ``camera.fps = 30`` through :meth:`set` (serialized with
-        reads) for any name in ``properties`` or ``aliases``.  All other
-        names, including internal backing attributes and Qt object
-        attributes, fall through to ``super().__setattr__``.  Whether the
+        reads) for any name in ``properties`` or ``aliases``.  Whether the
         value is coerced to the type of the property is up to its setter.
+
+        Any other name must exist already, so that a misspelled one is not
+        lost: a new public attribute can be added only by a constructor.
+        Private names (``_name``) are free.
 
         The ``'properties' in self.__dict__`` guard ensures that writes
         during ``__init__`` (before ``properties`` is created) are always
@@ -329,8 +345,28 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         if ('properties' in self.__dict__
                 and self._canonical(name) in self.properties):
             self.set(name, value)
+        elif self._isNew(name):
+            raise self._noAttribute(name)
         else:
             super().__setattr__(name, value)
+
+    def __dir__(self) -> list[str]:
+        '''List the properties too, for tab completion.'''
+        return [*super().__dir__(), *self.__dict__.get('properties', ()),
+                *self.__dict__.get('aliases', ())]
+
+    def _isNew(self, name: str) -> bool:
+        '''Return whether assigning *name* would add a public attribute.'''
+        return ('_isComplete' in self.__dict__
+                and not name.startswith('_')
+                and name not in self.__dict__
+                and not hasattr(type(self), name))
+
+    def _noAttribute(self, name: str) -> AttributeError:
+        '''Return the error for *name*; Python adds a similar name.'''
+        return AttributeError(
+            f"'{type(self).__name__}' object has no attribute '{name}'",
+            name=name, obj=self)
 
     def _canonical(self, name: str) -> str:
         '''Return the property that *name* stands for.'''

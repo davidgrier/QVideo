@@ -417,7 +417,7 @@ class QVivaCamera(QCamera):
                 value = self.properties[name].getter()
                 if value and value > 0.:
                     return float(value)
-        return self.fps
+        return super().actualFps
 
     # ------------------------------------------------------------------
     # Streaming

@@ -50,16 +50,24 @@ frame rate in frames per second.  A
 :class:`~QVideo.screens.qvideoscreen.QVideoScreen`, which is how a recording
 can hold the filtered frames or the composite scene.
 
-A script records 300 frames of a camera like this::
+A script records 300 frames of a camera like this.  A recorder is a Qt
+object, so it needs an application and its event loop, though no window:
 
+.. code-block:: python
+
+    from qtpy.QtCore import QCoreApplication
     from QVideo.cameras.Noise import QNoiseCamera
     from QVideo.lib import QVideoSource
     from QVideo.dvr import QRecorder
 
+    app = QCoreApplication([])
     source = QVideoSource(QNoiseCamera())
     recorder = QRecorder(source)
+    recorder.recording.connect(lambda on: on or app.quit())
     source.start()
     recorder.start('noise.h5', nframes=300)
+    app.exec()                      # until the recording ends
+    source.stop()
 
 QDVRWidget
 ----------

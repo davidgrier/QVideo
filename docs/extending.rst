@@ -213,8 +213,8 @@ The key points:
 
 - ``super()._setupUi()`` must be called first — it creates ``self._layout``
   and configures the group box.
-- ``self.videoFilter`` is the :class:`~QVideo.lib.videofilter.VideoFilter` instance
-  passed to the constructor.
+- ``self.videoFilter`` is the filter that the widget controls, an instance of
+  ``filterClass``.
 - Use :class:`pyqtgraph.SpinBox` instead of :class:`~pyqtgraph.Qt.QtWidgets.QDoubleSpinBox`
   for numeric controls — it integrates more naturally with the pyqtgraph UI style.
 
@@ -473,6 +473,7 @@ The example below marks the brightest pixel in each frame with a crosshair:
    from qtpy import QtCore
    import pyqtgraph as pg
    from QVideo.lib import QOverlayWidget
+   from QVideo.lib.imageops import grayscale
    from QVideo.lib.videotypes import Image
 
 
@@ -482,7 +483,7 @@ The example below marks the brightest pixel in each frame with a crosshair:
 
        @QtCore.Slot(np.ndarray)
        def process(self, image: Image) -> None:
-           gray = np.mean(image, axis=2) if image.ndim == 3 else image
+           gray = grayscale(image)
            row, col = np.unravel_index(np.argmax(gray), gray.shape)
            self.newData.emit((col, row))   # (x, y) in pixel coords
 
@@ -571,18 +572,16 @@ Composite recording
 ~~~~~~~~~~~~~~~~~~~
 
 When ``screen.composite = True``, :attr:`~QVideo.screens.qvideoscreen.QVideoScreen.newFrame`
-emits the fully rendered scene — video *and* all overlay markers — as an
-``(H, W, 4)`` RGBA array.  Connect that signal to a DVR writer to record
-the annotated video:
+emits the rendered scene, the video *and* the markers of the overlays, as an
+``(H, W, 3)`` RGB array.  A screen can be the source of a recorder, so this
+records the annotated video:
 
 .. code-block:: python
 
-   from QVideo.dvr import QHDF5Writer
+   from QVideo.dvr import QRecorder
 
    screen.composite = True
-   fps = screen.fps or 24
-   writer = QHDF5Writer('annotated.h5', fps=fps)
-   screen.newFrame.connect(writer.write)
-   # call writer.close() or connect finished signal when done
+   recorder = QRecorder(screen)
+   recorder.start('annotated.mkv', nframes=300)
 
-Set ``screen.composite = False`` to revert to recording raw (unannotated) frames.
+Set ``screen.composite = False`` to get the frames without the markers.

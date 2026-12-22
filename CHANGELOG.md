@@ -20,6 +20,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   next frame is tried, for every overlay.
 - The example camera in the README opens itself and has a size and a frame
   rate, as every backend does, and the tests run it.
+- **Examples in the documentation that did not work.**  The recipe for the
+  Raspberry Pi AI camera passed a source where `QCamcorder` takes a camera
+  tree, and the script that records a camera had no event loop, so it
+  recorded nothing.  The tests now run the examples of the guides.
 
 ## [4.32.0] — 2026-12-20
 

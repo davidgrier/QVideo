@@ -262,8 +262,8 @@ pulling the cable of a Blackfly S; the loss was reported 1.3 s after the last
 frame).  A camera with no such node cannot be told, and is never lost.
 
 A camera in a process of its own (:class:`~QVideo.lib.remote.camera.QRemoteCamera`,
-which the Harvesters backends use on macOS and Linux) is lost in either of two
-ways: its camera in the worker calls ``_deviceLost``, and the worker says
+which the Basler, IDS, MV and VimbaX backends use on macOS and Linux) is lost
+in either of two ways: its camera in the worker calls ``_deviceLost``, and the worker says
 so; or the worker itself ends.  The proxy then does what any camera does: its
 next read closes it, logs one error and emits ``lost``.
 

@@ -40,6 +40,16 @@ work on a small screen.
 .. automodule:: QVideo.widgets.qscrollpanel
    :members:
 
+QSliderSpinBox
+--------------
+
+:class:`~QVideo.widgets.qsliderspinbox.QSliderSpinBox` is a slider and a spin
+box for one number: drag the slider to find a value, and type in the spin box
+to set it exactly.  The camera trees use it for every number that has a range.
+
+.. automodule:: QVideo.widgets.qsliderspinbox
+   :members:
+
 QCameraChooser
 --------------
 

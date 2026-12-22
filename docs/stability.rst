@@ -33,9 +33,9 @@ Not everything in the package is promised.  There are three levels.
   ``__all__`` and that the :doc:`API pages <api/lib>` document, except what
   the next level lists:
   ``QVideo.lib`` (``QCamera``, ``PropertySpec``, ``QVideoSource``,
-  ``FrameSource``, ``QVideoScreen``, ``QFilterPipeline``, ``QFilterRack``,
-  ``VideoFilter``, ``QVideoFilter``, ``QVideoReader``, ``QVideoWriter``,
-  ``FrameInfo`` and the others), ``QVideo.dvr`` and ``QVideo.dvr.formats``,
+  ``FrameSource``, ``QFilterPipeline``, ``QFilterRack``, ``VideoFilter``,
+  ``QVideoFilter``, ``QVideoReader``, ``QVideoWriter``, ``FrameInfo`` and the
+  others), ``QVideoScreen`` in ``QVideo.screens``, ``QVideo.dvr`` and ``QVideo.dvr.formats``,
   ``QVideo.filters``, and the camera and tree class of each backend;
 * the **contract of what you subclass**: the methods a backend overrides
   (``_initialize``, ``_deinitialize``, ``read``) and calls

@@ -13,7 +13,8 @@ Camera
 .. autofunction:: QVideo.interactive.camera.Camera
 
 .. autoclass:: QVideo.interactive.camera._CameraProxy
-   :members: read, filters, live_view, stop_live_view, controls
+   :members: read, frames, stack, show, save, record, filters, live_view,
+             stop_live_view, controls
 
 .. autofunction:: QVideo.interactive.camera.available_cameras
 

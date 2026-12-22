@@ -171,14 +171,14 @@ are lost.  A request, such as setting a property, waits for the answer of the
 worker.  The protocol, what it guarantees about frames and what happens when
 either process dies are in :mod:`QVideo.lib.remote.protocol`, and
 :doc:`remote` says when to use it.
-The chooser opens the GenICam backends that use Harvesters this way, in
+The chooser opens the Basler, IDS, MV and VimbaX backends this way, in
 every program that uses :func:`~QVideo.lib.launch` and in ``Camera()``;
 there is no flag.  It also keeps the program alive when the vendor's
 library crashes, and lets the worker use another Python than the program
 (the ``python`` argument of the class).
 It is available on macOS and Linux; on Windows these backends open in the
-program.  The Viva and OpenCV backends wait without holding the lock and
-need no worker.
+program.  The Viva, Flir and OpenCV backends wait without holding the lock
+and need no worker.
 
 Frame delivery
 --------------
@@ -264,7 +264,7 @@ video aspect ratio by resizing its containing window whenever the frame
 dimensions change.  After each displayed frame it emits ``newFrame``
 carrying either the video frame or, when
 :attr:`~QVideo.screens.qvideoscreen.QVideoScreen.composite` is enabled, the
-rendered scene (video + overlays) as an RGBA array.  Its
+rendered scene (video + overlays) as an ``(H, W, 3)`` RGB array.  Its
 :attr:`~QVideo.screens.qvideoscreen.QVideoScreen.fps` property reports the
 effective display rate, so the screen can be used directly as a DVR
 source for composite recording.  Setting

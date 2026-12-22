@@ -55,6 +55,7 @@ class QImageSaver(QtCore.QObject):
     used as it is.
     '''
 
+    #: Emitted with what happened to an image.
     message = QtCore.Signal(str)
 
     def __init__(self, parent: QtCore.QObject | None = None,
@@ -77,7 +78,7 @@ class QImageSaver(QtCore.QObject):
     def defaultPath(self, prefix: str | None = None) -> str:
         '''Return a timestamped path that does not exist yet.
 
-        *prefix* replaces :attr:`prefix` for this name.
+        *prefix* replaces ``self.prefix`` for this name.
         '''
         now = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         stem = f'{prefix or self.prefix}_{now}'
@@ -106,7 +107,7 @@ class QImageSaver(QtCore.QObject):
         levels : tuple[float, float], optional
             Black and white of a ``uint16`` image.
         prefix : str, optional
-            Start of the generated name, instead of :attr:`prefix`.
+            Start of the generated name, instead of ``self.prefix``.
 
         Returns
         -------

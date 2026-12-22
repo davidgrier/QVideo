@@ -29,6 +29,7 @@ Each demo can also be launched directly::
     python -m QVideo.demos.yolodemo
     python -m QVideo.demos.compositedemo
     python -m QVideo.demos.combineddemo
+    python -m QVideo.demos.webdemo
 
 All demos accept the same command-line flags to select a camera backend.
 If no flag is given, a noise camera is used as a fallback.
@@ -125,6 +126,9 @@ The ladder
    * - :class:`~QVideo.demos.roidemo.ROIDemo`
      - ``QCamcorder``
      - Record only the region inside a draggable ROI.
+   * - :class:`~QVideo.demos.webdemo.WebDemo`
+     - ``QCamcorder``
+     - Share the video with a tablet or phone (:doc:`../streaming`).
 
 Demo
 ----
@@ -271,4 +275,17 @@ inside it are saved, which allows high-rate recording of a cropped region.
    :pyobject: ROIDemo._setupUi
 
 .. automodule:: QVideo.demos.roidemo
+   :members:
+
+WebDemo
+-------
+
+A camcorder whose video can also be watched in a browser.  A window with a QR
+code pairs a tablet or phone.  It needs the ``stream`` extra.
+
+.. literalinclude:: /../demos/webdemo.py
+   :language: python
+   :pyobject: WebDemo._setupUi
+
+.. automodule:: QVideo.demos.webdemo
    :members:

@@ -269,6 +269,16 @@ with overlays (``QVideoScreen.newFrame`` with ``composite=True``).
 .. automodule:: QVideo.lib.qsnapshot
    :members:
 
+QImageSaver
+-----------
+
+:class:`~QVideo.lib.qimagesaver.QImageSaver` saves an image that the
+application gives it, under a generated name or one that the user chooses in
+a dialog, and reports what happened.  ``QSnapshot`` uses one.
+
+.. automodule:: QVideo.lib.qimagesaver
+   :members:
+
 clickable
 ---------
 

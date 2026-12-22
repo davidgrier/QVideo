@@ -203,7 +203,8 @@ discarded, not what a lossless one could save.
 A recording that must keep every frame should use a lossless format, and
 the writer must be faster than the camera: the recorder queues frames while
 the writer is behind, and stops the recording if the backlog grows beyond
-its limit (see :class:`~QVideo.dvr.qrecorder.QRecorder`).  On this machine
+its limit (see :class:`~QVideo.dvr.qrecorder.QRecorder`).
+
 Sixteen-bit gray frames are the slow case for FFV1: 1280 x 1024 frames of a
 smooth scene with a little noise went at 55 frames a second to an ``.mkv``
 file, against 460 for 8-bit frames, and no FFV1 option (slices, threads,

@@ -215,10 +215,7 @@ for example ``Flir: Feature not present``, and falls back to the simulated
 camera.  To see where in QVideo or in the camera library it failed, turn on
 debug logging, which also prints the traceback::
 
-    python -c "import logging
-    logging.basicConfig(level=logging.DEBUG)
-    from QVideo.qcamcorder import main
-    main()" -f
+    python -m QVideo -f --log-level debug
 
 Replace ``-f`` by the flag of your camera (see :doc:`api/demos`).
 

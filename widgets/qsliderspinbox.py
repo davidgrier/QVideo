@@ -60,6 +60,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
         :meth:`setValue`.
     '''
 
+    #: Emitted with the new value.
     valueChanged = QtCore.Signal(object)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None, *,

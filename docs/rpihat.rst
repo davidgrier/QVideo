@@ -58,70 +58,20 @@ Because :class:`~QVideo.cameras.Picamera.QIMXCamera` is a full
 controls (exposure, gain, white balance, etc.) remain accessible
 through :class:`~QVideo.cameras.Picamera.QPicameraTree` as usual.
 
-Writing an inference consumer
------------------------------
+Showing the results in a camcorder
+----------------------------------
 
-Connect :attr:`~QVideo.cameras.Picamera.QIMXCamera.newOutput` to a slot
-that interprets the tensor list for the specific model loaded.  The slot
-runs in the Qt main thread, so processing should be lightweight.  For
-heavy post-processing, offload to a ``QThread`` or follow the same
-latest-frame-wins strategy used by
-:class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`.
-
-The example below reads scores and bounding boxes from a NanoDet-Plus
-model:
+A program for the AI camera is a recipe like those of :doc:`api/demos`: a
+widget that uses the results, and a
+:class:`~QVideo.qcamcorder.QCamcorder` that holds it.  This one shows the
+shapes of the tensors that the network returns:
 
 .. code-block:: python
 
-    import numpy as np
+    import pyqtgraph as pg
     from qtpy import QtCore, QtWidgets
-
-
-    class DetectionWidget(QtWidgets.QGroupBox):
-        '''Display object-detection results from an IMX500 AI Camera.'''
-
-        def __init__(self, parent=None) -> None:
-            super().__init__('Detections', parent)
-            self.setCheckable(True)
-            self.setChecked(True)
-            self._source = None
-
-        @property
-        def source(self):
-            return self._source
-
-        @source.setter
-        def source(self, src) -> None:
-            if self._source is not None:
-                self._source.source.newOutput.disconnect(
-                    self._setOutputs)
-            self._source = src
-            if src is not None:
-                src.source.newOutput.connect(self._setOutputs)
-
-        @QtCore.Slot(object)
-        def _setOutputs(self, outputs) -> None:
-            if outputs is None or not self.isChecked():
-                return
-            scores = outputs[0]    # model-specific layout
-            boxes  = outputs[1]
-            # ... update graphics items here
-
-The tensor layout (which index holds scores, boxes, class IDs, etc.) is
-model-specific.  Refer to the model's documentation or the ``picamera2``
-examples for the correct interpretation.
-
-Wiring into QCamcorder
-----------------------
-
-Subclass :class:`~QVideo.qcamcorder.QCamcorder` and add
-``DetectionWidget`` alongside the camera tree:
-
-.. code-block:: python
-
-    from QVideo import QCamcorder
-    from QVideo.cameras.Picamera import QIMXCamera
-    from QVideo.lib import QVideoSource
+    from QVideo.cameras.Picamera import QIMXCamera, QPicameraTree
+    from QVideo.qcamcorder import QCamcorder
 
     MODEL = (
         '/usr/share/imx500-models/'
@@ -129,27 +79,48 @@ Subclass :class:`~QVideo.qcamcorder.QCamcorder` and add
     )
 
 
+    class InferenceWidget(QtWidgets.QGroupBox):
+
+        '''What the network of the camera returns.'''
+
+        def __init__(self, camera, parent=None) -> None:
+            super().__init__('Inference', parent)
+            self.label = QtWidgets.QLabel('waiting for the network')
+            QtWidgets.QVBoxLayout(self).addWidget(self.label)
+            camera.newOutput.connect(self._setOutputs)
+
+        @QtCore.Slot(object)
+        def _setOutputs(self, outputs) -> None:
+            if outputs is None:         # no results yet
+                return
+            self.label.setText(', '.join(str(o.shape) for o in outputs))
+
+
     class AIDemo(QCamcorder):
 
-        def __init__(self, source=None, parent=None) -> None:
-            source = source or QVideoSource(QIMXCamera(model=MODEL))
-            super().__init__(source, parent)
-            self._detections = DetectionWidget(self)
-            self._detections.source = source
-            self._layout.addWidget(self._detections)
+        '''A camcorder that shows the results of the AI camera.'''
+
+        def _setupUi(self) -> None:
+            super()._setupUi()
+            camera = self.cameraWidget.camera
+            self.inference = InferenceWidget(camera, self)
+            self._controls.addWidget(self.inference)
 
 
-    if __name__ == '__main__':  # pragma: no cover
-        import pyqtgraph as pg
-        from qtpy import QtGui, QtWidgets
-
-        app = pg.mkQApp('AIDemo')
-        widget = AIDemo()
-        QtWidgets.QShortcut(
-            QtGui.QKeySequence('Ctrl+Q'), widget
-        ).activated.connect(app.quit)
-        widget.show()
+    if __name__ == '__main__':
+        app = pg.mkQApp('AI Demo')
+        tree = QPicameraTree(camera=QIMXCamera(model=MODEL)).start()
+        demo = AIDemo(tree)
+        demo.show()
         pg.exec()
+
+To use the results, replace the body of ``_setOutputs``.  Which tensor holds
+the scores, the boxes and the classes depends on the network; its
+documentation, or the ``picamera2`` example for it, says.  The slot runs in
+the interface thread, so keep it short.  To draw the results on the video,
+give the screen a graphics item with
+:meth:`~QVideo.screens.qvideoscreen.QVideoScreen.addOverlay`
+(:ref:`extending-overlays`).
 
 Model format
 ------------

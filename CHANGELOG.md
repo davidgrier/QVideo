@@ -68,6 +68,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **`QVideo[pyqt5]` does not install PyQt5 5.15.12**, which crashes as soon as
+  a program makes a `QApplication`.
 - **`pip install "QVideo[genicam]"` works again.**  Since 4.31.0 it asked for
   a version of `genicam` that is not on PyPI, and failed.
 - **A shorter exposure ends a long one.**  When the exposure of a Viva camera

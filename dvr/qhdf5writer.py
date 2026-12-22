@@ -107,7 +107,9 @@ class QHDF5Writer(QVideoWriter):
     bit depth, is read back as it was written.  The default, Zstandard,
     runs several times faster than a camera needs and shrinks the file a
     little or a lot, depending on the image; reading such a file needs the
-    ``hdf5plugin`` package.
+    ``hdf5plugin`` package.  The bytes of 16-bit frames are shuffled first
+    (the high bytes together, then the low bytes), which makes the file
+    smaller; HDF5 undoes it when it reads.
 
     Parameters
     ----------
@@ -130,6 +132,8 @@ class QHDF5Writer(QVideoWriter):
                  **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._filter = _filter(compression)
+        # Blosc2 shuffles by itself.
+        self._shuffles = bool(self._filter) and compression != 'blosc2'
         self._file = None
         self._frames = None
         self._columns: dict = {}
@@ -184,7 +188,9 @@ class QHDF5Writer(QVideoWriter):
             attrs['levels'] = info.levels
         self._frames = self._file.create_dataset(
             'frames', (0,) + shape, maxshape=(None,) + shape,
-            chunks=(1,) + shape, dtype=frame.dtype, **self._filter)
+            chunks=(1,) + shape, dtype=frame.dtype,
+            shuffle=self._shuffles and frame.dtype.itemsize > 1,
+            **self._filter)
         for name, dtype in (('timestamp', 'f8'), ('index', 'i8'),
                             ('hardware_timestamp', 'f8')):
             self._columns[name] = self._file.create_dataset(

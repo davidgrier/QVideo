@@ -46,6 +46,22 @@ class TestDemo(unittest.TestCase):
                  for i in range(widget._controls.count())]
         self.assertIn(tree, items)
 
+    def test_signals_are_connected_after_the_widgets_are_built(self):
+        calls = []
+
+        class Recipe(Demo):
+
+            def _setupUi(self):
+                super()._setupUi()
+                calls.append('_setupUi')
+
+            def _connectSignals(self):
+                super()._connectSignals()
+                calls.append('_connectSignals')
+
+        Recipe(QNoiseTree())
+        self.assertEqual(calls, ['_setupUi', '_connectSignals'])
+
 
 if __name__ == '__main__':
     unittest.main()

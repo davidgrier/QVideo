@@ -54,9 +54,9 @@ are written the same way:
 2. The recipe overrides ``_setupUi()`` and calls ``super()._setupUi()``
    first.  Then it builds its widgets, connects them, and adds them to the
    panel, ``self._controls``.
-3. A recipe that extends ``QCamcorder`` connects its signals in
-   ``_connectSignals()``, which ``QCamcorder`` calls after ``_setupUi()``.
-   ``Demo`` has no such method, so connect them in ``_setupUi()``.
+3. Signals between widgets go in ``_connectSignals()``, which the base class
+   calls after ``_setupUi()``.  Call ``super()._connectSignals()`` first.  A
+   recipe with one or two connections may make them in ``_setupUi()``.
 
 There are two base classes:
 

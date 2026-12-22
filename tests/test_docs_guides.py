@@ -197,6 +197,26 @@ class TestRecording(unittest.TestCase):
                 "['frames', 'hardware_timestamp', 'index', 'notes', "
                 "'timestamp']")
 
+    def test_the_copy_to_share_needs_no_plugin(self):
+        with tempfile.TemporaryDirectory() as folder:
+            writer = formats.openWriter(str(Path(folder) / 'run.h5'),
+                                        fps=30., nframes=3)
+            writer.metadata = {'sample': 'silica'}
+            for n in range(3):
+                writer.write(GRAY.astype(np.uint16) * 16 + n)
+            writer.close()
+            result = run(block('recording.rst', "'shared.h5'"), folder)
+            self.assertEqual(result.returncode, 0, result.stderr[-600:])
+            path = str(Path(folder) / 'shared.h5')
+            result = run("import h5py\n"
+                         "with h5py.File('shared.h5') as f:\n"
+                         "    print(f['frames'].compression, "
+                         "f['frames'][2, 0, 1])", folder)
+            self.assertEqual(result.stdout.strip(), 'gzip 18')
+            with formats.openVideo(path) as video:
+                self.assertEqual(len(video), 3)
+                self.assertEqual(video.metadata['sample'], 'silica')
+
 
 class AICamera(QNoiseCamera):
 

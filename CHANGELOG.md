@@ -21,6 +21,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   frame that lacks it (`notes` of the reader), `QRecorder` and `QDVRWidget`
   emit `warning`, and the camcorder shows a dialog.
 - `VideoFilter.settings`: the parameters of a filter and their values.
+- `Demo` calls `_connectSignals()` after `_setupUi()`, as `QCamcorder` does,
+  so a recipe connects its signals in the same place with either base.
 
 ### Fixed
 
@@ -51,6 +53,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   why and what to try.  `open_camera()` and `choose_camera()` raise
   `RuntimeError`.  With no flag, the simulated camera runs as before.
 - A camera that does not open, and a missing `picamera2`, are explained.
+- **HDF5 recordings of 16-bit frames are smaller**, by 17 to 37% for
+  simulated 12-bit images: the bytes are shuffled before they are
+  compressed.  8-bit recordings do not change, and any program that could
+  read the files still can.  The recording guide shows how to make a copy
+  with `gzip` for someone who does not have `hdf5plugin`.
 - **The documentation is grouped by what you want to do.**  There are new
   guides to building an application and to recording, the quickstart builds
   one program in four steps, and the API pages are reference only.

@@ -26,7 +26,8 @@ class Demo(QtWidgets.QWidget):
     and calls ``super()._setupUi()`` first, which makes the screen and the
     panel of controls.  It then builds its widget, connects it to the
     camera's source (``self.cameraTree.source``) or to ``screen``, and
-    adds it to the panel, ``self._controls``.  See
+    adds it to the panel, ``self._controls``.  Connections between widgets
+    may go in :meth:`_connectSignals`, which is called next.  See
     :class:`~QVideo.demos.histogramdemo.HistogramDemo` for the smallest
     example.
 
@@ -44,6 +45,7 @@ class Demo(QtWidgets.QWidget):
         self.cameraTree = cameraTree
         self.screen.source = self.cameraTree.source
         self._setupUi()
+        self._connectSignals()
 
     def _setupUi(self) -> None:
         layout = QtWidgets.QHBoxLayout(self)
@@ -57,6 +59,9 @@ class Demo(QtWidgets.QWidget):
         layout.setStretch(0, 1)  # screen fills horizontal space
         layout.setStretch(1, 0)  # controls retain natural width
         self._controls.addWidget(self.cameraTree)
+
+    def _connectSignals(self) -> None:
+        '''Connect the widgets of a recipe, once they are all built.'''
 
 
 if __name__ == '__main__':  # pragma: no cover

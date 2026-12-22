@@ -231,6 +231,17 @@ class TestCompression(WriterCase):
             self.assertEqual(f['frames'].compression, 'lzf')
             self.assertIsNone(f['timestamp'].compression)
 
+    def test_only_deep_frames_are_shuffled(self):
+        deep = _FRAME.astype(np.uint16)
+        for frame, name, expected in ((deep, 'lzf', True),
+                                      (deep, None, False),
+                                      (deep, 'blosc2', False),
+                                      (_FRAME, 'lzf', False)):
+            with self.subTest(dtype=frame.dtype, compression=name):
+                self.write([frame], compression=name)
+                with h5py.File(self.path, 'r') as f:
+                    self.assertEqual(f['frames'].shuffle, expected)
+
     def test_no_compression_gives_no_filter(self):
         self.assertEqual(writer_module._filter(None), {})
         self.write([_FRAME], compression=None)

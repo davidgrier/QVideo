@@ -166,8 +166,8 @@ Inside an HDF5 file
 -------------------
 
 Other programs can read a recording, even while it is written.  The frames
-are compressed with Zstandard, so a program needs that filter; in Python,
-importing ``hdf5plugin`` supplies it:
+are compressed with Zstandard, because it is fast enough for a camera, so a
+program needs that filter; in Python, importing ``hdf5plugin`` supplies it:
 
 .. code-block:: python
 
@@ -194,3 +194,30 @@ that failed.  The attributes are ``format_version``, ``metadata`` (JSON),
 ``Timestamp`` (the UNIX time of the first frame), ``fps`` and, for a camera of more than 8 bits, ``levels`` (the
 values of black and white).  The file is flushed about once a second, so a
 program that stops without closing it loses about the last second.
+
+Sharing an HDF5 file
+--------------------
+
+Every program that reads HDF5 can read ``gzip``.  It is too slow to record
+with, so record as usual, and make a copy for someone who does not have
+``hdf5plugin``:
+
+.. code-block:: python
+
+   import h5py
+   import hdf5plugin                   # to decompress the original
+
+   with h5py.File('run.h5', 'r') as run, h5py.File('shared.h5', 'w') as copy:
+       copy.attrs.update(run.attrs)
+       for name in run:
+           if name != 'frames':
+               run.copy(name, copy)
+       frames = run['frames']
+       shared = copy.create_dataset(
+           'frames', frames.shape, frames.dtype, chunks=frames.chunks,
+           compression='gzip', compression_opts=1, shuffle=True)
+       for n, frame in enumerate(frames):
+           shared[n] = frame
+
+The copy loses nothing, and :func:`~QVideo.dvr.formats.openVideo` opens it
+too.

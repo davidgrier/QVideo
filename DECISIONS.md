@@ -70,6 +70,11 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   notes the frame, and the user is told.
 - **Only HDF5 stores metadata.**  A video file would need a second file beside
   it, which is lost when the video is moved.
+- **HDF5 is compressed with Zstandard, level 1**, and 16-bit frames are
+  shuffled first.  On holograms of 1280 x 1024, 8 bit, it wrote 780 frames a
+  second and saved 17%.  LZ4 is faster and saved nothing; HTJ2K saved 34% at
+  69 frames a second, and `gzip` 19% at 44, too slow for a camera
+  (2026-12-21).
 - **A recorder ignores the skipped frames in the rate of the file**: recording
   every Nth frame plays N times faster, as a time-lapse should.
 - **The circle transform lives in `dgimage`**, which pylorenzmie shares.

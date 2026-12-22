@@ -135,7 +135,7 @@ def spec(feature: IValue, kind: str) -> tuple[type, dict[str, object]]:
     '''Return the Python type and registerProperty metadata of a node.'''
     bounds = limits(feature, kind)
     if kind == 'enum':
-        return str, {'limits': bounds['entries']}
+        return str, {'choices': bounds['entries']}
     meta = {}
     if bounds:
         meta = {'minimum': bounds['min'], 'maximum': bounds['max']}

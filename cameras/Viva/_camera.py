@@ -225,7 +225,7 @@ class QVivaCamera(QCamera):
             if state.range.inc:
                 meta['step'] = ptype(state.range.inc)
         if state.enum_entries:
-            meta['limits'] = list(state.enum_entries)
+            meta['choices'] = list(state.enum_entries)
         unit = getattr(state, 'unit', None)
         if unit and isinstance(unit, str):
             meta['unit'] = unit

@@ -216,9 +216,9 @@ it::
 
 The page then has a Controls button.  Its panel builds a control for each
 property from the :class:`~QVideo.lib.qcamera.PropertySpec` of the camera: a
-slider for a number with limits (logarithmic when the range spans three
+slider for a number with a range (logarithmic when the range spans three
 decades, as an exposure does), a switch for a ``bool``, a drop-down for a
-choice, and a number box for a number without limits.  The values follow the
+choice, and a number box for a number without a range.  The values follow the
 camera, including a gain or exposure that it changes by itself, and a change
 made in the window of the instrument (the Qt tree) shows on the page.
 

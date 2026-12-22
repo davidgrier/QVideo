@@ -76,7 +76,7 @@ The text messages are JSON objects with a ``type``.  The server sends:
     on connecting, when there is a camera: ``controls`` (a list of
     ``name``, ``type`` (``bool``, ``int``, ``float`` or ``list``), ``value``,
     ``writable`` and, where the camera says, ``min``, ``max``, ``step`` and
-    ``limits``), ``available``, ``reason`` (why it is not) and ``state``.
+    ``choices``), ``available``, ``reason`` (why it is not) and ``state``.
 ``control``
     ``state`` (``none``, ``requested``, ``granted``, ``denied`` or
     ``revoked``), ``available`` and ``reason``.

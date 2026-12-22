@@ -107,7 +107,7 @@ class TestQCameraTreeDefaultDescription(unittest.TestCase):
 
 
 class TestQCameraTreeChoiceProperty(unittest.TestCase):
-    '''A string property with ``limits`` becomes a list control.'''
+    '''A string property with ``choices`` becomes a list control.'''
 
     def _camera(self):
         cam = make_camera()
@@ -117,30 +117,39 @@ class TestQCameraTreeChoiceProperty(unittest.TestCase):
             self.mode = value
         cam.registerProperty('mode', getter=lambda: self.mode,
                              setter=setMode, ptype=str,
-                             limits=['fast', 'slow'])
+                             choices=['fast', 'slow'])
         cam.registerProperty('plain', getter=lambda: 'abc',
                              setter=lambda v: None, ptype=str)
         cam.registerProperty('count', getter=lambda: 3,
-                             setter=lambda v: None, ptype=int,
-                             limits=(0, 10))
+                             setter=lambda v: None, ptype=int, unit='mm')
+        cam.registerProperty('rate', getter=lambda: 1000., setter=None,
+                             ptype=float, unit='Hz')
+        cam.registerProperty('gain', getter=lambda: 3.,
+                             setter=lambda v: None, ptype=float, unit='dB',
+                             minimum=0., maximum=24.)
         return cam
 
     def _entry(self, name):
         desc = QCameraTree._defaultDescription(self._camera())
         return next(d for d in desc if d['name'] == name)
 
-    def test_string_property_with_limits_is_a_list(self):
+    def test_string_property_with_choices_is_a_list(self):
         entry = self._entry('mode')
         self.assertEqual(entry['type'], 'list')
         self.assertEqual(entry['limits'], ['fast', 'slow'])
         self.assertEqual(entry['value'], 'fast')
 
-    def test_string_property_without_limits_stays_a_string(self):
+    def test_string_property_without_choices_stays_a_string(self):
         self.assertEqual(self._entry('plain')['type'], 'str')
         self.assertNotIn('limits', self._entry('plain'))
 
-    def test_numeric_limits_are_not_turned_into_a_list(self):
-        self.assertEqual(self._entry('count')['type'], 'int')
+    def test_the_unit_follows_the_value(self):
+        tree = QCameraTree(make_source(self._camera()))
+        for name, text in (('count', '3 mm'), ('rate', '1000 Hz'),
+                           ('gain', '3 dB')):
+            widget = next(iter(tree._parameters[name].items)).widget
+            spinbox = getattr(widget, 'spin', widget)
+            self.assertEqual(spinbox.text(), text)
 
     def test_selecting_an_entry_sets_the_camera_property(self):
         tree = QCameraTree(make_source(self._camera()))
@@ -578,7 +587,7 @@ class TestQCameraTreeFollowsTheCamera(unittest.TestCase):
         camera.registerProperty(
             'Auto', getter=lambda: state['value'],
             setter=lambda value: state.update(value=value), ptype=str,
-            limits=['Off', 'Once'])
+            choices=['Off', 'Once'])
         tree, _ = self.make(camera)
         tree._parameters['Auto'].setValue('Once')
         tree.flush()

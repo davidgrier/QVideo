@@ -250,7 +250,7 @@ class TestOpenCVHardware(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(frame.ndim, 3)
             self.assertEqual(frame.shape[2], 3)
-            small = camera.properties['resolution']['limits'][0]
+            small = camera.properties['resolution']['choices'][0]
             spy = record(camera.shapeChanged)
             camera.resolution = small
             self.assertTrue(wait_for(lambda: len(spy) == 1))

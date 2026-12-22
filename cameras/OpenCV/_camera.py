@@ -254,7 +254,7 @@ class QOpenCVCamera(QCamera):
                                   getter=self._getResolution,
                                   setter=self._setResolution,
                                   ptype=str,
-                                  limits=list(self._formatLabels))
+                                  choices=list(self._formatLabels))
         self.registerProperty('width', getter=self._getWidth,
                               setter=self._setWidth, ptype=int)
         self.registerProperty('height', getter=self._getHeight,
@@ -292,7 +292,8 @@ class QOpenCVCamera(QCamera):
                     name,
                     getter=lambda p=prop_id, t=ptype: t(self._device.get(p)),
                     setter=setter,
-                    ptype=ptype)
+                    ptype=ptype,
+                    unit='Hz' if name == 'fps' else None)
                 registered.append(name)
             else:
                 logger.debug(f'Property {name!r} not supported by this device')

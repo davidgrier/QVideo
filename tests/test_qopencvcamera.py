@@ -107,7 +107,7 @@ class TestGetResolution(unittest.TestCase):
                     QOpenCVCamera.WIDTH: s[0],
                     QOpenCVCamera.HEIGHT: s[1]}.get(prop, 0)
                 self.assertIn(cam._getResolution(),
-                              cam.properties['resolution']['limits'])
+                              cam.properties['resolution']['choices'])
 
 
 class TestInit(unittest.TestCase):
@@ -415,7 +415,7 @@ class TestProperties(unittest.TestCase):
 
     def test_resolution_limits_match_formats(self):
         cam = make_camera(width=640, height=480, fps=30.)
-        limits = cam.properties['resolution']['limits']
+        limits = cam.properties['resolution']['choices']
         self.assertEqual(len(limits), len(cam._formats))
         for label in limits:
             self.assertIn(label, cam._formatLabels)

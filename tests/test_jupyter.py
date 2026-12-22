@@ -87,7 +87,7 @@ class TestCameraControls(unittest.TestCase):
                 'getter': lambda: 'fast',
                 'setter': self.str_setter,
                 'ptype': str,
-                'limits': ['fast', 'slow', 'burst'],
+                'choices': ['fast', 'slow', 'burst'],
             },
             'label': {
                 'getter': lambda: 'test',
@@ -129,12 +129,12 @@ class TestCameraControls(unittest.TestCase):
         ctrl = self._make()
         self.assertIsInstance(ctrl._widgets['color'], widgets.Checkbox)
 
-    def test_creates_dropdown_for_str_with_limits(self):
+    def test_creates_dropdown_for_str_with_choices(self):
         import ipywidgets as widgets
         ctrl = self._make()
         self.assertIsInstance(ctrl._widgets['mode'], widgets.Dropdown)
 
-    def test_creates_text_for_str_without_limits(self):
+    def test_creates_text_for_str_without_choices(self):
         import ipywidgets as widgets
         ctrl = self._make()
         self.assertIsInstance(ctrl._widgets['label'], widgets.Text)

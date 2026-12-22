@@ -209,24 +209,45 @@ class TestPropertySpec(unittest.TestCase):
         return PropertySpec(lambda: 1., lambda v: None, float, **meta)
 
     def test_the_fields_are_attributes(self):
-        spec = self.spec(minimum=0., maximum=9., step=.5, limits=['a'],
-                         hidden=True)
+        spec = self.spec(minimum=0., maximum=9., step=.5, choices=['a'],
+                         unit='mm', hidden=True)
         self.assertEqual((spec.minimum, spec.maximum, spec.step),
                          (0., 9., .5))
-        self.assertEqual(spec.limits, ['a'])
+        self.assertEqual(spec.choices, ['a'])
+        self.assertEqual(spec.unit, 'mm')
         self.assertTrue(spec.hidden)
         self.assertIs(spec.ptype, float)
 
     def test_a_field_that_was_not_given_has_a_default(self):
         spec = self.spec()
         self.assertIsNone(spec.minimum)
-        self.assertIsNone(spec.limits)
+        self.assertIsNone(spec.choices)
         self.assertFalse(spec.hidden)
 
     def test_other_metadata_is_kept(self):
-        spec = self.spec(unit='mm')
-        self.assertEqual(spec.extra, {'unit': 'mm'})
-        self.assertEqual(spec['unit'], 'mm')
+        spec = self.spec(node='Gain')
+        self.assertEqual(spec.extra, {'node': 'Gain'})
+        self.assertEqual(spec['node'], 'Gain')
+
+    def test_limits_is_the_old_name_of_choices(self):
+        with self.assertWarns(DeprecationWarning):
+            spec = self.spec(limits=['a'])
+        self.assertEqual(spec.choices, ['a'])
+        self.assertEqual(spec.meta, {'choices': ['a']})
+        with self.assertWarns(DeprecationWarning):
+            self.assertEqual(spec.limits, ['a'])
+        with self.assertWarns(DeprecationWarning):
+            self.assertEqual(spec['limits'], ['a'])
+        with self.assertWarns(DeprecationWarning):
+            spec['limits'] = ['b']
+        self.assertEqual(spec.choices, ['b'])
+
+    def test_the_warning_names_the_line_that_registers(self):
+        camera = _FakeCamera()
+        with self.assertWarns(DeprecationWarning) as caught:
+            camera.registerProperty('mode', getter=lambda: 'a', setter=None,
+                                    ptype=str, limits=['a'])
+        self.assertEqual(caught.filename, __file__)
 
     def test_meta_has_only_what_was_given(self):
         self.assertEqual(self.spec().meta, {})

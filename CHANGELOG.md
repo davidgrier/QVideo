@@ -26,11 +26,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **The reader of an HDF5 file shows missing frames**: `index`, the number of
   each frame in the source, and `hardware_timestamps`, the camera's own times.
 - `VideoFilter.settings`: the parameters of a filter and their values.
+- **A property may have a `unit`** (`registerProperty(..., unit='Hz')`), which
+  the tree of every camera shows after the value.  The frame rates of OpenCV
+  and Raspberry Pi cameras have one, and so has what a GenICam camera reports.
 - `Demo` calls `_connectSignals()` after `_setupUi()`, as `QCamcorder` does,
   so a recipe connects its signals in the same place with either base.
 
 ### Changed
 
+- **The valid values of a text property are its `choices`**, as in
+  QInstrument, and no longer its `limits`, which sounds like a range:
+  `registerProperty('mode', ..., choices=['mono', 'color'])`.  `limits` still
+  works, with a `DeprecationWarning`, until the next major release.
 - **`QCamera.settings` has only the properties that can be set**, as in
   QInstrument, so that it can be saved and assigned again without a warning
   about each read-only one.  `QCamera.state()` returns all of them: a script
@@ -47,6 +54,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A camera tree shows six digits of a number that has no range, not three:
+  29.97 and not 30, 1000 and not 1e+03.
 - `QCamera.settings` holds the camera once for all of its properties, so it
   waits for at most one frame, not for one with each property.
 

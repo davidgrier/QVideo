@@ -252,7 +252,7 @@ function makeInput(entry) {
     input.type = 'checkbox';
   } else if (entry.type === 'list') {
     input = document.createElement('select');
-    for (const choice of entry.limits) {
+    for (const choice of entry.choices) {
       const option = document.createElement('option');
       option.textContent = choice;
       input.appendChild(option);

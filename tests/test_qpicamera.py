@@ -417,7 +417,7 @@ class TestResolution(unittest.TestCase):
 
     def test_limits_are_the_unique_modes_and_the_requested_size(self):
         self.assertEqual(
-            self.cam.properties['resolution'].limits,
+            self.cam.properties['resolution'].choices,
             ['640×480', '1280×960', '1640×1232', '1920×1080',
              '3280×2464'])
 

@@ -54,7 +54,7 @@ class TestCoerce(unittest.TestCase):
                 _webcontrols.coerce(flag, bad)
 
     def test_a_choice_must_be_listed(self):
-        mode = spec(str, limits=['Off', 'Once'])
+        mode = spec(str, choices=['Off', 'Once'])
         self.assertEqual(_webcontrols.coerce(mode, 'Once'), 'Once')
         with self.assertRaises(ValueError):
             _webcontrols.coerce(mode, 'Always')
@@ -94,7 +94,7 @@ class TestChoose(unittest.TestCase):
 
     def test_describe_gives_what_a_page_needs(self):
         properties = {'gain': spec(float, minimum=0., maximum=1., step=.1),
-                      'mode': spec(str, limits=['a', 'b']),
+                      'mode': spec(str, choices=['a', 'b']),
                       'off': spec(bool, setter=None)}
         entries = _webcontrols.describe(
             properties, ['gain', 'mode', 'off'],
@@ -102,7 +102,7 @@ class TestChoose(unittest.TestCase):
         self.assertEqual(entries[0], dict(
             name='gain', label='Gain', type='float', value=.5,
             writable=True, min=0., max=1., step=.1))
-        self.assertEqual(entries[1]['limits'], ['a', 'b'])
+        self.assertEqual(entries[1]['choices'], ['a', 'b'])
         self.assertFalse(entries[2]['writable'])
         json.dumps(entries)
 
@@ -118,14 +118,11 @@ class TestChoose(unittest.TestCase):
 
     def test_a_unit_is_sent_only_when_the_camera_says_one(self):
         properties = {'exposure': spec(float, unit='us'),
-                      'gain': spec(float),
-                      'odd': spec(float, unit=3)}
+                      'gain': spec(float)}
         entries = _webcontrols.describe(
-            properties, ['exposure', 'gain', 'odd'],
-            {'exposure': 1., 'gain': 1., 'odd': 1.})
+            properties, ['exposure', 'gain'], {'exposure': 1., 'gain': 1.})
         self.assertEqual(entries[0]['unit'], 'us')
         self.assertNotIn('unit', entries[1])
-        self.assertNotIn('unit', entries[2])
 
     def test_a_property_without_a_value_is_left_out(self):
         entries = _webcontrols.describe({'gain': spec()}, ['gain'], {})

@@ -253,7 +253,7 @@ class QPicamera(QCamera):
         if self._sizeLabels:
             register('resolution', getter=self._getResolution,
                      setter=self._setResolution, ptype=str,
-                     limits=list(self._sizeLabels))
+                     choices=list(self._sizeLabels))
         register('width', getter=self._getWidth,
                  setter=self._setWidth, ptype=int)
         register('height', getter=self._getHeight,
@@ -300,6 +300,7 @@ class QPicamera(QCamera):
                 getter=lambda n=name, t=ptype: t(self._controlValues[n]),
                 setter=lambda v, n=name, t=ptype: self._setControl(n, t(v)),
                 ptype=ptype,
+                unit='µs' if name == 'ExposureTime' else None,
                 **meta)
 
     def _registerFrameRate(self, metadata: dict[str, object]) -> None:
@@ -327,6 +328,7 @@ class QPicamera(QCamera):
             getter=self._getFps,
             setter=self._setFps,
             ptype=float,
+            unit='Hz',
             minimum=1_000_000 / hi,
             maximum=1_000_000 / lo,
         )

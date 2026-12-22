@@ -122,7 +122,7 @@ class TestOpen(unittest.TestCase):
     def test_an_enumeration_lists_its_entries(self):
         with FakeCamera() as camera:
             spec = camera.properties['PixelFormat']
-            self.assertIn('Mono8', spec['limits'])
+            self.assertIn('Mono8', spec['choices'])
 
     def test_a_number_carries_its_limits(self):
         with FakeCamera() as camera:

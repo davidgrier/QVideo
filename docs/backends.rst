@@ -175,19 +175,20 @@ the controls, in ``camera.settings`` (if it can be set), as an attribute
 
    register = self.registerProperty
    register('gain', getter=self._getGain, setter=self._setGain,
-            ptype=float, minimum=0., maximum=24.)
-   register('exposure', ptype=float, minimum=1e-4, maximum=1.)
+            ptype=float, unit='dB', minimum=0., maximum=24.)
+   register('exposure', ptype=float, unit='s', minimum=1e-4, maximum=1.)
    register('serial', getter=lambda: self._serial, setter=None, ptype=str)
    register('mode', getter=..., setter=..., ptype=str,
-            limits=['mono', 'color'])
+            choices=['mono', 'color'])
 
 - ``ptype`` is ``bool``, ``int``, ``float`` or ``str``.  The getter must
   return that type.
 - With no getter and setter, the property reads and writes the attribute
   ``self._<name>``.  This is the short form that the Noise camera uses.
 - ``setter=None`` makes a property read-only.
-- ``minimum``, ``maximum`` and ``step`` shape the control.  ``limits`` (a
-  list of values) turns a ``str`` property into a drop-down.
+- ``minimum``, ``maximum`` and ``step`` shape the control of a number, and
+  ``unit`` is shown after its value.  ``choices`` (a list of values) turns a
+  ``str`` property into a drop-down.
 - Properties may be registered at any time, including inside
   ``_initialize``, which is how a backend publishes whatever features the
   hardware reports.

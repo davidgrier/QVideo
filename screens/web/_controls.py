@@ -56,7 +56,7 @@ def kind(spec: PropertySpec) -> str | None:
     '''Return how a page shows *spec*: ``'bool'``, ``'int'``, ``'float'`` or
     ``'list'``; ``None`` for a property that a page cannot show.'''
     if spec.ptype is str:
-        return 'list' if spec.limits else None
+        return 'list' if spec.choices else None
     return _KINDS.get(spec.ptype)
 
 
@@ -94,7 +94,8 @@ def describe(properties: dict[str, PropertySpec], names: Iterable[str],
     ``'float'`` or ``'list'``), ``label`` (the name for a person), ``value``
     and ``writable``; a number adds ``min``, ``max`` and ``step`` where the
     camera gives them, a property adds ``unit`` where the camera says one,
-    and a list adds ``limits``.  A property with no value just now is left out.
+    and a list adds ``choices``.  A property with no value just now is left
+    out.
     '''
     entries = []
     for name in names:
@@ -108,11 +109,10 @@ def describe(properties: dict[str, PropertySpec], names: Iterable[str],
         entry.update({key: attribute for key, attribute in
                       (('min', spec.minimum), ('max', spec.maximum),
                        ('step', spec.step)) if attribute is not None})
-        if spec.limits:
-            entry['limits'] = list(spec.limits)
-        unit = spec.extra.get('unit')
-        if unit and isinstance(unit, str):
-            entry['unit'] = unit
+        if spec.choices:
+            entry['choices'] = list(spec.choices)
+        if spec.unit:
+            entry['unit'] = spec.unit
         entries.append(entry)
     return entries
 
@@ -121,7 +121,7 @@ def coerce(spec: PropertySpec, value: Any) -> Any:
     '''Return *value* as the property takes it, or raise ``ValueError``.
 
     A number is clipped to ``minimum`` and ``maximum`` (an integer is
-    rounded), a choice must be one of ``limits``, and a boolean must be one.
+    rounded), a choice must be one of ``choices``, and a boolean must be one.
     Anything else, such as a string for a number or ``NaN``, is refused.
     '''
     which = kind(spec)
@@ -130,7 +130,7 @@ def coerce(spec: PropertySpec, value: Any) -> Any:
             raise ValueError(f'{value!r} is not a boolean')
         return value
     if which == 'list':
-        if value not in (spec.limits or ()):
+        if value not in (spec.choices or ()):
             raise ValueError(f'{value!r} is not one of the choices')
         return value
     if which in ('int', 'float'):

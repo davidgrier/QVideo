@@ -92,12 +92,12 @@ def _control(ptype: type, value, spec: PropertySpec,
              disabled: bool) -> widgets.Widget:
     '''Return the widget that edits a property of type *ptype*.
 
-    A bool is a checkbox, a str with limits a dropdown and any other str a
+    A bool is a checkbox, a str with choices a dropdown and any other str a
     text box.  A number with finite limits is a slider and any other number
     a text box.
     '''
     minimum, maximum = spec.minimum, spec.maximum
-    step, limits = spec.step, spec.limits
+    step = spec.step
     layout = widgets.Layout(flex='1 1 auto')
     common = dict(disabled=disabled, layout=layout)
     slider = dict(common, continuous_update=False,
@@ -106,8 +106,8 @@ def _control(ptype: type, value, spec: PropertySpec,
     if ptype is bool:
         return widgets.Checkbox(value=bool(value), indent=False, **common)
     if ptype is str:
-        if limits:
-            return widgets.Dropdown(options=limits, value=str(value),
+        if spec.choices:
+            return widgets.Dropdown(options=spec.choices, value=str(value),
                                     **common)
         return widgets.Text(value=str(value), **common)
     if ptype is int:

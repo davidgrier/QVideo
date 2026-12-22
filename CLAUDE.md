@@ -143,7 +143,7 @@ methods:
 
 `registerProperty(name, getter, setter, ptype, **meta)` stores a
 `PropertySpec` (`spec.getter`, `.setter`, `.ptype`, `.minimum`, `.maximum`,
-`.step`, `.limits`, `.hidden`; it also reads like the dict it replaced) in
+`.step`, `.unit`, `.choices`, `.hidden`; it also reads like the dict it replaced) in
 `self.properties` (a dict by name). The base-class `get` / `set` / `execute`
 all route through this dict. One reentrant lock (`camera._mutex`, a
 `threading.RLock`) serializes all device access: `registerProperty` and
@@ -537,7 +537,7 @@ via `cameras/OpenCV/_devices.configure()`. Three modes:
 already-open device to discover the actual maximum fps per resolution (by
 requesting 120 fps and reading back what the V4L2 driver accepts).  The
 resulting `_formats` list is stored on the camera, which registers a
-`resolution` property (a `str` with `limits`) that `QCameraTree` renders as a
+`resolution` property (a `str` with `choices`) that `QCameraTree` renders as a
 dropdown.
 
 `width` and `height` are registered as writable properties.  Runtime resolution

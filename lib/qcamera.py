@@ -47,19 +47,19 @@ class PropertySpec(MutableMapping):
         The Python type of the value (``bool``, ``int``, ``float``, ``str``).
     **meta :
         Describe the values: ``minimum``, ``maximum`` and ``step`` for a
-        number, ``limits`` (the allowed values, shown as a drop-down) for a
-        ``str``, ``hidden`` for a property that the interfaces leave out.
-        Anything else is kept in :attr:`extra`.
+        number and its ``unit`` (``'Hz'``), ``choices`` (the valid values,
+        shown as a drop-down) for a ``str``, ``hidden`` for a property that
+        the interfaces leave out.  Anything else is kept in :attr:`extra`.
 
     Notes
     -----
     A spec also behaves as the ``dict`` that earlier versions kept
-    (``spec['getter']``, ``spec.get('limits')``, ``spec['hidden'] = True``),
+    (``spec['getter']``, ``spec.get('choices')``, ``spec['hidden'] = True``),
     where a key that was not given is missing.  New code uses the
-    attributes.
+    attributes.  ``limits`` is the deprecated name of ``choices``.
     '''
 
-    _META = ('minimum', 'maximum', 'step', 'limits', 'hidden')
+    _META = ('minimum', 'maximum', 'step', 'unit', 'choices', 'hidden')
 
     def __init__(self,
                  getter: Callable[[], Any],
@@ -72,9 +72,29 @@ class PropertySpec(MutableMapping):
         self.minimum: float | None = meta.pop('minimum', None)
         self.maximum: float | None = meta.pop('maximum', None)
         self.step: float | None = meta.pop('step', None)
-        self.limits: list[str] | None = meta.pop('limits', None)
+        self.unit: str | None = meta.pop('unit', None)
+        if 'limits' in meta:
+            self._renamed(stacklevel=4)     # where the property is registered
+            meta['choices'] = meta.pop('limits')
+        self.choices: list[str] | None = meta.pop('choices', None)
         self.hidden: bool = bool(meta.pop('hidden', False))
         self.extra: dict[str, Any] = meta
+
+    @staticmethod
+    def _renamed(stacklevel: int = 3) -> None:
+        warnings.warn('limits of a property is now choices',
+                      DeprecationWarning, stacklevel=stacklevel)
+
+    @property
+    def limits(self) -> list[str] | None:
+        '''Deprecated name of :attr:`choices`.'''
+        self._renamed()
+        return self.choices
+
+    @limits.setter
+    def limits(self, values: list[str] | None) -> None:
+        self._renamed()
+        self.choices = values
 
     @property
     def meta(self) -> dict[str, Any]:
@@ -89,10 +109,13 @@ class PropertySpec(MutableMapping):
                     ptype=self.ptype) | self.meta
 
     def __getitem__(self, key: str) -> Any:
+        if key == 'limits':
+            self._renamed()
+            key = 'choices'
         return self._asdict()[key]
 
     def __setitem__(self, key: str, value: Any) -> None:
-        if key in self._META or key in ('getter', 'setter', 'ptype'):
+        if key in (*self._META, 'getter', 'setter', 'ptype', 'limits'):
             setattr(self, key, value)
         else:
             self.extra[key] = value
@@ -349,9 +372,9 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
             ``bool``, ``str``).  Drives the default setter coercion and
             is stored for use by UI generators such as ``QCameraTree``.
         **meta :
-            Additional metadata (e.g. ``minimum``, ``maximum``, ``step``).
-            For a ``str`` property, ``limits`` is the list of allowed
-            values, which the Qt and Jupyter interfaces present as a
+            Additional metadata (e.g. ``minimum``, ``maximum``, ``step``,
+            ``unit``).  For a ``str`` property, ``choices`` is the list of
+            valid values, which the Qt and Jupyter interfaces present as a
             drop-down.
         '''
         def readBacking():

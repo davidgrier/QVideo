@@ -94,8 +94,8 @@ class QCameraTree(ParameterTree):
         '''Describe the properties of *camera* that it can read now.
 
         A read-only property is disabled, a hidden one is not visible and a
-        string with limits is a list, and a number that has a range is a slider
-        with a spin box.
+        string with choices is a list, and a number that has a range is a
+        slider with a spin box.
         '''
         entries = []
         for name, spec in camera.properties.items():
@@ -110,8 +110,12 @@ class QCameraTree(ParameterTree):
                 entry['enabled'] = False
             if spec.hidden:
                 entry['visible'] = False
-            if spec.ptype is str and spec.limits:
-                entry.update(type='list', limits=spec.limits)
+            if type(value) is float:
+                entry['decimals'] = 6       # 1000 Hz, not 1e+03 Hz
+            if type(value) in (int, float) and spec.unit:
+                entry['suffix'] = spec.unit
+            if spec.ptype is str and spec.choices:
+                entry.update(type='list', limits=spec.choices)
             elif (type(value) in (int, float)
                   and spec.minimum is not None and spec.maximum is not None
                   and spec.minimum < spec.maximum):

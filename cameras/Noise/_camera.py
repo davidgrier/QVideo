@@ -48,7 +48,7 @@ class QNoiseCamera(QCamera):
         register = self.registerProperty
         register('width', ptype=int)
         register('height', ptype=int)
-        register('fps', ptype=float)
+        register('fps', ptype=float, unit='Hz')
         register('color', getter=lambda: False, setter=None, ptype=bool)
         register('blacklevel', setter=self._setBlacklevel, ptype=int)
         register('whitelevel', setter=self._setWhitelevel, ptype=int)

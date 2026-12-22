@@ -119,4 +119,13 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   parameters (`sigma_s`, `block_size`).
 - **Many keyword arguments are better than a configuration object** for a
   camera: each stands alone.
+- **Properties are our own code, and QVideo and QInstrument share a contract,
+  not a package** (2026-12-22).  Describing a property takes few lines; the
+  work is in the threads, the locks and the devices that do not answer, where
+  a camera and an instrument differ.  pyqtgraph's `Parameter` describes a
+  control and holds its own value, `LoggedQuantity` of ScopeFoundry is the
+  closest but is tied to its widgets, and QCoDeS, PyMeasure and ophyd-async
+  bring frameworks with them.  Look again when an application needs code that
+  works with any device, or when the same bug is fixed in both projects
+  repeatedly.
 - **`dnn.py` stays in `lib/`** until a second user suggests a better home.

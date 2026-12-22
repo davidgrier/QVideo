@@ -88,8 +88,9 @@ class TestLayout(WriterCase):
         self.write([_FRAME] * 3)
         with h5py.File(self.path, 'r') as f:
             self.assertEqual(sorted(f), ['frames', 'hardware_timestamp',
-                                         'index', 'timestamp'])
+                                         'index', 'notes', 'timestamp'])
             self.assertEqual(f['frames'].shape, (3,) + _FRAME.shape)
+            self.assertEqual(f['notes'].shape, (0,))
             for name in ('timestamp', 'index', 'hardware_timestamp'):
                 self.assertEqual(f[name].shape, (3,))
 

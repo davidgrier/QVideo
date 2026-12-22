@@ -11,6 +11,7 @@ try:
 except (ImportError, ModuleNotFoundError):
     hdf5plugin = None
 from time import perf_counter
+import json
 import logging
 
 
@@ -24,6 +25,16 @@ logger = logging.getLogger(__name__)
 FORMAT_VERSION = 2
 #: How often the writer makes the frames that it has written safe [s].
 _FLUSH_INTERVAL = 1.
+#: A row of the notes.  The text has a fixed length [bytes of UTF-8], because
+#: the single-writer mode does not write strings of variable length.
+_NOTE = np.dtype([('frame', 'i8'), ('text', 'S512')])
+
+
+def _plain(value: object) -> object:
+    '''Return *value* as something that JSON can hold.'''
+    if isinstance(value, (np.generic, np.ndarray)):
+        return value.tolist()
+    return str(value)
 
 
 def _filter(name: str | None) -> dict:
@@ -68,7 +79,14 @@ class QHDF5Writer(QVideoWriter):
         The camera's own timestamp for each frame [s], or NaN if the camera
         gives none.
 
-    The attributes of the file are ``format_version`` (2), ``Timestamp``
+    ``notes``
+        What happened during the recording, usually nothing: rows of
+        ``frame``, the first frame of the file that it affects, and
+        ``text``.  A filter that failed is noted here.
+
+    The attributes of the file are ``format_version`` (2), ``metadata`` (the
+    :attr:`~QVideo.lib.qvideowriter.QVideoWriter.metadata` of the recording,
+    as JSON), ``Timestamp``
     (the UNIX time at which the first frame was captured), ``fps`` (the
     frame rate that the writer was told) and, for frames of a camera of
     more than 8 bits, ``levels`` (the black and white values of the
@@ -115,6 +133,8 @@ class QHDF5Writer(QVideoWriter):
         self._file = None
         self._frames = None
         self._columns: dict = {}
+        self._notes = None
+        self._early: list[str] = []     # notes that precede the first frame
         self._t0 = None
         self._flushed = 0.
 
@@ -157,6 +177,7 @@ class QHDF5Writer(QVideoWriter):
         shape = frame.shape
         attrs = self._file.attrs
         attrs['format_version'] = FORMAT_VERSION
+        attrs['metadata'] = json.dumps(self.metadata, default=_plain)
         attrs['Timestamp'] = info.wallclock
         attrs['fps'] = self.fps / self.nskip
         if info.levels is not None:
@@ -168,9 +189,27 @@ class QHDF5Writer(QVideoWriter):
                             ('hardware_timestamp', 'f8')):
             self._columns[name] = self._file.create_dataset(
                 name, (0,), maxshape=(None,), chunks=(1024,), dtype=dtype)
+        self._notes = self._file.create_dataset(
+            'notes', (0,), maxshape=(None,), chunks=(8,), dtype=_NOTE)
         self._file.swmr_mode = True
         self._t0 = info.timestamp
         self._flushed = perf_counter()
+        for text in self._early:
+            self.note(text)
+        self._early = []
+
+    def note(self, text: str) -> None:
+        '''Store *text* with the number of the next frame of the file.'''
+        if self._notes is None:
+            self._early.append(text)
+            return
+        logger.warning(f'{self.filename}, frame {len(self._frames)}: {text}')
+        size = _NOTE['text'].itemsize
+        data = text.encode()[:size].decode(errors='ignore').encode()
+        n = len(self._notes)
+        self._notes.resize(n + 1, axis=0)
+        self._notes[n] = (len(self._frames), data)
+        self._notes.flush()
 
     def _write(self, frame: Image, info: FrameInfo | None = None) -> None:
         '''Append *frame* and its capture metadata to the datasets.
@@ -209,4 +248,5 @@ class QHDF5Writer(QVideoWriter):
         self._file = None
         self._frames = None
         self._columns = {}
+        self._notes = None
         self._t0 = None

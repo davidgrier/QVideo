@@ -9,6 +9,7 @@ from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib._qapp import stopAtQuit
 from .qcircularbuffer import QCircularBuffer
 from . import formats
+from ._metadata import describe, trace
 
 
 __all__ = ['QCircularDVRWidget']
@@ -165,7 +166,9 @@ class QCircularDVRWidget(QtWidgets.QWidget):
         self._saveButton.setEnabled(False)
         self._saving = filename
         frames, fps = self._buffer.frames(), self._buffer.actualFps
-        self._saver.job = lambda: self._write(filename, frames, fps)
+        pipelines, camera = trace(self._source)
+        metadata = describe(camera, [f for p in pipelines for f in p.filters])
+        self._saver.job = lambda: self._write(filename, frames, fps, metadata)
         self._saver.start()
 
     @QtCore.Slot()
@@ -177,7 +180,8 @@ class QCircularDVRWidget(QtWidgets.QWidget):
         else:
             logger.warning(f'Circular buffer save failed: {self._saving!r}')
 
-    def _write(self, filename: str, frames: list, fps: float) -> bool:
+    def _write(self, filename: str, frames: list, fps: float,
+               metadata: dict) -> bool:
         '''Write *frames* with the writer for the extension.
 
         This runs on the saving thread.  It returns ``False`` if there are
@@ -192,6 +196,7 @@ class QCircularDVRWidget(QtWidgets.QWidget):
         except ValueError as error:
             logger.error(error)
             return False
+        writer.metadata = metadata
         failed = []
         writer.finished.connect(
             lambda reason: reason and failed.append(reason))

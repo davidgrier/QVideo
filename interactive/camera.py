@@ -336,6 +336,7 @@ class _CameraProxy:
         play too fast or too slow.  Record again with ``fps=`` set to it.
         '''
         from QVideo.dvr import formats
+        from QVideo.dvr._metadata import describe
         if n is None and seconds is None:
             raise ValueError('give n, the number of frames, or seconds')
         if n is not None and n < 1:
@@ -347,6 +348,7 @@ class _CameraProxy:
         rate = fps or getattr(self._camera, 'fps', None) or 30.
         writer = formats.openWriter(path, rate, n or 2**31,
                                     overwrite=overwrite)
+        writer.metadata = describe(self._camera, self.filters)
         reasons: list[str] = []
         writer.finished.connect(reasons.append)
         start = first = last = time.perf_counter()
@@ -355,7 +357,12 @@ class _CameraProxy:
             while not reasons and (n is None or count < n) and (
                     seconds is None
                     or time.perf_counter() - start < seconds):
+                before = list(self.filters)
                 frame = self.read()
+                for lost in before:
+                    if not any(lost is f for f in self.filters):
+                        writer.note(f'{type(lost).__name__} failed and was '
+                                    'removed')
                 levels = (getattr(self._camera, 'levels', None)
                           if frame.dtype == np.uint16 else None)
                 last = time.perf_counter()

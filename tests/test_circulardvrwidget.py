@@ -250,7 +250,7 @@ class FakeWriter(QtCore.QObject):
 def write(widget, filename):
     '''What _save hands to the saving thread, run in this thread.'''
     return widget._write(filename, widget.buffer.frames(),
-                         widget.buffer.actualFps)
+                         widget.buffer.actualFps, {})
 
 
 class TestWrite(unittest.TestCase):
@@ -365,7 +365,7 @@ class TestSaveThread(unittest.TestCase):
         self.calls = []
         self.addCleanup(self.release.set)
 
-    def slow_write(self, filename, frames, fps):
+    def slow_write(self, filename, frames, fps, metadata):
         self.calls.append((threading.current_thread(), filename, len(frames)))
         self.release.wait(5)
         return True

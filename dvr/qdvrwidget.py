@@ -93,6 +93,9 @@ class QDVRWidget(QtWidgets.QFrame):
     stopped(str)
         Emitted with the reason when the widget stops a recording by
         itself, just before ``recording(False)``.
+    warning(str)
+        Emitted when a filter has failed and the recording goes on
+        without it.
 
     Notes
     -----
@@ -112,6 +115,8 @@ class QDVRWidget(QtWidgets.QFrame):
     behind = QtCore.Signal(float)
     #: Emitted with the reason when the widget stops a recording itself.
     stopped = QtCore.Signal(str)
+    #: Emitted when a filter fails and the recording goes on.
+    warning = QtCore.Signal(str)
 
     FILENAME = 'default.mkv'
 
@@ -287,6 +292,7 @@ class QDVRWidget(QtWidgets.QFrame):
         recorder.backlog.connect(self.backlog)
         recorder.behind.connect(self.behind)
         recorder.stopped.connect(self.stopped)
+        recorder.warning.connect(self.warning)
         player.playing.connect(self.playing)
         player.playing.connect(self._update)
         player.newFrame.connect(self.newFrame)

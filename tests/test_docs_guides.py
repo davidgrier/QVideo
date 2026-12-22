@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from qtpy import QtCore, QtWidgets
 from QVideo.cameras.Noise import QNoiseCamera
-from QVideo.dvr import formats
+from QVideo.dvr import QRecorder, formats
 from QVideo.lib import QCameraTree, QVideoSource
 from QVideo.screens import QVideoScreen
 from QVideo.tests.docs import block, run
@@ -109,6 +109,32 @@ class TestExtending(unittest.TestCase):
         np.testing.assert_array_equal(known['image'], gain(GRAY))
 
 
+class TestRecordingMetadata(unittest.TestCase):
+
+    def test_the_metadata_of_a_recording(self):
+        source = QVideoSource(QNoiseCamera())
+        with tempfile.TemporaryDirectory() as folder:
+            path = repr(str(Path(folder) / 'run.h5'))
+            known = {'recorder': QRecorder(source), 'formats': formats}
+            start = block('recording.rst', "'sample': 'silica'")
+            exec(start.replace("'run.h5'", path)
+                 .replace('nframes=300', 'nframes=3'), known)
+            source.start()
+            try:
+                self.assertTrue(until(
+                    lambda: not known['recorder'].isRecording(), 10000))
+            finally:
+                known['recorder'].stop()
+                source.stop()
+            shown = []
+            known['print'] = shown.append
+            exec(block('recording.rst', 'video.metadata[')
+                 .replace("'run.h5'", path), known)
+        self.assertEqual(shown[0], 'silica')
+        self.assertIn('width', shown[1])
+        self.assertEqual(shown[2:], [[], []])
+
+
 class TestRemote(unittest.TestCase):
 
     @unittest.skipIf(sys.platform == 'win32', 'there is no worker')
@@ -168,7 +194,8 @@ class TestRecording(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr[-600:])
             self.assertEqual(
                 result.stdout.strip(),
-                "['frames', 'hardware_timestamp', 'index', 'timestamp']")
+                "['frames', 'hardware_timestamp', 'index', 'notes', "
+                "'timestamp']")
 
 
 class AICamera(QNoiseCamera):

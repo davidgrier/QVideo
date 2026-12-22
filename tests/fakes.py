@@ -48,6 +48,7 @@ class FakeWriter(QtCore.QObject):
         self.written = 0
         self.closed = False
         self.threads = set()
+        self.failed = []
         FakeWriter.made.append(self)
 
     @QtCore.Slot(np.ndarray, object)
@@ -61,6 +62,10 @@ class FakeWriter(QtCore.QObject):
 
     def remedy(self):
         return 'lower the frame size or rate'
+
+    @QtCore.Slot(object, object)
+    def filterFailed(self, video_filter, error):
+        self.failed.append((video_filter, error, self.written))
 
     @QtCore.Slot()
     def shutdown(self):

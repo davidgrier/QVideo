@@ -3,6 +3,7 @@ import numpy as np
 from qtpy import QtCore
 from QVideo.lib import QCamera, QVideoReader
 from .qhdf5writer import FORMAT_VERSION
+import json
 import logging
 try:
     import h5py
@@ -54,6 +55,10 @@ class QHDF5Reader(QVideoReader):
         self._framenumber = 0
         levels = self._file.attrs.get('levels')
         self.levels = None if levels is None else tuple(map(float, levels))
+        self.metadata = json.loads(self._file.attrs.get('metadata', '{}'))
+        self.notes = [(int(frame), text.decode())
+                      for frame, text in self._file['notes'][()]
+                      ] if 'notes' in self._file else []
         try:
             self._height, self._width = self._frame(0).shape[0:2]
         except OSError:

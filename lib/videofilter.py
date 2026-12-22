@@ -6,6 +6,7 @@ is :class:`~QVideo.lib.qvideofilter.QVideoFilter`.
 '''
 from __future__ import annotations
 import dataclasses
+import inspect
 import numpy as np
 from QVideo.lib.videotypes import Image
 from QVideo.lib.imageops import to8bit
@@ -166,6 +167,19 @@ class VideoFilter:
 
     def __init__(self) -> None:
         self.data: Image | None = None
+
+    @property
+    def settings(self) -> dict[str, bool | int | float | str]:
+        '''The parameters of the filter and their values.
+
+        These are the keywords of the constructor, each of which is also an
+        attribute of the filter, if the value is a number or a string.  A
+        recording stores them (:doc:`/recording`).
+        '''
+        values = {name: getattr(self, name, None)
+                  for name in inspect.signature(type(self)).parameters}
+        return {name: value for name, value in values.items()
+                if isinstance(value, (bool, int, float, str))}
 
     def __call__(self, data: Image) -> Image | None:
         '''Apply the filter to *data* and return the result.

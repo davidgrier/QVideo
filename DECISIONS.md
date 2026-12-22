@@ -62,6 +62,11 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   save processor time and no more, and picking frames by their arrival made
   the display less even.  Reopen on a measurement in an application; then pass
   every Nth frame by `FrameInfo.index`.
+- **A filter that fails does not stop a recording**: the frames without it are
+  still data, perhaps of an experiment that cannot be repeated.  An HDF5 file
+  notes the frame, and the user is told.
+- **Only HDF5 stores metadata.**  A video file would need a second file beside
+  it, which is lost when the video is moved.
 - **A recorder ignores the skipped frames in the rate of the file**: recording
   every Nth frame plays N times faster, as a time-lapse should.
 - **The circle transform lives in `dgimage`**, which pylorenzmie shares.

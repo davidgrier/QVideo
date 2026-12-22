@@ -33,6 +33,15 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
     filename : str
         Path to the video file to open.
 
+    Attributes
+    ----------
+    metadata : dict
+        What the file says about the recording, such as the settings of the
+        camera.  Empty for a format that does not store it.
+    notes : list[tuple[int, str]]
+        What happened during the recording: the number of the first frame
+        that it affects, and a text.
+
     Signals
     -------
     shapeChanged(QSize)
@@ -61,6 +70,8 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
         '''
         super().__init__()
         self.filename = filename
+        self.metadata: dict = {}
+        self.notes: list[tuple[int, str]] = []
         self._isopen = False
         self.open()
 

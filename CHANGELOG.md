@@ -9,7 +9,23 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **A recording says how it was made.**  An HDF5 file stores the settings of
+  the camera and the filters, the version of QVideo and the date, as they
+  were when the recording started.  `QRecorder.start(metadata={...})` adds
+  your own, and `metadata` of the reader returns them all.  Files made
+  before this open as they did.
+- **A filter that fails during a recording leaves a trace.**  The recording
+  goes on without the filter, as before, but an HDF5 file notes the first
+  frame that lacks it (`notes` of the reader), `QRecorder` and `QDVRWidget`
+  emit `warning`, and the camcorder shows a dialog.
+- `VideoFilter.settings`: the parameters of a filter and their values.
+
 ### Fixed
+
+- `QCamera.settings` holds the camera once for all of its properties, so it
+  waits for at most one frame, not for one with each property.
 
 - **A camera whose `read()` raises is reported as lost.**  The capture
   thread used to end with a traceback, and the picture froze with nothing

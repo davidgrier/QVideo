@@ -135,6 +135,33 @@ To avoid it, use a faster format or disk, or lower the size or the rate of
 the frames.  To record through it, set ``stopWhenBehind=False`` or raise
 ``lagLimit``.
 
+What an HDF5 file remembers
+---------------------------
+
+An HDF5 file also stores how it was made: the settings of the camera and of
+the filters when the recording started, the date, and the version of QVideo.
+Add what QVideo cannot know:
+
+.. code-block:: python
+
+   recorder.start('run.h5', nframes=300, metadata={'sample': 'silica'})
+
+The reader gives all of it back as a dictionary:
+
+.. code-block:: python
+
+   with formats.openVideo('run.h5') as video:
+       print(video.metadata['sample'])
+       print(video.metadata['camera']['settings'])
+       print(video.metadata['filters'])
+       print(video.notes)              # [] if all went well
+
+If a filter fails, the recording goes on without it.  ``notes`` then has the
+number of the first frame that lacks the filter, and the reason.  A setting
+that you change during a recording is not noted.
+
+Video files (``.avi``, ``.mkv``, ``.mp4``) store none of this.
+
 Inside an HDF5 file
 -------------------
 
@@ -162,7 +189,8 @@ Dataset                   What it holds, for each frame
 ``hardware_timestamp``    the camera's own time, or ``nan``
 ========================  ==================================================
 
-The attributes are ``format_version``, ``Timestamp`` (the UNIX time of the
-first frame), ``fps`` and, for a camera of more than 8 bits, ``levels`` (the
+One more dataset, ``notes``, has a row (``frame``, ``text``) for each filter
+that failed.  The attributes are ``format_version``, ``metadata`` (JSON),
+``Timestamp`` (the UNIX time of the first frame), ``fps`` and, for a camera of more than 8 bits, ``levels`` (the
 values of black and white).  The file is flushed about once a second, so a
 program that stops without closing it loses about the last second.

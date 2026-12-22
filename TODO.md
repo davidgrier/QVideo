@@ -92,6 +92,10 @@ Python 3.11 with PyQt5 has also failed intermittently.
 
 ## Checks that need hardware or a person
 
+**The settings in a recording.**  Starting a recording reads every property of
+the camera, holding it.  Time this with the Blackfly (`-g` and `-f`), which has
+hundreds: the picture must not stop for long, and the settings must be there.
+
 - [ ] **The Basler, IDS, MV and VimbaX trees** have never run on hardware,
       in the program or in a worker.  Look for a call that a tree makes
       beyond the registered properties: only plain values cross the process.
@@ -198,8 +202,8 @@ copy (gamma and exposure with larger lookup tables, Laplacian and Sobel in
 floating point).  Tests on viva-genicam's fake camera, once it can change
 its pixel format.
 
-**Recordings.**  Save the settings of the camera and the filters with a
-recording.  Play faster or slower than real time.
+**Recordings.**  Play faster or slower than real time.  Note in an HDF5 file
+the settings that change during a recording, as a failed filter is noted.
 
 **Distribution.**  A conda-forge recipe.  References to the literature in the
 documentation.
@@ -436,9 +440,6 @@ attribute of the backend, like `shapeProperties`.
 - Whether the pixel size is entered as a number, as a camera pitch and a
   magnification (the usual way in a lab, `pitch / magnification`), or both.
   Recommendation: the `Scale` takes the number; a helper does the division.
-- Whether a recording in a video container writes a JSON sidecar.  Earlier
-  work (the metadata of recordings) found a sidecar awkward to keep next to
-  a file that is moved.
 - Non-square pixels (a rare camera).  Not supported; a `Scale` is one
   number.
 

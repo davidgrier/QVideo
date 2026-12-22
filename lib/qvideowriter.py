@@ -56,6 +56,8 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         Write a video frame to the file.
     close() -> None
         Close the video file.
+    filterFailed(video_filter: object, error: object) -> None
+        Note that a filter failed and that the frames that follow lack it.
     shutdown() -> None
         Close the file and end the writer's thread, after the frames
         already waiting have been written.
@@ -76,6 +78,10 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         The maximum number of frames to write (the *nframes* argument).
     framenumber : int
         The number of frames received so far, written or not.
+    metadata : dict
+        What the file should say about the recording, such as the settings
+        of the camera; set it before the first frame.  Only a format that
+        has a place for it stores it: HDF5.
     received : FrameInfo or None
         Capture metadata of the newest frame handed to :meth:`write`, or
         ``None`` before the first.  Compared with the newest frame the
@@ -121,6 +127,7 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         self.framenumber = 0
         self.nskip = nskip
         self.target = nframes
+        self.metadata: dict = {}
         self.received: FrameInfo | None = None
         self._frameType: tuple[tuple[int, ...], np.dtype] | None = None
         self._stopped = False
@@ -200,6 +207,32 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
                 return
             self.frameNumber.emit(self.framenumber // self.nskip + 1)
         self.framenumber += 1
+
+    def note(self, text: str) -> None:
+        '''Note something that happened before the next frame.
+
+        A video file has no place for a note, so by default it is only
+        logged.  A writer whose format has one overrides this.
+
+        Parameters
+        ----------
+        text : str
+            What happened.
+        '''
+        logger.warning(f'{self.filename}, after {self.framenumber} frames: '
+                       f'{text} (the file does not say so)')
+
+    @QtCore.Slot(object, object)
+    def filterFailed(self, video_filter: object, error: object) -> None:
+        '''Note that a pipeline has removed a filter that failed.
+
+        Connect it to the ``filterFailed`` of a
+        :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline`.  The pipeline
+        emits that signal before the first frame that lacks the filter, from
+        the same thread, so the note is for that frame.
+        '''
+        self.note(f'{type(video_filter).__name__} failed and was removed: '
+                  f'{type(error).__name__}: {error}')
 
     def _stop(self, reason: str = '') -> None:
         '''Stop writing; *reason* is empty if all is well.'''

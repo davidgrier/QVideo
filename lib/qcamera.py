@@ -501,12 +501,15 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
     def settings(self) -> Settings:
         '''All registered property values as a name→value dict.
 
-        Reading uses the registered getters directly, to avoid emitting
-        :attr:`propertyValue` for each property.  Assigning a dict applies
-        each name→value pair through :meth:`set`, in the order of the dict.
+        Reading holds the camera once for all of them, so it waits for at
+        most one frame, and uses the registered getters directly, to avoid
+        emitting :attr:`propertyValue` for each property.  Assigning a dict
+        applies each name→value pair through :meth:`set`, in the order of
+        the dict.
         '''
-        return {name: spec.getter()
-                for name, spec in self.properties.items()}
+        with self._mutex:
+            return {name: spec.getter()
+                    for name, spec in self.properties.items()}
 
     @settings.setter
     def settings(self, settings: Settings) -> None:

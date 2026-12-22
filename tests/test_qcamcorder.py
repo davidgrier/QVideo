@@ -318,6 +318,12 @@ class TestQCamcorderCameraLost(unittest.TestCase):
         self.assertEqual(self.widget._stopBox.text(),
                          'The camera was lost, and the recording stopped.')
 
+    def test_a_filter_that_fails_during_a_recording_opens_a_dialog(self):
+        self.widget.dvr.recorder.warning.emit('Gamma failed (ValueError: x)')
+        self.open.assert_called_once()
+        self.assertIn('continues without it', self.widget._stopBox.text())
+        self.assertIn('Gamma', self.widget._stopBox.detailedText())
+
     def test_the_next_recording_that_stops_is_not_blamed_on_the_camera(self):
         with patch.object(self.widget.dvr, 'isRecording',
                           return_value=True):

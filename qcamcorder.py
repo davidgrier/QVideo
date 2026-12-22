@@ -146,6 +146,7 @@ class QCamcorder(QtWidgets.QWidget):
             self.message, QtCore.Qt.ConnectionType.QueuedConnection)
         self.dvr.stopped.connect(self._showStopped,
                                  QtCore.Qt.ConnectionType.QueuedConnection)
+        self.dvr.warning.connect(self._showFilterFailed)
         self.source.lost.connect(self._showLost)
         self.screen.newFrame.connect(self._snapshot.newFrame)
         self._snapshot.saver.message.connect(self.message)
@@ -223,6 +224,16 @@ class QCamcorder(QtWidgets.QWidget):
             return
         self._warn('Recording stopped', 'The recording stopped.',
                    reason[:1].upper() + reason[1:] + '.')
+
+    @QtCore.Slot(str)
+    def _showFilterFailed(self, reason: str) -> None:
+        '''Tell the user that a recording goes on without a filter.'''
+        self._warn('Filter failed',
+                   'A filter failed, and the recording continues without it.',
+                   'The frames from now on lack that filter.  An HDF5 file '
+                   'notes the frame at which it happened; a video file does '
+                   'not.',
+                   details=reason + '.')
 
     @QtCore.Slot(str)
     def _showLost(self, reason: str) -> None:

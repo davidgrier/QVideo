@@ -452,6 +452,10 @@ Qt code; the locks around its state are Python's.
   clicked with `button.click()`, which honors a disabled button; enable it
   first when the test needs the click.
 - Hardware is always mocked — never rely on physical devices in tests.
+- `tests/test_property_contract.py` checks what a camera has in common with
+  an instrument of QInstrument (`~/python/STANDARDS.md`, "Properties of
+  cameras and instruments").  From the marked line on the file is the same in
+  both projects: change both.
 - `tests/test_imports.py` imports every public module in an interpreter of
   its own.  It is slow and fails rarely, so it runs only with
   `QVIDEO_TEST_IMPORTS=1`; run it after moving or renaming modules.

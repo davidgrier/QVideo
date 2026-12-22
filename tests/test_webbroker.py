@@ -41,7 +41,7 @@ class _Camera:
     def set(self, name, value) -> None:
         self.values[name] = value
 
-    def snapshot(self, names) -> dict:
+    def state(self, names) -> dict:
         return {name: self.values[name] for name in names}
 
 

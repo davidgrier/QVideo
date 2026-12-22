@@ -32,10 +32,12 @@ The requests are
     The name and model of the camera, the aliases, the methods, and for each
     property its type (``bool``, ``int``, ``float`` or ``str``), whether it can
     be written, and its metadata (which must be picklable).
-``get`` *name*, ``set`` *name* *value*, ``settings``, ``apply`` *settings*
-    A property, and all of them.  ``set`` and ``apply`` answer with the
-    shape of the frames, ``(width, height)``, which the setting may have
-    changed.
+``get`` *name*, ``set`` *name* *value*
+    A property.
+``state`` *names*, ``apply`` *settings*
+    Read and write several of them; *names* is ``None`` for all.  ``set`` and
+    ``apply`` answer with the shape of the frames, ``(width, height)``, which
+    the setting may have changed.
 ``execute`` *name*
     A method of the camera.
 ``shape``, ``actualFps``
@@ -43,7 +45,7 @@ The requests are
 ``watch`` *names*
     Ask for the changes of those properties on the camera's own account (see
     ``changes`` below).
-``nodeTree``, ``hasNode`` *name*, ``states`` *names*
+``nodeTree``, ``hasNode`` *name*, ``nodeState`` *names*
     What the tree of a GenICam camera asks for, as plain data.  The worker
     answers them if its camera has them.
 ``ring``

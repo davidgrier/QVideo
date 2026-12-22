@@ -54,7 +54,7 @@ so when they do, but there is no deprecation period:
   the three names listed first above;
 * ``QWebScreen``, ``QWebShareDialog`` and the protocol (:doc:`streaming`);
 * ``QRemoteCamera``, its protocol, and the node-map methods that only the
-  GenICam backends have (``nodeTree``, ``states``, ``hasNode``);
+  GenICam backends have (``nodeTree``, ``nodeState``, ``hasNode``);
 * a backend that :doc:`compatibility` lists as not tested, and PySide6.
 
 **Private.**  A name that begins with an underscore (a method, an attribute,

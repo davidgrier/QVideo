@@ -730,19 +730,23 @@ class TestOnlyWhenNeeded(unittest.TestCase):
 
 
 @unittest.skipIf(vg is None, 'viva-genicam is not installed')
-class TestSnapshot(unittest.TestCase):
+class TestState(unittest.TestCase):
 
-    def test_a_snapshot_updates_what_is_writable_before_it_reads(self):
+    def test_state_updates_what_is_writable_before_it_reads(self):
         with AccessCamera() as camera:
             camera._device.names.add('Height')
-            values = camera.snapshot(['Height', 'Width'])
+            values = camera.state(['Height', 'Width'])
             self.assertIsNone(camera.properties['Height']['setter'])
             self.assertEqual(set(values), {'Height', 'Width'})
 
-    def test_a_snapshot_looks_only_at_the_features_it_is_given(self):
+    def test_state_refuses_a_name_that_is_not_in_a_list(self):
+        with AccessCamera() as camera, self.assertRaises(TypeError):
+            camera.state('Height')
+
+    def test_state_looks_only_at_the_features_it_is_given(self):
         with AccessCamera() as camera:
             with patch.object(camera, 'updateAccess') as look:
-                camera.snapshot(['Height'])
+                camera.state(['Height'])
             look.assert_called_once_with(['Height'])
 
     def test_update_access_can_look_at_a_few_features(self):

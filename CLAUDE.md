@@ -151,7 +151,7 @@ all route through this dict. One reentrant lock (`camera._mutex`, a
 holds it per frame, so nothing is read or written during a frame read and
 backends need no locking of their own.  The lock is private: code above a
 camera never takes it.  A GUI that must read several properties asks the
-camera for `snapshot(names)` (or `QGenicamCamera.states`), read under one
+camera for `state(names)` (or `QGenicamCamera.nodeState`), read under one
 hold of the lock: the capture thread holds it while it waits for a frame, so
 a GUI that asks for the lock once per property stalls.  A GUI does not poll
 for what a camera changes by itself: it calls `camera.watch(names)`, and a
@@ -168,10 +168,12 @@ do not need explicit Python properties for every camera parameter.  A
 backend whose properties have the names of a standard (GenICam's `Width`)
 lists the shared lowercase names (`width`, `height`, `fps`) in
 `camera.aliases`; an alias works as an attribute and in `get`, `set` and
-`shape`, but it is not a property, so `settings` and `properties` have the
-same names on every backend.  `set()` announces a changed shape: for a
-property in `shapeProperties` (by default `width` and `height`) it reads
-`shape` before and after the setter and emits `shapeChanged` if it differs,
+`shape`, but it is not a property, so it is not in `properties`, `settings` or
+`state()`.  `settings` has the values of the properties that can be set, to be
+saved and restored; `state()` has those of all of them, or of the names that it
+is given (a snapshot is a picture: `QSnapshot`).  `set()` announces a changed
+shape: for a property in `shapeProperties` (by default `width` and `height`)
+it reads `shape` before and after the setter and emits `shapeChanged` if it differs,
 so a setter does not emit the signal.  Two class methods answer the
 chooser before a camera exists: `precheck()` raises if the camera cannot
 open on this machine (the default accepts everything) and `deviceNames()`
@@ -260,8 +262,8 @@ tree must keep to what crosses the process, which is plain data: the types of
 the registered properties are `bool`, `int`, `float` or `str` and their
 metadata can be pickled; the frames are `uint8` or `uint16`; the camera can be
 made without a `QApplication`; and its tree asks the camera for registered
-properties and methods, or for `nodeTree`, `hasNode` and `states`, and never
-for a native object or a callback.  `tests/test_conformance_remote.py` runs the
+properties and methods, or for `nodeTree`, `hasNode` and `nodeState`, and
+never for a native object or a callback.  `tests/test_conformance_remote.py` runs the
 whole contract through the worker with the noise camera.  The protocol,
 including what it does not guarantee (every frame), is in the docstring of
 `lib/remote/protocol.py`: change it there when the code changes.

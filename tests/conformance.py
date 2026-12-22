@@ -178,9 +178,12 @@ class CameraConformance:
                     ptype = (int, float)
                 self.assertIsInstance(value, ptype)
 
-    def test_the_settings_are_the_properties(self):
+    def test_the_settings_are_the_properties_that_can_be_set(self):
+        everything = self.camera.state()
+        self.assertLessEqual(set(everything), set(self.camera.properties))
         self.assertEqual(set(self.camera.settings),
-                         set(self.camera.properties))
+                         {name for name in everything
+                          if self.camera.properties[name].setter})
 
     def test_an_alias_stands_for_a_property_and_is_not_one(self):
         for alias, name in self.camera.aliases.items():

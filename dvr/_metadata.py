@@ -58,13 +58,12 @@ def _filter(video_filter: object) -> dict:
 
 
 def _settings(camera: QCamera) -> dict:
-    '''Return the settings that can be read.
+    '''Return the properties, read-only ones too.
 
     A camera that cannot answer must not prevent the recording.
     '''
     try:
-        return {name: value for name, value in camera.settings.items()
-                if value is not None}
+        return camera.state()
     except Exception:
         logger.exception('Recording without the settings of the camera')
         return {}

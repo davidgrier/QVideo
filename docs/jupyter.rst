@@ -94,7 +94,19 @@ To list all properties the active camera exposes:
 
 .. code-block:: python
 
-   print(list(camera.settings))
+   print(list(camera.properties))
+
+``camera.settings`` has the values of those that you can change.  Save it and
+assign it later to put the camera back as it was:
+
+.. code-block:: python
+
+   saved = camera.settings
+   camera.fps = 10.
+   camera.settings = saved
+
+``camera.state()`` also has those that you can only read, such as a
+temperature.
 
 Interactive property panel
 --------------------------

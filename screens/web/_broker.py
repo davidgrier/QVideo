@@ -286,7 +286,7 @@ class Broker:
                 and self.lost is None):
             loop = asyncio.get_running_loop()
             values = await loop.run_in_executor(
-                self._pool, camera.snapshot, names)
+                self._pool, camera.state, names)
             entries = _controls.describe(camera.properties, names, values)
         viewer = client.viewer
         client.tell(json.dumps(
@@ -341,6 +341,6 @@ class Broker:
             names = self.exposed()
             names += [key for key in getattr(camera, '_watched', ())
                       if key not in names]
-            camera.propertiesChanged.emit(camera.snapshot(names))
+            camera.propertiesChanged.emit(camera.state(names))
         except Exception:
             logger.exception(f'QWebScreen: {name} could not be set')

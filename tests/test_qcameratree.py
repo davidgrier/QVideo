@@ -592,11 +592,11 @@ class TestQCameraTreeFollowsTheCamera(unittest.TestCase):
 
     def test_an_edit_reads_the_camera_in_one_request(self):
         tree, camera = self.make()
-        with patch.object(camera, 'snapshot',
-                          wraps=camera.snapshot) as snapshot:
+        with patch.object(camera, 'state',
+                          wraps=camera.state) as state:
             tree._parameters['width'].setValue(320)
             tree.flush()
-        snapshot.assert_called_once()
+        state.assert_called_once()
 
     def test_floats_that_agree_are_not_a_difference(self):
         self.assertFalse(QCameraTree._differs(1., 1. + 1e-12))

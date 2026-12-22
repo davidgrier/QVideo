@@ -6,6 +6,7 @@ import socket
 import subprocess
 import sys
 import threading
+from collections.abc import Iterable
 from multiprocessing.connection import Connection
 from multiprocessing.shared_memory import SharedMemory
 
@@ -357,12 +358,16 @@ class QRemoteCamera(QCamera):
         '''Name of the class of the camera in the worker.'''
         return self._remoteName
 
-    @property
-    def settings(self) -> QCamera.Settings:
-        '''All property values, in one request.'''
-        return self._call('settings')
+    def state(self, names: Iterable[str] | None = None
+              ) -> dict[str, QCamera.PropertyValue]:
+        '''Return the values of the properties, read in one request.'''
+        if not self._isOpen:
+            return {}
+        if names is not None and not isinstance(names, str):
+            names = list(names)         # a str is refused by the camera
+        return self._call('state', names)
 
-    @settings.setter
+    @QCamera.settings.setter
     def settings(self, settings: QCamera.Settings) -> None:
         self._changed(self._call('apply', settings))
         for name in settings:
@@ -384,10 +389,10 @@ class QRemoteCamera(QCamera):
         '''
         self._call('watch', list(names))
 
-    def states(self, names) -> dict:
-        '''Return snapshots of the nodes *names*, read in one request,
+    def nodeState(self, names) -> dict:
+        '''Return the states of the nodes *names*, read in one request,
         which waits for the frame in progress.'''
-        return self._call('states', list(names))
+        return self._call('nodeState', list(names))
 
     @property
     def actualFps(self) -> float:

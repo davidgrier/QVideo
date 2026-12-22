@@ -405,7 +405,7 @@ class QCameraTree(ParameterTree):
     def _readback(self) -> dict:
         '''Read, in one request, what the controls show (called in the
         worker thread).'''
-        return self.camera.snapshot(self._parameters)
+        return self.camera.state(self._parameters)
 
     def _announce(self, values: dict) -> None:
         '''Tell the others who show the camera what it has.'''

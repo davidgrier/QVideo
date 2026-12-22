@@ -168,8 +168,8 @@ Properties
 
 Everything that a user can adjust is a *property*.  Register it with
 :meth:`~QVideo.lib.qcamera.QCamera.registerProperty` and it appears in
-the controls, in ``camera.settings``, as an attribute (``camera.gain``)
-and in the notebook interface, with no further work:
+the controls, in ``camera.settings`` (if it can be set), as an attribute
+(``camera.gain``) and in the notebook interface, with no further work:
 
 .. code-block:: python
 
@@ -232,11 +232,11 @@ and every frame read through ``saferead``, runs holding one lock.  So:
   acquisition, change a mode and restart it, because nothing else can
   touch the device in between.
 - Never take the lock from code above the camera, and do not call camera
-  getters from the GUI thread once per frame.  A backend that must be
-  polled by a GUI offers a snapshot method, as
-  :meth:`~QVideo.cameras.Genicam.QGenicamCamera.state` does; the base class
-  has :meth:`~QVideo.lib.qcamera.QCamera.snapshot`, which reads several
-  properties under one hold of the lock.
+  getters from the GUI thread once per frame.
+  :meth:`~QVideo.lib.qcamera.QCamera.state` reads several properties under
+  one hold of the lock, and
+  :meth:`~QVideo.cameras.Genicam.QGenicamCamera.nodeState` does so for all
+  that a GenICam node says about itself.
 - A camera that changes some of its properties by itself (an automatic
   exposure settles) tells the GUI instead of waiting to be asked.  A tree
   names what it shows with :meth:`~QVideo.lib.qcamera.QCamera.watch`, and

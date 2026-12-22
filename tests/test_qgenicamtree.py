@@ -1,7 +1,7 @@
 '''Unit tests for QGenicamTree.'''
 import sys
 import unittest
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
 
 
@@ -387,9 +387,8 @@ class TestScaledWrites(unittest.TestCase):
                                0.002)
         self.assertEqual(self.tree._fromCamera('Gamma', 2.0), 2.0)
 
-    def test_the_readback_is_all_of_the_settings(self):
-        with patch.object(type(self.cam), 'settings',
-                          new_callable=PropertyMock,
+    def test_the_readback_is_all_of_the_properties(self):
+        with patch.object(type(self.cam), 'state',
                           return_value={'Gamma': 1.5}):
             self.assertEqual(self.tree._readback(), {'Gamma': 1.5})
 
@@ -403,8 +402,8 @@ class TestScaledWrites(unittest.TestCase):
 
     def test_an_edit_goes_in_microseconds_and_comes_back_in_seconds(self):
         settings = {'ExposureTime': 2000., 'Gamma': 1.0}
-        with patch.object(type(self.cam), 'settings',
-                          new_callable=PropertyMock, return_value=settings), \
+        with patch.object(type(self.cam), 'state',
+                          return_value=settings), \
                 patch.object(self.cam, 'set') as set_:
             self.tree._parameters['ExposureTime'].setValue(0.002)
             self.assertTrue(self.tree.flush())
@@ -663,7 +662,7 @@ class TestShowChanges(unittest.TestCase):
 
     def test_a_report_asks_the_camera_once_for_every_shown_node(self):
         tree, cam, _ = self.make()
-        with patch.object(cam, 'states', wraps=cam.states) as states:
+        with patch.object(cam, 'nodeState', wraps=cam.nodeState) as states:
             tree._showChanges({'F0': 2.0})
             tree.flush()
         self.assertEqual(states.call_count, 1)
@@ -689,7 +688,7 @@ class TestShowChanges(unittest.TestCase):
     def test_a_closed_camera_is_left_alone(self):
         tree, cam, _ = self.make()
         cam.close()
-        with patch.object(cam, 'states') as states:
+        with patch.object(cam, 'nodeState') as states:
             tree._showChanges({})
             tree.flush()
         states.assert_not_called()
@@ -703,7 +702,7 @@ class TestShowChanges(unittest.TestCase):
 
     def test_a_change_of_a_property_reads_everything_at_once(self):
         tree, cam, _ = self.make()
-        with patch.object(cam, 'states', wraps=cam.states) as states:
+        with patch.object(cam, 'nodeState', wraps=cam.nodeState) as states:
             tree._handleItemChanges()
             tree.flush()
         self.assertEqual(states.call_count, 1)
@@ -862,13 +861,13 @@ class TestReadsInAWorker(unittest.TestCase):
         import threading
         tree, cam, _ = self.make()
         threads = []
-        real = cam.states
+        real = cam.nodeState
 
         def states(names):
             threads.append(threading.current_thread())
             return real(names)
 
-        with patch.object(cam, 'states', states):
+        with patch.object(cam, 'nodeState', states):
             tree._showChanges({'F0': 2.0})
             tree._handleItemChanges()
             tree.flush()
@@ -879,7 +878,7 @@ class TestReadsInAWorker(unittest.TestCase):
         import threading
         tree, cam, _ = self.make()
         gate, entered = threading.Event(), threading.Event()
-        real = cam.states
+        real = cam.nodeState
         count = []
 
         def states(names):
@@ -888,7 +887,7 @@ class TestReadsInAWorker(unittest.TestCase):
             gate.wait(5)
             return real(names)
 
-        with patch.object(cam, 'states', states):
+        with patch.object(cam, 'nodeState', states):
             tree._showChanges({})
             entered.wait(5)
             for _ in range(20):
@@ -937,11 +936,10 @@ class TestShowingRows(unittest.TestCase):
     def test_hiding_rows_reads_no_settings(self):
         features = [_float_feature(f'F{i}', value=1.0) for i in range(5)]
         tree, cam, _ = make_tree(features=features)
-        with patch.object(type(cam), 'settings',
-                          new_callable=PropertyMock) as settings:
+        with patch.object(type(cam), 'state') as state:
             tree.controls = ['F0']
             tree.visibility = tree.visibility
-        settings.assert_not_called()
+        state.assert_not_called()
 
     def test_the_sync_is_restored(self):
         tree, _, _ = make_tree(features=[_float_feature('F0', value=1.)])

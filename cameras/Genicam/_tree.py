@@ -98,7 +98,7 @@ class QGenicamTree(QCameraTree):
         AcquisitionFrameRateEnable=True,
     )
 
-    #: Emitted, from the worker thread, with the snapshots of the nodes
+    #: Emitted, from the worker thread, with the states of the nodes
     #: that it read: ``(states, values)``.
     _refreshed = QtCore.Signal(object)
 
@@ -223,8 +223,8 @@ class QGenicamTree(QCameraTree):
         return value if scale is None else value * scale
 
     def _readback(self) -> dict:
-        '''Read all of the settings of the camera (in the worker thread).'''
-        return dict(self.camera.settings)
+        '''Read all of the properties of the camera (in the worker thread).'''
+        return self.camera.state()
 
     def _announce(self, values: dict) -> None:
         '''Say nothing: the nodes that a change touches are refreshed by
@@ -300,7 +300,7 @@ class QGenicamTree(QCameraTree):
         return [(p, name) for p, name in pairs
                 if p.opts.get('visible', False) and name in self._visibilities]
 
-    def _snapshot(self, params: list | None = None) -> tuple[list, dict]:
+    def _nodeState(self, params: list | None = None) -> tuple[list, dict]:
         '''Read the nodes of *params* together, under one lock.
 
         The camera thread holds the lock while it waits for a frame, so
@@ -308,13 +308,13 @@ class QGenicamTree(QCameraTree):
         '''
         if params is None:
             params = self._visibleParams()
-        states = self.camera.states([name for _, name in params])
+        states = self.camera.nodeState([name for _, name in params])
         return [(p, name) for p, name in params if name in states], states
 
     def _updateEnabled(self, params: list | None = None,
                        states: dict | None = None) -> None:
         if states is None:
-            params, states = self._snapshot(params)
+            params, states = self._nodeState(params)
         for p, name in params:
             p.setOpts(enabled=states[name]['writable'])
 
@@ -327,7 +327,7 @@ class QGenicamTree(QCameraTree):
         hardware state in the UI.  Only visible leaf parameters are updated.
         '''
         if states is None:
-            params, states = self._snapshot(params)
+            params, states = self._nodeState(params)
         for p, name in params:
             state = states[name]
             kind, inc = state['kind'], state.get('inc')
@@ -351,7 +351,7 @@ class QGenicamTree(QCameraTree):
                 p.setOpts(limits=state['entries'])
 
     def _scaledValue(self, name: str, state: dict) -> object:
-        '''Return the value in a node snapshot, applying any scale factor.'''
+        '''Return the value in a node's state, applying any scale factor.'''
         value = state.get('value')
         if value is not None and name in self._scaleFactors:
             value *= self._scaleFactors[name]
@@ -367,7 +367,7 @@ class QGenicamTree(QCameraTree):
         Signals are blocked during the update to prevent re-entrant calls.
         '''
         if states is None:
-            params, states = self._snapshot(params)
+            params, states = self._nodeState(params)
         for p, name in params:
             state = states[name]
             if state['access'] != EAccessMode.RO:
@@ -431,7 +431,7 @@ class QGenicamTree(QCameraTree):
         '''Read the nodes *names* together, under one lock.'''
         if not self.camera.isOpen():
             return {}
-        return self.camera.states(names)
+        return self.camera.nodeState(names)
 
     def _readWork(self, batch: Batch) -> None:
         '''In the worker thread: read the nodes and hand them over.'''

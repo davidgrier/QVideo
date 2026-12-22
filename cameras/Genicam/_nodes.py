@@ -6,7 +6,7 @@ types.  This module is the one place that knows those types.  The camera
 (:class:`~QVideo.cameras.Genicam.QGenicamCamera`) and its tree ask it what
 a node is (:func:`nodeKind`), what bounds it (:func:`limits`), how to read
 and write it (:func:`read`, :func:`write`), and for plain data about it
-(:func:`spec`, :func:`describe`, :func:`snapshot`).  None of them holds the
+(:func:`spec`, :func:`describe`, :func:`state`).  None of them holds the
 lock of the camera, and the camera must: **the caller holds the camera
 lock** for every function here that touches a node, because the binding
 keeps the interpreter lock while it waits for the lock of the node map.
@@ -41,7 +41,7 @@ VALUE_KINDS = (('enum', IEnumeration, str), ('bool', IBoolean, bool),
 #: The Python type of the property for each kind of node that holds a value.
 PTYPES = {kind: ptype for kind, _, ptype in VALUE_KINDS}
 
-#: The kinds of node that a snapshot names; every other kind is ``'other'``.
+#: The kinds of node that a state names; every other kind is ``'other'``.
 STATE_KINDS = frozenset({'enum', 'int', 'float', 'register'})
 
 #: Registers longer than this many bytes are reported by size, not content.
@@ -224,7 +224,7 @@ def selfChanging(nodeMap) -> frozenset[str] | None:
     return frozenset(names) or None
 
 
-def snapshot(feature: IValue, protected: bool = False) -> dict[str, object]:
+def state(feature: IValue, protected: bool = False) -> dict[str, object]:
     '''Read *feature*: its access, kind, limits and value.
 
     *protected* says that the node can be written after acquisition has
@@ -244,12 +244,12 @@ def snapshot(feature: IValue, protected: bool = False) -> dict[str, object]:
     '''
     mode = feature.node.get_access_mode()
     kind = nodeKind(feature)
-    state = {'access': mode,
+    found = {'access': mode,
              'kind': kind if kind in STATE_KINDS else 'other',
              'writable': mode == EAccessMode.RW or protected}
-    state.update(limits(feature, kind))
+    found.update(limits(feature, kind))
     if kind == 'register':
-        state.update(length=feature.length, address=feature.address)
+        found.update(length=feature.length, address=feature.address)
     if kind in PTYPES and mode in (EAccessMode.RO, EAccessMode.RW):
-        state['value'] = read(feature, kind)
-    return state
+        found['value'] = read(feature, kind)
+    return found

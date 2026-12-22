@@ -712,8 +712,8 @@ class TestNodeMapUnderTheLock(unittest.TestCase):
         self.assertTrue(all(self.held))
 
     def test_states_looks_up_its_nodes_under_the_lock(self):
-        with patch.object(_nodes_module, 'snapshot', return_value={}):
-            self.cam.states(['Width', 'Height'])
+        with patch.object(_nodes_module, 'state', return_value={}):
+            self.cam.nodeState(['Width', 'Height'])
         self.assertTrue(self.held)
         self.assertTrue(all(self.held))
 
@@ -1104,18 +1104,19 @@ class TestRegisters(unittest.TestCase):
         device = _make_device()
         cam, _, device = make_camera(device=device)
         device.remote_device.node_map.get_node.return_value = feature
-        self.assertEqual(cam.state('UserData'), dict(
+        self.assertEqual(cam.nodeState(['UserData'])['UserData'], dict(
             access=_EAccessMode.RW, writable=True, kind='register',
             length=3, address=0x400, value='0a 1b ff'))
 
 
 class TestState(unittest.TestCase):
-    '''A snapshot of a node, read under the device lock.'''
+    '''The state of a node, read under the device lock.'''
 
     def state_of(self, feature):
         cam, _, device = make_camera()
         device.remote_device.node_map.get_node.return_value = feature
-        return cam, cam.state(feature.node.name)
+        name = feature.node.name
+        return cam, cam.nodeState([name])[name]
 
     def test_integer(self):
         feature = _make_feature(_IInteger, name='Width', value=640,
@@ -1170,7 +1171,7 @@ class TestState(unittest.TestCase):
         device.remote_device.node_map.get_node.return_value = feature
         done = threading.Event()
         thread = threading.Thread(
-            target=lambda: (cam.state('Width'), done.set()))
+            target=lambda: (cam.nodeState(['Width']), done.set()))
         with cam._mutex:
             thread.start()
             self.assertFalse(done.wait(0.1))
@@ -1283,7 +1284,7 @@ class TestAliases(unittest.TestCase):
         cam = self.camera('Width', 'Height')
         self.assertNotIn('width', cam.properties)
         self.assertNotIn('width', cam.settings)
-        self.assertEqual(set(cam.settings), set(cam.properties))
+        self.assertIn('Width', cam.settings)
 
     def test_a_node_that_the_camera_lacks_has_no_alias(self):
         cam = self.camera('Width')
@@ -1380,8 +1381,17 @@ class TestStates(unittest.TestCase):
         device.remote_device.node_map.get_node.side_effect = features.get
         return cam
 
-    def test_one_snapshot_per_name(self):
-        states = self.camera().states(['Width', 'Height'])
+    def test_the_old_name_works_with_a_warning(self):
+        with self.assertWarnsRegex(DeprecationWarning, 'nodeState'):
+            states = self.camera().states(['Width'])
+        self.assertEqual(set(states), {'Width'})
+
+    def test_one_name_must_be_in_a_list(self):
+        with self.assertRaises(TypeError):
+            self.camera().nodeState('Width')
+
+    def test_one_state_per_name(self):
+        states = self.camera().nodeState(['Width', 'Height'])
         self.assertEqual(set(states), {'Width', 'Height'})
         self.assertEqual(states['Height']['value'], 1)
 
@@ -1405,19 +1415,19 @@ class TestStates(unittest.TestCase):
             _is_owned = staticmethod(real._is_owned)
 
         cam._mutex = Counting()
-        cam.states(['Width', 'Height'])
+        cam.nodeState(['Width', 'Height'])
         self.assertEqual(outermost[0], 1)
 
     def test_a_node_is_writable_when_it_is_read_write(self):
         cam = self.camera()
-        self.assertTrue(cam.state('Width')['writable'])
+        self.assertTrue(cam.nodeState(['Width'])['Width']['writable'])
 
     def test_a_protected_node_is_writable(self):
         cam = self.camera()
         cam._protected = {'Width'}
         node = cam.node('Width')
         node.node.get_access_mode.return_value = _EAccessMode.RO
-        self.assertTrue(cam.state('Width')['writable'])
+        self.assertTrue(cam.nodeState(['Width'])['Width']['writable'])
 
 
 class TestChanges(unittest.TestCase):

@@ -141,8 +141,9 @@ disk, so that there is room to finish the file.
 What an HDF5 file remembers
 ---------------------------
 
-An HDF5 file also stores how it was made: the settings of the camera and of
-the filters when the recording started, the date, and the version of QVideo.
+An HDF5 file also stores how it was made: the settings of the camera (with
+read-only values such as a temperature) and of the filters when the recording
+started, the date, and the version of QVideo.
 Add what QVideo cannot know:
 
 .. code-block:: python

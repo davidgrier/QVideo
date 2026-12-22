@@ -21,7 +21,7 @@ The camera has four parts, in this order.
    the type and limits of the node, and every command becomes a method.
 4. **The node map**: the nodes themselves, as plain data
    (:meth:`~QGenicamCamera.nodeTree`) for a tree to build from and as
-   snapshots (:meth:`~QGenicamCamera.states`) for a tree to refresh from.
+   states (:meth:`~QGenicamCamera.nodeState`) for a tree to refresh from.
 5. **Changes on its own**: a camera that adjusts the exposure or the gain
    is asked what changed, only when something can have
    (:meth:`~QGenicamCamera._changes`), and the tree follows
@@ -43,6 +43,7 @@ import logging
 import os
 import re
 import time
+import warnings
 from collections.abc import Callable, Iterable
 from contextlib import suppress
 from pathlib import Path
@@ -651,34 +652,6 @@ class QGenicamCamera(QCamera):
         with self._mutex:
             return _nodes.describe(root)
 
-    # ------------------------------------------------------------------
-    # Snapshots of the nodes, for a tree to refresh from
-    # ------------------------------------------------------------------
-
-    def state(self, name: str) -> dict[str, object]:
-        '''Return a snapshot of the named node, read under the device lock.
-
-        See :meth:`states`.
-
-        Parameters
-        ----------
-        name : str
-            GenICam node name.  It must exist (see :meth:`hasNode`).
-
-        Returns
-        -------
-        dict
-            ``access`` (``EAccessMode``), ``writable`` (``True`` if
-            the node can be written now, or after stopping acquisition)
-            and ``kind`` (``'int'``, ``'float'``, ``'enum'``,
-            ``'register'`` or ``'other'``) always; ``min``, ``max`` and
-            ``inc`` for numbers (``inc`` is ``None`` when the node has no
-            increment); ``entries`` (symbolic names) for an enumeration;
-            ``length`` and ``address`` for a register; and ``value`` when
-            the node is readable.
-        '''
-        return self.states([name])[name]
-
     #: Seconds between asking the camera what changed.  The XML of a camera
     #: declares a ``PollingTime`` for the nodes that change by themselves
     #: (0.5 s for the exposure and its mode on a Blackfly S), and a read
@@ -706,7 +679,7 @@ class QGenicamCamera(QCamera):
         super().watch(names)
         self._autos = {name for name in self._watched
                        if name.endswith('Auto')}
-        self._reported = QCamera.snapshot(self, self._watched)
+        self._reported = QCamera.state(self, self._watched)
         self._arm()
 
     def _findChanging(self) -> frozenset[str] | None:
@@ -786,7 +759,7 @@ class QGenicamCamera(QCamera):
             return None
         names = (self._watched if self._changing is None
                  else self._watched & self._changing)
-        values = QCamera.snapshot(self, names)
+        values = QCamera.state(self, names)
         changed = {name: value for name, value in values.items()
                    if self._reported.get(name) != value}
         self._reported.update(values)
@@ -800,8 +773,8 @@ class QGenicamCamera(QCamera):
             self._lastPoll = 0.
         return changed or None
 
-    def states(self, names: Iterable[str]) -> dict[str, dict[str, object]]:
-        '''Return snapshots of the named nodes, read under one lock.
+    def nodeState(self, names: Iterable[str]) -> dict[str, dict[str, object]]:
+        '''Return the states of the named nodes, read under one lock.
 
         Read the device through this method, not through :meth:`node`,
         wherever acquisition may be running (for example a GUI that polls
@@ -814,16 +787,31 @@ class QGenicamCamera(QCamera):
         ----------
         names : iterable of str
             GenICam node names.  Each must exist (see :meth:`hasNode`).
+
         Returns
         -------
         dict
-            The result of :meth:`state` for each name.
+            A dict for each name: ``access`` (``EAccessMode``), ``writable``
+            (``True`` if the node can be written now, or after stopping
+            acquisition) and ``kind`` (``'int'``, ``'float'``, ``'enum'``,
+            ``'register'`` or ``'other'``) always; ``min``, ``max`` and
+            ``inc`` for numbers (``inc`` is ``None`` when the node has no
+            increment); ``entries`` (symbolic names) for an enumeration;
+            ``length`` and ``address`` for a register; and ``value`` when
+            the node is readable.
         '''
+        if isinstance(names, str):
+            raise TypeError(f'nodeState() takes a list of names: [{names!r}]')
         with self._mutex:
             nodes = {name: self.node(name) for name in names}
-            return {name: _nodes.snapshot(node, name in self._protected)
+            return {name: _nodes.state(node, name in self._protected)
                     for name, node in nodes.items()}
 
+    def states(self, names: Iterable[str]) -> dict[str, dict[str, object]]:
+        '''Deprecated name of :meth:`nodeState`.'''
+        warnings.warn('states() is now nodeState()', DeprecationWarning,
+                      stacklevel=2)
+        return self.nodeState(names)
 
 
 if __name__ == '__main__':  # pragma: no cover

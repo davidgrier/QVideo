@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import unittest
+from unittest.mock import patch
 import unittest.mock
 
 from multiprocessing.connection import Connection
@@ -77,9 +78,18 @@ class TestRemoteCamera(unittest.TestCase):
         self.assertIsNone(self.camera.properties['color']['setter'])
 
     def test_settings_in_one_request(self):
-        self.assertEqual(self.camera.settings['fps'], 30.)
+        with patch.object(self.camera, '_call',
+                          wraps=self.camera._call) as call:
+            self.assertEqual(self.camera.settings['fps'], 30.)
+            self.assertIn('color', self.camera.state())
+        self.assertEqual(call.call_count, 2)
+        self.assertNotIn('color', self.camera.settings)
         self.camera.settings = {'blacklevel': 10, 'whitelevel': 20}
         self.assertEqual(self.camera.blacklevel, 10)
+
+    def test_one_name_must_be_in_a_list(self):
+        with self.assertRaisesRegex(CameraError, 'nodeState'):
+            self.camera.state('width')
 
     def test_reads_frames(self):
         self.camera.settings = {'blacklevel': 10, 'whitelevel': 20}
@@ -371,7 +381,7 @@ class TestStates(unittest.TestCase):
         self.addCleanup(self.camera.close)
 
     def test_a_request_reads_the_nodes_in_the_worker(self):
-        states = self.camera.states(['a', 'b'])
+        states = self.camera.nodeState(['a', 'b'])
         self.assertEqual(set(states), {'a', 'b'})
         self.assertNotEqual(states['a']['value'], os.getpid())
 

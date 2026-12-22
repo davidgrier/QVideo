@@ -296,7 +296,7 @@ class QVivaCamera(QCamera):
         super().watch(names)
         self._autos = {name for name in self._watched
                        if name.endswith('Auto')}
-        self._reported = QCamera.snapshot(self, self._watched)
+        self._reported = QCamera.state(self, self._watched)
         self._arm()
 
     def _arm(self) -> None:
@@ -329,7 +329,7 @@ class QVivaCamera(QCamera):
             logger.debug(f'poll failed: {ex}')
             return None
         names = {name for name in self._watched if name in due} | self._autos
-        values = QCamera.snapshot(self, names)
+        values = QCamera.state(self, names)
         changed = {name: value for name, value in values.items()
                    if self._reported.get(name) != value}
         self._reported.update(values)
@@ -342,14 +342,15 @@ class QVivaCamera(QCamera):
             self.updateAccess(self._watched)
         return changed or None
 
-    def snapshot(self, names: Iterable[str]
-                 ) -> dict[str, QCamera.PropertyValue]:
+    def state(self, names: Iterable[str] | None = None
+              ) -> dict[str, QCamera.PropertyValue]:
         '''Read the values of *names* at once, after updating what is
         writable among them, under the same hold of the camera.'''
-        names = list(names)
+        if names is not None and not isinstance(names, str):
+            names = list(names)         # read twice; a str is refused below
         with self._mutex:
             self.updateAccess(names)
-            return super().snapshot(names)
+            return super().state(names)
 
     def _getter(self, name: str, call: str):
         '''Return a reader of feature *name*, ``None`` when it is not

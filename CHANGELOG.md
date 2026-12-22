@@ -29,6 +29,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `Demo` calls `_connectSignals()` after `_setupUi()`, as `QCamcorder` does,
   so a recipe connects its signals in the same place with either base.
 
+### Changed
+
+- **`QCamera.settings` has only the properties that can be set**, as in
+  QInstrument, so that it can be saved and assigned again without a warning
+  about each read-only one.  `QCamera.state()` returns all of them: a script
+  that reads a temperature from `camera.settings` reads it from there.  Both
+  leave out a property that cannot be read now, and are empty for a camera
+  that is closed.
+- **`QCamera.snapshot(names)` is now `state(names)`**, or `state()` for all of
+  the properties: a snapshot is a picture, which `QSnapshot` saves.  The
+  methods of `QGenicamCamera` that describe nodes make room for it:
+  `states(names)` is now `nodeState(names)`, and `state('Width')` is
+  `nodeState(['Width'])['Width']`.  `snapshot` and `states` still work, with a
+  `DeprecationWarning`, until the next major release; `state('Width')` raises
+  a `TypeError` that names `nodeState`.
+
 ### Fixed
 
 - `QCamera.settings` holds the camera once for all of its properties, so it

@@ -232,14 +232,14 @@ class Worker:
         handlers = dict(
             describe=self.describe,
             get=camera.get,
-            settings=lambda: camera.settings,
+            state=camera.state,
             actualFps=lambda: camera.actualFps,
             shape=self.shape,
             ring=self.ringInfo,
             watch=camera.watch,
             execute=camera.execute)
         # What a tree of a GenICam camera asks for, as plain data.
-        for name in ('nodeTree', 'hasNode', 'states'):
+        for name in ('nodeTree', 'hasNode', 'nodeState'):
             if hasattr(camera, name):
                 handlers[name] = getattr(camera, name)
         while True:

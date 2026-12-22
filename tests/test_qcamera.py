@@ -580,8 +580,9 @@ class TestAliases(unittest.TestCase):
         self.assertNotIn('width', self.cam.properties)
         self.assertIn('Width', self.cam.properties)
 
-    def test_the_settings_and_the_properties_have_the_same_names(self):
-        self.assertEqual(set(self.cam.settings), set(self.cam.properties))
+    def test_an_alias_is_not_a_setting(self):
+        self.assertNotIn('width', self.cam.settings)
+        self.assertIn('Width', self.cam.settings)
 
     def test_an_alias_reads_as_an_attribute(self):
         self.assertEqual(self.cam.width, 640)
@@ -651,6 +652,19 @@ class TestSettings(unittest.TestCase):
         self.assertIn('width', s)
         self.assertIn('height', s)
         self.assertIn('fps', s)
+
+    def test_settings_leaves_out_what_cannot_be_set(self):
+        cam = open_camera()
+        self.assertNotIn('color', cam.settings)
+        self.assertIn('color', cam.state())
+
+    def test_settings_can_be_restored_without_a_warning(self):
+        cam = open_camera()
+        saved = cam.settings
+        cam.set('width', 320)
+        with self.assertNoLogs('QVideo.lib.qcamera', level='WARNING'):
+            cam.settings = saved
+        self.assertEqual(cam.width, 640)
 
     def test_settings_does_not_emit_property_value_signal(self):
         cam = open_camera()
@@ -899,7 +913,7 @@ class TestOpening(unittest.TestCase):
         self.assertFalse(camera.isOpen())
 
 
-class TestSnapshot(unittest.TestCase):
+class TestState(unittest.TestCase):
 
     '''Several properties at once, read under one hold of the camera.'''
 
@@ -908,16 +922,29 @@ class TestSnapshot(unittest.TestCase):
         self.addCleanup(self.camera.close)
 
     def test_it_returns_the_values_by_name(self):
-        values = self.camera.snapshot(['width', 'height', 'fps'])
+        values = self.camera.state(['width', 'height', 'fps'])
         self.assertEqual(values, {'width': 640, 'height': 480, 'fps': 30.})
 
+    def test_without_names_it_returns_all_the_properties(self):
+        self.assertEqual(set(self.camera.state()),
+                         set(self.camera.properties))
+
+    def test_one_name_must_be_in_a_list(self):
+        with self.assertRaisesRegex(TypeError, 'nodeState'):
+            self.camera.state('width')
+
+    def test_the_old_name_works_with_a_warning(self):
+        with self.assertWarnsRegex(DeprecationWarning, r'state\(\)'):
+            values = self.camera.snapshot(['width'])
+        self.assertEqual(values, {'width': 640})
+
     def test_a_name_that_is_unknown_is_left_out(self):
-        self.assertEqual(self.camera.snapshot(['width', 'nothing']),
+        self.assertEqual(self.camera.state(['width', 'nothing']),
                          {'width': 640})
 
     def test_a_property_that_cannot_be_read_now_is_left_out(self):
         self.camera.properties['height']['getter'] = lambda: None
-        self.assertEqual(self.camera.snapshot(['width', 'height']),
+        self.assertEqual(self.camera.state(['width', 'height']),
                          {'width': 640})
 
     def test_the_camera_is_held_once_for_all_the_properties(self):
@@ -928,18 +955,18 @@ class TestSnapshot(unittest.TestCase):
                 lambda getter=getter: (
                     held.append(self.camera._mutex._is_owned()),
                     getter())[1])
-        self.camera.snapshot(['width', 'height'])
+        self.camera.state(['width', 'height'])
         self.assertEqual(held, [True, True])
 
     def test_a_closed_camera_has_no_values(self):
         self.camera.close()
-        self.assertEqual(self.camera.snapshot(['width']), {})
+        self.assertEqual(self.camera.state(['width']), {})
 
     def test_it_does_not_announce_the_values(self):
         seen = []
         self.camera.propertyValue.connect(
             lambda *args: seen.append(args))
-        self.camera.snapshot(['width'])
+        self.camera.state(['width'])
         self.assertEqual(seen, [])
 
 

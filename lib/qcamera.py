@@ -1,6 +1,7 @@
 '''Abstract base class for all QVideo camera backends.'''
 import logging
 import threading
+import warnings
 from abc import abstractmethod
 from collections.abc import Callable, Iterable, Iterator, MutableMapping
 from functools import wraps
@@ -247,8 +248,7 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         self.aliases: dict[str, str] = {}
         #: The registered properties: each name maps to its
         #: :class:`PropertySpec` (getter, setter, type and limits).
-        #: Iterate it for the names, which are the keys of
-        #: :attr:`settings`.
+        #: Iterate it for the names.
         self.properties: dict[str, PropertySpec] = {}
         self._methods: dict[str, Callable[[], object]] = {}
         self._watched: frozenset[str] = frozenset()
@@ -505,17 +505,16 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
 
     @property
     def settings(self) -> Settings:
-        '''All registered property values as a name→value dict.
+        '''The properties that can be set, and their values, as a dict.
 
-        Reading holds the camera once for all of them, so it waits for at
-        most one frame, and uses the registered getters directly, to avoid
-        emitting :attr:`propertyValue` for each property.  Assigning a dict
-        applies each name→value pair through :meth:`set`, in the order of
-        the dict.
+        Save it and assign it later to put the camera back as it was.
+        Assigning a dict applies each name→value pair through
+        :meth:`~QVideo.lib.qcamera.QCamera.set`, in the order of the dict.
+        :meth:`~QVideo.lib.qcamera.QCamera.state` also has the properties
+        that are read-only, such as a temperature.
         '''
-        with self._mutex:
-            return {name: spec.getter()
-                    for name, spec in self.properties.items()}
+        return self.state(name for name, spec in self.properties.items()
+                          if spec.setter is not None)
 
     @settings.setter
     def settings(self, settings: Settings) -> None:
@@ -607,8 +606,9 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         self.propertyValue.emit(key, value)
         return value
 
-    def snapshot(self, names: Iterable[str]) -> dict[str, PropertyValue]:
-        '''Return the current values of several properties, read at once.
+    def state(self, names: Iterable[str] | None = None
+              ) -> dict[str, PropertyValue]:
+        '''Return the current values of the properties, read at once.
 
         The camera is held once for all of them, so a caller that polls
         waits for at most one frame, not one frame for each property (the
@@ -617,8 +617,8 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
 
         Parameters
         ----------
-        names : iterable of str
-            Property names.
+        names : iterable of str, optional
+            Property names.  Default: all of them.
 
         Returns
         -------
@@ -626,17 +626,26 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
             The value of each property that could be read; empty if the
             camera is closed.
         '''
+        if isinstance(names, str):
+            raise TypeError(f'state() takes a list of names: [{names!r}].  '
+                            'nodeState() describes GenICam nodes')
         values: dict[str, QCamera.PropertyValue] = {}
         with self._mutex:
             if not self._isOpen:
                 return values
-            for name in names:
+            for name in self.properties if names is None else names:
                 key = self._canonical(name)
                 if key in self.properties:
                     value = self.properties[key].getter()
                     if value is not None:
                         values[name] = value
         return values
+
+    def snapshot(self, names: Iterable[str]) -> dict[str, PropertyValue]:
+        '''Deprecated name of :meth:`state`.'''
+        warnings.warn('snapshot() is now state()', DeprecationWarning,
+                      stacklevel=2)
+        return self.state(names)
 
     def watch(self, names: Iterable[str]) -> None:
         '''Name the properties whose changes on their own are wanted.
@@ -799,7 +808,7 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
 
         camera = cls()
         print(camera.name)
-        pprint(camera.settings)
+        pprint(camera.state())
         with camera:
             for _ in range(5):
                 print('.' if camera.read()[0] else 'x', end='')

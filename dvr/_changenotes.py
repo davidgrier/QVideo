@@ -60,7 +60,7 @@ class QChangeNotes(QtCore.QObject):
         self._timer.stop()
         pending, self._pending = self._pending, {}
         try:
-            values = self._camera.snapshot(pending)
+            values = self._camera.state(pending)
             for name, value in values.items():
                 old = self._settings.get(name)
                 if value != old:

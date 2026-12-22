@@ -53,7 +53,7 @@ class StatesCamera(QNoiseCamera):
 
     '''A camera that answers for nodes the way a GenICam camera does.'''
 
-    def states(self, names):
+    def nodeState(self, names):
         return {name: dict(writable=True, kind='int', value=os.getpid())
                 for name in names}
 

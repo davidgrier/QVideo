@@ -69,7 +69,7 @@ start it again is never interrupted, and a backend needs no locks.
 The lock has a consequence for an interface.  The source holds it while it
 waits for a frame, so a property that is read from the interface thread waits
 too.  Read several properties at once with
-:meth:`~QVideo.lib.qcamera.QCamera.snapshot`.  To follow what the camera
+:meth:`~QVideo.lib.qcamera.QCamera.state`.  To follow what the camera
 changes by itself, such as an automatic exposure, do not poll: name the
 properties with :meth:`~QVideo.lib.qcamera.QCamera.watch` and listen to
 :attr:`~QVideo.lib.qcamera.QCamera.propertiesChanged`.  The camera tree does

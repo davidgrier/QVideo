@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import PropertyMock, patch
+from unittest.mock import patch
 import h5py
 import numpy as np
 from qtpy import QtCore, QtWidgets
@@ -96,7 +96,8 @@ class TestDescribe(unittest.TestCase):
         self.assertEqual(metadata['QVideo'], QVideo.__version__)
         self.assertEqual(metadata['camera']['name'], 'QNoiseCamera')
         self.assertEqual(metadata['camera']['settings'],
-                         self.camera.settings)
+                         self.camera.state())
+        self.assertIn('color', metadata['camera']['settings'])  # read-only
         self.assertEqual(metadata['filters'], [
             {'name': 'GammaFilter', 'settings': {'gamma': 2.}}])
 
@@ -108,7 +109,7 @@ class TestDescribe(unittest.TestCase):
         self.assertNotIn('camera', describe(None))
 
     def test_a_camera_that_cannot_answer_does_not_stop_a_recording(self):
-        with patch.object(QNoiseCamera, 'settings', new_callable=PropertyMock,
+        with patch.object(QNoiseCamera, 'state',
                           side_effect=OSError('gone')), \
                 self.assertLogs('QVideo.dvr._metadata', 'ERROR'):
             metadata = describe(self.camera)
@@ -336,7 +337,7 @@ class TestChangedSettings(FolderCase):
     def test_a_camera_that_does_not_answer_does_not_end_the_recording(self):
         self.recorder.start(self.path)
         self.source.emit(0, 1)
-        with (patch.object(QNoiseCamera, 'snapshot', side_effect=OSError),
+        with (patch.object(QNoiseCamera, 'state', side_effect=OSError),
                 self.assertLogs('QVideo.dvr._changenotes', 'ERROR')):
             self.camera.fps = 10.
             self.recorder.stop()

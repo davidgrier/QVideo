@@ -25,6 +25,9 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 - **No detector of dropped frames.**  One was built and removed: no lost
   frame has been seen on the hardware that QVideo runs on.  The timestamps in
   an HDF5 file show a gap.  Reopen if a recording is found to have one.
+  Frames can be lost while the controls are changed during a recording, or
+  near the limit of the connection (16 bit at the full rate over USB 3);
+  neither calls for a detector.
 - **A camera tree needs an open camera**, and raises if it is closed.  A tree
   that tried to open its camera would try each time that one is made.
 - **Viva is the preferred GenICam backend.**  It needs no driver and no

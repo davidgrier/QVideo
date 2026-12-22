@@ -454,6 +454,18 @@ class TestAccess(unittest.TestCase):
             camera.set('Height', 240)  # and it works
             self.assertEqual(camera.height, 240)
 
+    def test_set_looks_again_at_a_read_only_feature(self):
+        class Locked(AccessCamera):
+            readonly = ('Height',)
+
+        with Locked() as camera:
+            with self.assertLogs(level='WARNING'):
+                camera.height = 240         # still locked
+            self.assertNotEqual(camera.height, 240)
+            camera._device.names.clear()    # another setting unlocks it
+            camera.height = 240
+            self.assertEqual(camera.height, 240)
+
     def test_a_feature_locked_by_the_stream_keeps_its_setter(self):
         with AccessCamera() as camera:
             camera._streamLocked.add('Height')

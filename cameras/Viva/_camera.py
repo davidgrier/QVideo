@@ -139,8 +139,14 @@ class QVivaCamera(QCamera):
 
         A write that touches a watched feature, directly or through the
         features that depend on it, starts asking the camera what changed
-        (see :meth:`_changes`).
+        (see :meth:`_changes`).  A property that was read-only is looked at
+        again first: the exposure time can be set as soon as the automatic
+        exposure is off.
         '''
+        spec = self.properties.get(self._canonical(key))
+        if spec is not None and spec.setter is None:
+            with self._mutex:
+                self.updateAccess([self._canonical(key)])
         generation = self._device.generation() if self._isOpen else 0
         super().set(key, value)
         if self._canonical(key) == 'PixelFormat':

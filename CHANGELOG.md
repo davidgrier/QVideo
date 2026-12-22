@@ -61,6 +61,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **A script can set the exposure of a Viva camera after it turns the automatic
+  exposure off.**  `camera.ExposureTime = 5000` was refused as read-only,
+  with a warning, until something had asked the camera again.
 - A camera tree shows six digits of a number that has no range, not three:
   29.97 and not 30, 1000 and not 1e+03.
 - `QCamera.settings` holds the camera once for all of its properties, so it

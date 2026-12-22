@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.33.0] — 2026-12-22
+
 ### Added
 
 - **A recording says how it was made.**  An HDF5 file stores the settings of

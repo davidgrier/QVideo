@@ -7,9 +7,12 @@ Camera vendors supply manufacturer-specific producer files; concrete
 subclasses set the :attr:`~QGenicamCamera.producer` class attribute
 to the appropriate path.
 
-Requires the ``genicam`` and ``harvesters`` packages::
+Most GenICam cameras need none of this: try :mod:`QVideo.cameras.Viva`
+first.  Use a producer for a camera that it does not support.
 
-    pip install genicam harvesters
+Requires the ``harvesters`` package and a ``genicam`` later than 1.6.0::
+
+    pip install "QVideo[harvesters]"
 
 If a camera of this family cannot be opened, ``python -m
 QVideo.cameras.gentl`` (see :mod:`QVideo.cameras.gentl`) diagnoses the

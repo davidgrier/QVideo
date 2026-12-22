@@ -69,7 +69,7 @@ class TestCheck(unittest.TestCase):
             results = gentl.check('a.cti')
         failures = ' '.join(self._failures(results))
         self.assertIn('cannot import genicam.genapi', failures)
-        self.assertIn('pip install genicam harvesters', failures)
+        self.assertIn('QVideo[harvesters]', failures)
 
     def test_reports_unset_env_and_missing_file(self):
         with patch.dict(os.environ, {}, clear=True):

@@ -14,7 +14,7 @@ try:
 except (ImportError, ModuleNotFoundError) as exc:
     raise ImportError(
         f"QVivaCamera could not import 'viva_genicam': {exc}\n"
-        '\tInstall it with: pip install viva-genicam') from exc
+        '\tInstall it with: pip install "QVideo[genicam]"') from exc
 
 
 logger = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ class QVivaCamera(QCamera):
     camera's node map that can be read becomes a property, and every
     command a method.
 
-    Requires the ``viva-genicam`` package (``pip install viva-genicam``).
+    Requires the ``viva-genicam`` package (``pip install "QVideo[genicam]"``).
 
     Parameters
     ----------

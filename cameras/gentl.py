@@ -25,7 +25,7 @@ __all__ = ['ENV', 'gentlPaths', 'findProducer', 'check', 'main']
 
 ENV = 'GENICAM_GENTL64_PATH'
 
-_INSTALL = 'pip install genicam harvesters'
+_INSTALL = 'pip install "QVideo[harvesters]"'
 
 
 def gentlPaths() -> list[str]:

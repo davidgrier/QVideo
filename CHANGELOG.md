@@ -34,6 +34,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **`QVideo[genicam]` installs Viva**, the GenICam backend that needs no
+  vendor SDK (`-g`), and `Camera()` tries it before the others.  The backends
+  of the vendors' drivers (`-f`, `-b`, `-i`, `-v`, `-m`) work as before, and
+  their packages are the new extra `QVideo[harvesters]`.  It needs a `genicam`
+  later than 1.6.0, which PyPI does not have yet.
 - **A misspelled property is an error.**  `camera.exposuer = 5` raises
   `AttributeError` (and names a similar property); it used to make a new
   attribute, and the camera was not told.  A script that keeps its own
@@ -61,6 +66,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **`pip install "QVideo[genicam]"` works again.**  Since 4.31.0 it asked for
+  a version of `genicam` that is not on PyPI, and failed.
 - **A shorter exposure ends a long one.**  When the exposure of a Viva camera
   was changed from seconds to milliseconds, the picture stayed frozen until
   the long exposures had finished.

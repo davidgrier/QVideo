@@ -65,7 +65,9 @@ try:
 except ImportError as exc:
     raise ImportError(
         f"QGenicamCamera could not import 'genicam': {exc}\n"
-        '\tInstall it with: pip install genicam harvesters\n'
+        '\tInstall it with: pip install "QVideo[harvesters]"\n'
+        '\tMost GenICam cameras do not need it: pip install "QVideo[genicam]" '
+        'and use QVivaCamera (-g).\n'
         '\tIf the error persists, try downgrading to numpy 1.x:\n'
         '\t  pip install "numpy<2"'
     ) from exc
@@ -111,7 +113,7 @@ class QGenicamCamera(QCamera):
     serializes it with the reads of frames (see the module docstring).
 
     Requires the ``genicam`` and ``harvesters`` packages
-    (``pip install genicam harvesters``).
+    (``pip install "QVideo[harvesters]"``).
 
     Attributes
     ----------

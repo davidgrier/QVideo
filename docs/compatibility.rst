@@ -20,26 +20,26 @@ Which backend to use
      - Nothing more.  ``QVideo[opencv]`` adds the names of the cameras.
    * - GenICam camera (USB3 Vision or GigE Vision), of any vendor
      - ``-g``
-     - ``QVideo[viva]``
+     - ``QVideo[genicam]``
    * - Raspberry Pi camera module
      - ``-p``
      - ``QVideo[picamera]``; on Raspberry Pi OS ``picamera2`` is already
        there
    * - FLIR, through its own driver
      - ``-f``
-     - ``QVideo[genicam]`` and the Spinnaker SDK
+     - ``QVideo[harvesters]`` and the Spinnaker SDK
    * - Basler, through its own driver
      - ``-b``
-     - ``QVideo[genicam]`` and the pylon SDK
+     - ``QVideo[harvesters]`` and the pylon SDK
    * - IDS Imaging, through its own driver
      - ``-i``
-     - ``QVideo[genicam]`` and the IDS peak SDK
+     - ``QVideo[harvesters]`` and the IDS peak SDK
    * - Allied Vision, through its own driver
      - ``-v``
-     - ``QVideo[genicam]`` and the VimbaX SDK
+     - ``QVideo[harvesters]`` and the VimbaX SDK
    * - Any GenICam camera but FLIR, through mvGenTLProducer
      - ``-m``
-     - ``QVideo[genicam]`` and mvGenTLProducer from MATRIX VISION
+     - ``QVideo[harvesters]`` and mvGenTLProducer from MATRIX VISION
    * - None: a simulated camera
      - none
      - Nothing
@@ -62,6 +62,10 @@ no wheel, or for a camera or a connection that it does not support.  If the
 producer is not found, this says what is missing::
 
     python -m QVideo.cameras.gentl Spinnaker_GenTL.cti
+
+``QVideo[harvesters]`` cannot be installed at the moment.  It needs a version
+of the ``genicam`` package later than 1.6.0, which delays the rest of the
+program (:ref:`interpreter-lock`), and PyPI does not have one yet.
 
 :doc:`api/cameras` describes each backend.
 
@@ -134,14 +138,14 @@ If the window lags while a camera streams
 -----------------------------------------
 
 Python runs one thread at a time, and a camera library should let the others
-run while it waits for a frame.  The ``genicam`` package, which the backends
-of the vendors' drivers use, did not do that up to version 1.6.0, so the
-whole program waited with it (`genicam/harvesters #508
+run while it waits for a frame.  The Viva, OpenCV and Raspberry Pi backends do.
+The ``genicam`` package, which the backends of the vendors' drivers use, did not
+do that up to version 1.6.0, so the whole program waited with it
+(`genicam/harvesters #508
 <https://github.com/genicam/harvesters/issues/508>`_).
 
-``QVideo[genicam]`` installs a later version, which fixes this for the Flir
-backend; the others have not been tried with it.  QVideo therefore runs the
-Basler, IDS, MV and VimbaX cameras in a separate process, on macOS and Linux
-(:doc:`remote`).  On Windows they run in the program and may make it lag.
-
-The Viva, OpenCV and Raspberry Pi backends do not have the problem.
+If you have a FLIR camera and the window lags, use ``-g``.  A later ``genicam``
+fixes this for the Flir backend; the others have not been tried with it, so
+QVideo runs the Basler, IDS, MV and VimbaX cameras in a separate process, on
+macOS and Linux (:doc:`remote`).  On Windows they run in the program and may
+make it lag.

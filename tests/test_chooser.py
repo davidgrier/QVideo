@@ -339,6 +339,9 @@ class TestOrder(unittest.TestCase):
     def test_the_simulated_camera_is_tried_last(self):
         self.assertEqual(list(BACKENDS)[-1], 'noise')
 
+    def test_viva_is_tried_before_the_backends_that_need_a_driver(self):
+        self.assertEqual(list(BACKENDS)[0], 'viva')
+
 
 class TestChooseCameraDefault(unittest.TestCase):
 

@@ -56,17 +56,13 @@ circletransform = ["dgimage>=0.2.0"]
 trackpy  = ["trackpy", "pandas", "numba"]
 yolo     = ["pandas"]
 overlays = ["QVideo[trackpy,yolo]"]
-# viva-genicam publishes wheels for these platforms only; elsewhere (a
-# Raspberry Pi, an Intel Mac) pip would have to build it from source with a
-# Rust toolchain, so the genicam extra skips it there.
-genicam  = [
-    "viva-genicam; (sys_platform == 'darwin' and platform_machine == 'arm64') or (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'win32' and platform_machine == 'AMD64')",
-    "harvesters",
-    # 1.6.0 and older hold the interpreter lock while they wait for a frame
-    # (the Flir backend opens in the program and relies on the fix, 1.6.1).
-    "genicam>1.6.0",
-]
+# GenICam cameras: viva-genicam, which needs no vendor SDK
+genicam  = ["QVideo[viva]"]
 viva     = ["viva-genicam"]
+# The same cameras through the driver of their vendor.  genicam 1.6.0 and
+# older hold the interpreter lock while they wait for a frame, and PyPI has
+# no later version yet, so this extra cannot be installed until it does.
+harvesters = ["harvesters", "genicam>1.6.0"]
 picamera = ["picamera2"]
 stream   = ["aiohttp", "segno"]
 test     = ["QVideo[av,circletransform,dvr,jupyter,stream,trackpy,viva]", "pytest", "pytest-cov"]

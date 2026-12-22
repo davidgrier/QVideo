@@ -46,12 +46,9 @@ whatever the caller, and there is no flag for it.  Creating the camera class
 yourself (``QBaslerCamera()``) keeps it in the program.  On Windows, where
 the worker is not available, these backends open in the program.
 
-The Flir backend opens in the program: ``genicam`` 1.6.1b1 (a beta) releases
-the lock while it waits for a frame, and a Flir camera tested with it did
-not freeze the other threads.  The other Harvesters backends have not been
-tested with that release.  With an older ``genicam``, the Flir backend has
-the defect that the worker avoids: open it with
-``QRemoteCamera('flir')``.
+The Flir backend opens in the program, because it needs a ``genicam`` later
+than 1.6.0, which releases the lock while it waits for a frame.  The other
+Harvesters backends have not been tested with one.
 '''
 import contextlib
 import importlib
@@ -124,10 +121,14 @@ class _BackendEntry(NamedTuple):
 
 
 #: The backends, by key, in the order that ``Camera()`` tries them when it
-#: is not told which one to use: real hardware first, the simulated camera
-#: last.  The key is the lowercase name that ``Camera()`` accepts and that
-#: the worker of a remote camera is started with.
+#: is not told which one to use: real hardware first, with Viva before the
+#: backends that reach the same cameras through Harvesters, and the simulated
+#: camera last.  The key is the lowercase name that ``Camera()`` accepts and
+#: that the worker of a remote camera is started with.
 BACKENDS: dict[str, _BackendEntry] = {
+    'viva': _BackendEntry(
+        'QVideo.cameras.Viva', 'QVivaCamera', 'QVivaTree', 'Viva',
+        '-g', 'GenICam camera via viva-genicam (preferred; no vendor SDK)'),
     'basler': _BackendEntry(
         'QVideo.cameras.Basler', 'QBaslerCamera', 'QBaslerTree', 'Basler',
         '-b', 'Basler pylon camera', worker=True),
@@ -144,9 +145,6 @@ BACKENDS: dict[str, _BackendEntry] = {
     'vimbax': _BackendEntry(
         'QVideo.cameras.Vimbax', 'QVimbaXCamera', 'QVimbaXTree', 'VimbaX',
         '-v', 'Allied Vision VimbaX camera', worker=True),
-    'viva': _BackendEntry(
-        'QVideo.cameras.Viva', 'QVivaCamera', 'QVivaTree', 'Viva',
-        '-g', 'GenICam camera via viva-genicam (preferred; no vendor SDK)'),
     'picamera': _BackendEntry(
         'QVideo.cameras.Picamera', 'QPicamera', 'QPicameraTree', 'Picamera',
         '-p', 'Raspberry Pi camera module'),

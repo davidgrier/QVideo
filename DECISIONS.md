@@ -37,6 +37,10 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 - **Viva is the preferred GenICam backend.**  It needs no driver and no
   environment variable.  The Harvesters backends stay, because a vendor's
   producer reaches cameras that Viva cannot, and each is about 60 lines.
+  `QVideo[genicam]` installs Viva, and `Camera()` tries it first.  Harvesters
+  is an extra of its own (`harvesters`), which needs a `genicam` later than
+  1.6.0: QVideo has no code for the versions that hold the interpreter lock.
+  Reopen when PyPI has 1.6.1.
 - **Genicam and Viva share no code**, though they overlap, so that either can
   be dropped.  A fix goes into Viva first.
 - **No PySpin backend.**  It pins the version of Python and `numpy<2`, and

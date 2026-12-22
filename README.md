@@ -66,8 +66,8 @@ Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 
 | Extra | What it adds |
 |-------|--------------|
-| `viva` | GenICam cameras (USB3 Vision and GigE Vision), with no vendor SDK |
-| `genicam` | The same, and GenICam cameras through the driver of their vendor |
+| `genicam` | GenICam cameras (USB3 Vision and GigE Vision), with no vendor SDK |
+| `harvesters` | GenICam cameras through the driver of their vendor ([not available yet](https://qvideo.readthedocs.io/en/latest/compatibility.html)) |
 | `picamera` | Raspberry Pi cameras |
 | `opencv` | The names of USB cameras |
 | `dvr` | HDF5 recording |
@@ -76,7 +76,7 @@ Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 | `jupyter` | Controls and live video in a notebook |
 | `stream` | Video in a web browser or on a tablet |
 
-Combine them: `pip install "QVideo[pyqt6,viva,dvr]"`.
+Combine them: `pip install "QVideo[pyqt6,genicam,dvr]"`.
 
 ## Quick start
 

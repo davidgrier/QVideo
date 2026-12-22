@@ -8,7 +8,7 @@ to GenICam cameras (see "Choosing a camera" in the documentation).
 
 Requires the ``viva-genicam`` package::
 
-    pip install viva-genicam
+    pip install "QVideo[genicam]"
 
 Classes
 -------

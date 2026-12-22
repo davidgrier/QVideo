@@ -6,6 +6,16 @@ Each backend is a camera and the tree of its controls.
 ``Q<Name>Source`` classes of earlier releases still work and warn that they are
 deprecated.
 
+GenICam through viva-genicam
+----------------------------
+
+The preferred interface to GenICam cameras, with no GenTL producer or
+vendor SDK.  Install it with ``pip install "QVideo[genicam]"`` and select it
+with ``-g``.
+
+.. automodule:: QVideo.cameras.Viva
+   :members:
+
 Basler
 ------
 
@@ -59,16 +69,6 @@ Allied Vision VimbaX
 --------------------
 
 .. automodule:: QVideo.cameras.Vimbax
-   :members:
-
-GenICam through viva-genicam
-----------------------------
-
-The preferred interface to GenICam cameras, with no GenTL producer or
-vendor SDK.  Install it with ``pip install QVideo[genicam]`` (or
-``QVideo[viva]`` for this backend alone) and select it with ``-g``.
-
-.. automodule:: QVideo.cameras.Viva
    :members:
 
 Raspberry Pi Camera

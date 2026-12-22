@@ -1,4 +1,6 @@
 '''Unit tests for QRecorder.'''
+import errno
+import os
 import shutil
 import tempfile
 import threading
@@ -376,6 +378,49 @@ class TestFrameSizeEndToEnd(unittest.TestCase):
                 until(lambda: not self.recorder.isRecording()))
         self.assertEqual(len(reasons), 1)
         self.assertIn('frame size changed', reasons[0][0])
+
+
+class TestDiskFull(unittest.TestCase):
+
+    '''The recording ends, and says why, if the file cannot be finished.'''
+
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.source = FakeSource()
+        self.recorder = QRecorder(self.source)
+        self.recorder.start(str(Path(folder) / 'x.h5'))
+        self.reasons = record(self.recorder.stopped)
+        self.running = record(self.recorder.recording)
+        self.full = OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        close = QHDF5Writer.close
+
+        def fail(writer):
+            close(writer)               # Windows cannot delete an open file
+            raise self.full
+
+        patcher = patch.object(QHDF5Writer, 'close', fail)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def check(self):
+        self.assertFalse(self.recorder.isRecording())
+        self.assertEqual(self.running, [(False,)])
+        (reason,), = self.reasons       # said once
+        self.assertIn('disk is full', reason)
+
+    def test_when_the_user_stops(self):
+        self.source.emit(3)
+        with self.assertLogs('QVideo', 'ERROR'):
+            self.recorder.stop()
+        self.check()
+
+    def test_when_a_frame_cannot_be_written(self):
+        with (patch.object(QHDF5Writer, '_write', side_effect=self.full),
+                self.assertLogs('QVideo', 'ERROR')):
+            self.source.emit(1)
+            self.assertTrue(until(lambda: self.running))
+        self.check()
 
 
 if __name__ == '__main__':

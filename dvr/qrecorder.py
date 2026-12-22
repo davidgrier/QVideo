@@ -76,7 +76,8 @@ class QRecorder(FrameSink, QtCore.QObject):
         itself, just before ``recording(False)``: it fell behind the
         camera, the camera was lost (the frames recorded so far are kept),
         or the writer could not go on (the size of the frames changed, the
-        file could not be written).
+        file could not be written).  Also emitted when you stop a recording
+        and the end of the file cannot be written.
     warning(str)
         Emitted when something has happened that affects the frames from
         now on, and the recording goes on: a filter failed.
@@ -232,7 +233,17 @@ class QRecorder(FrameSink, QtCore.QObject):
         It does nothing if no recording is running, so it may be called
         again, and it is called when the application is about to quit.
         '''
-        if not self.isRecording():
+        self._end()
+
+    def _end(self, reason: str = '') -> None:
+        '''Stop recording, and tell why if something went wrong.
+
+        Parameters
+        ----------
+        reason : str
+            Why the recorder stops by itself, or an empty string.
+        '''
+        if self._thread is None:        # not recording, or already ending
             return
         logger.debug('Stopping recording')
         try:
@@ -252,6 +263,12 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._shutdown.emit()  # queued behind the frames already captured
         self._thread.wait()
         self._thread = None
+        failure = self._writer.failure
+        if failure and failure != reason:
+            reason = f'{reason}; {failure}' if reason else failure
+        if reason:
+            logger.error(reason)
+            self.stopped.emit(reason)
         self._writer = None
         self._pipelines = []
         self.recording.emit(False)
@@ -259,24 +276,14 @@ class QRecorder(FrameSink, QtCore.QObject):
     @QtCore.Slot(str)
     def _writerFinished(self, reason: str) -> None:
         '''Stop the recording, saying why if the writer could not go on.'''
-        if not self.isRecording():
-            return
-        if reason:
-            logger.error(reason)
-            self.stopped.emit(reason)
-        self.stop()
+        self._end(reason)
 
     @QtCore.Slot(str)
     def _sourceLost(self, reason: str) -> None:
         '''Stop the recording of a camera that is gone, and keep the frames
         that it recorded: it would wait for frames that will not come.'''
-        if not self.isRecording():
-            return
-        reason = (f'the camera was lost ({reason}); '
+        self._end(f'the camera was lost ({reason}); '
                   'the frames recorded so far are saved')
-        logger.error(reason)
-        self.stopped.emit(reason)
-        self.stop()
 
     @QtCore.Slot(object, object)
     def _filterFailed(self, video_filter: object, error: object) -> None:
@@ -289,8 +296,5 @@ class QRecorder(FrameSink, QtCore.QObject):
     def _fellBehind(self, lag: float) -> None:
         '''Stop the recording, if that is the policy, as it falls behind.'''
         if self.stopWhenBehind:
-            reason = (f'recording fell {lag:.1f} s behind the camera; '
+            self._end(f'recording fell {lag:.1f} s behind the camera; '
                       + self._writer.remedy())
-            logger.error(reason)
-            self.stopped.emit(reason)
-            self.stop()

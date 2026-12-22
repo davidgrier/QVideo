@@ -243,8 +243,9 @@ class FakeWriter(QtCore.QObject):
         if len(self.written) == self.fail_after:
             self.finished.emit('it failed')
 
-    def close(self):
+    def finish(self):
         self.closed = True
+        return ''
 
 
 def write(widget, filename):
@@ -301,6 +302,10 @@ class TestWrite(unittest.TestCase):
         writer, = FakeWriter.made
         self.assertEqual(len(writer.written), 2)
         self.assertTrue(writer.closed)
+
+    def test_a_file_that_cannot_be_finished_is_not_saved(self):
+        with patch.object(FakeWriter, 'finish', return_value='disk is full'):
+            self.assertFalse(write(self.widget, 'run.fake'))
 
     def test_a_file_that_cannot_be_created_gives_up_at_once(self):
         FakeWriter.fail_after = 1

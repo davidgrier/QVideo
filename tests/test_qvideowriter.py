@@ -1,10 +1,12 @@
 '''Unit tests for QVideoWriter.'''
+import errno
+import os
 import time
 import unittest
 import numpy as np
 from qtpy import QtCore, QtWidgets
 from QVideo.tests.signals import record
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from QVideo.lib.qvideowriter import QVideoWriter
 from QVideo.lib.videotypes import FrameInfo
 
@@ -160,6 +162,27 @@ class TestQVideoWriterShutdown(unittest.TestCase):
     def test_the_thread_ends(self):
         _, _, finished = self.run_in_thread(5)
         self.assertTrue(finished)
+
+    def test_the_thread_ends_if_the_file_cannot_be_finished(self):
+        with patch.object(_ConcreteWriter, 'close',
+                          side_effect=OSError(errno.ENOSPC,
+                                              os.strerror(errno.ENOSPC))):
+            w, _, finished = self.run_in_thread(5)
+        self.assertTrue(finished)
+        self.assertIn('disk is full', w.failure)
+
+    def test_the_writer_stops_before_the_disk_is_full(self):
+        w = _ConcreteWriter('out.avi')
+        reasons = record(w.finished)
+        space = [Mock(free=2**40), Mock(free=2**20)]
+        with (patch('shutil.disk_usage', side_effect=space),
+                patch('QVideo.lib.qvideowriter._CHECK_INTERVAL',
+                      3 * _FRAME.nbytes)):
+            for _ in range(10):
+                w.write(_FRAME)
+        self.assertEqual(len(w._written), 3)
+        (reason,), = reasons
+        self.assertIn('nearly full', reason)
 
     def test_the_file_is_closed(self):
         w, _, _ = self.run_in_thread(5)

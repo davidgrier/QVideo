@@ -490,11 +490,19 @@ class TestCameraRecord(unittest.TestCase):
         proxy.record(name, n=2)
         self.assertEqual(int(np.asarray(self.video(name)[0]).flat[0]), 101)
 
+    def test_a_file_that_cannot_be_finished_is_an_error(self):
+        proxy, _ = self.make()
+        with (patch('QVideo.lib.qvideowriter.QVideoWriter.finish',
+                    return_value='the disk is full'),
+                self.assertRaisesRegex(RuntimeError, 'disk is full')):
+            proxy.record(self.folder / 'full.avi', n=2)
+
     def test_the_file_declares_the_frame_rate_of_the_camera(self):
         proxy, _ = self.make(fps=25.)
         with patch('QVideo.dvr.formats.writerClass') as lookup:
             writer = lookup.return_value.return_value
             writer.finished = MagicMock()
+            lookup.return_value.return_value.finish.return_value = ''
             proxy.record(self.folder / 'f.mkv', n=1)
         self.assertEqual(lookup.return_value.call_args.kwargs['fps'], 25.)
 
@@ -502,6 +510,7 @@ class TestCameraRecord(unittest.TestCase):
         proxy, _ = self.make(fps=25.)
         with patch('QVideo.dvr.formats.writerClass') as lookup:
             lookup.return_value.return_value.finished = MagicMock()
+            lookup.return_value.return_value.finish.return_value = ''
             proxy.record(self.folder / 'g.mkv', n=1, fps=10)
         self.assertEqual(lookup.return_value.call_args.kwargs['fps'], 10)
 
@@ -516,6 +525,7 @@ class TestCameraRecord(unittest.TestCase):
         with patch('QVideo.dvr.formats.writerClass') as lookup:
             writer = lookup.return_value.return_value
             writer.finished = MagicMock()
+            lookup.return_value.return_value.finish.return_value = ''
             proxy.record(self.folder / 'i.mkv', n=1)
         info = writer.write.call_args.args[1]
         self.assertEqual(info.levels, (0., 4095.))

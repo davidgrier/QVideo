@@ -121,8 +121,8 @@ last few seconds of video in memory and writes them to a file when you click
 **Save**, so an event that has just happened can still be saved.
 :class:`~QVideo.demos.circulardemo.CircularDemo` is the recipe.
 
-If the disk is too slow
------------------------
+If the disk is too slow, or full
+--------------------------------
 
 A recorder never drops a frame.  Frames that the writer has not reached yet
 wait in memory.  If the writer falls more than ``lagLimit`` seconds behind the
@@ -134,6 +134,9 @@ warn.
 To avoid it, use a faster format or disk, or lower the size or the rate of
 the frames.  To record through it, set ``stopWhenBehind=False`` or raise
 ``lagLimit``.
+
+A recording also stops, and says why, when less than 256 MB is left on the
+disk, so that there is room to finish the file.
 
 What an HDF5 file remembers
 ---------------------------
@@ -198,9 +201,10 @@ program that stops without closing it loses about the last second.
 Sharing an HDF5 file
 --------------------
 
-Every program that reads HDF5 can read ``gzip``.  It is too slow to record
-with, so record as usual, and make a copy for someone who does not have
-``hdf5plugin``:
+HDF5 reads ``gzip`` without a plugin.  It is too slow to record with, so
+record as usual, and make a copy for someone who does not have
+``hdf5plugin``.  A program with an HDF5 library older than yours may not open
+either file: HDF5 1.14 does not read what HDF5 2.0 wrote.
 
 .. code-block:: python
 

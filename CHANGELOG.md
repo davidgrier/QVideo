@@ -29,6 +29,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `QCamera.settings` holds the camera once for all of its properties, so it
   waits for at most one frame, not for one with each property.
 
+- **A full disk no longer freezes the program.**  `QRecorder.stop()` waited
+  for ever if the file could not be finished.  Now a recording stops when
+  less than 256 MB is left on the disk, which is room to finish the file, and
+  `stopped` says why.  If the file cannot be finished all the same, the
+  recording ends and says so, and `QCircularDVRWidget` does not report it as
+  saved.
 - **A camera whose `read()` raises is reported as lost.**  The capture
   thread used to end with a traceback, and the picture froze with nothing
   said.  Now `lost` is emitted with the reason, as for a camera that was

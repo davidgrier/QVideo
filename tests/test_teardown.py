@@ -90,8 +90,9 @@ class Slow(QtCore.QObject):
     def write(self, frame, info=None):
         time.sleep(0.2)
 
-    def close(self):
+    def finish(self):
         done.write_text('closed')
+        return ''
 
 
 formats.Writer['.slow'] = Slow

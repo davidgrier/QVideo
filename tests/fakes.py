@@ -45,6 +45,7 @@ class FakeWriter(QtCore.QObject):
         self.filename, self.fps = filename, fps
         self.target, self.nskip = nframes, nskip
         self.received = None
+        self.failure = ''
         self.written = 0
         self.closed = False
         self.threads = set()

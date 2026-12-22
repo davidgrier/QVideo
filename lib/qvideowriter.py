@@ -5,6 +5,10 @@ from qtpy import QtCore
 from QVideo.lib._qabc import QABCMeta
 from QVideo.lib.videotypes import Image, FrameInfo
 from time import perf_counter
+from pathlib import Path
+import errno
+import os
+import shutil
 import numpy as np
 import logging
 
@@ -12,6 +16,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 __all__ = ['QVideoWriter']
+
+#: Space that a recording leaves on the disk, to finish the file in [bytes].
+_RESERVE = 2**28
+#: How much to write between looks at the space that is left [bytes].
+_CHECK_INTERVAL = 2**26
 
 
 class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
@@ -55,7 +64,8 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
     write(frame: Image, info: FrameInfo | None = None) -> None
         Write a video frame to the file.
     close() -> None
-        Close the video file.
+        Close the video file.  It raises an exception if the end of the
+        file cannot be written; :meth:`finish` returns the reason instead.
     filterFailed(video_filter: object, error: object) -> None
         Note that a filter failed and that the frames that follow lack it.
     shutdown() -> None
@@ -86,6 +96,8 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         Capture metadata of the newest frame handed to :meth:`write`, or
         ``None`` before the first.  Compared with the newest frame the
         camera has captured, it measures how far the writer is behind.
+    failure : str
+        Why :meth:`finish` could not finish the file, or an empty string.
 
     Notes
     -----
@@ -129,8 +141,10 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         self.target = nframes
         self.metadata: dict = {}
         self.received: FrameInfo | None = None
+        self.failure = ''
         self._frameType: tuple[tuple[int, ...], np.dtype] | None = None
         self._stopped = False
+        self._unchecked = _CHECK_INTERVAL   # look before the first frame
 
     @abstractmethod
     def open(self, frame: Image) -> bool:
@@ -167,8 +181,9 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         The writer stops, with :attr:`finished` saying why (``''`` when all
         is well), when the file cannot be opened, when a frame has a size or
         type other than that of the first (unless :attr:`fixedSize` is
-        ``False``), and when writing raises an exception.  It then ignores
-        every frame.
+        ``False``), when the disk is nearly full (while there is room to
+        finish the file), and when writing raises an exception.  It then
+        ignores every frame.
 
         Parameters
         ----------
@@ -199,11 +214,15 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
             self._stop()
             return
         if self.framenumber % self.nskip == 0:
+            if not self._hasRoom(frame):
+                self._stop('the disk is nearly full; '
+                           'the frames recorded so far are saved')
+                return
             try:
                 self._write(frame, info)
             except Exception as error:
                 logger.exception(f'Could not write to {self.filename}')
-                self._stop(f'{type(error).__name__}: {error}')
+                self._stop(self._explain(error))
                 return
             self.frameNumber.emit(self.framenumber // self.nskip + 1)
         self.framenumber += 1
@@ -239,6 +258,20 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         self._stopped = True
         self.finished.emit(reason)
 
+    def _hasRoom(self, frame: Image) -> bool:
+        '''Return whether the disk has room for *frame* and to finish.'''
+        self._unchecked += frame.nbytes
+        if self._unchecked < _CHECK_INTERVAL:
+            return True
+        self._unchecked = 0
+        return shutil.disk_usage(Path(self.filename).parent).free > _RESERVE
+
+    def _explain(self, error: Exception) -> str:
+        '''Say why the file could not be written.'''
+        if os.strerror(errno.ENOSPC) in str(error):     # HDF5 has no errno
+            return f'the disk is full, so {self.filename!r} is incomplete'
+        return f'{type(error).__name__}: {error}'
+
     def _changed(self, frame: Image,
                  expected: tuple[tuple[int, ...], np.dtype]) -> str:
         '''Describe a frame that differs from the frames of the file.'''
@@ -267,13 +300,32 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
     def close(self) -> None:
         '''Close the video file.'''
 
+    def finish(self) -> str:
+        '''Close the file, and say what went wrong if that fails.
+
+        Closing writes the end of the file, which fails if the disk is full.
+
+        Returns
+        -------
+        str
+            Why the file could not be finished, or an empty string.  It is
+            also kept in ``failure``.
+        '''
+        try:
+            self.close()
+        except Exception as error:
+            logger.exception(f'Could not finish {self.filename}')
+            self.failure = self._explain(error)
+        return self.failure
+
     @QtCore.Slot()
     def shutdown(self) -> None:
-        '''Close the file and end the thread this writer lives in.
+        '''Finish the file and end the thread this writer lives in.
 
         Invoke it through a signal, so that it is queued behind the frames
         already waiting and none of them is lost.  The writer must live
-        in a worker thread.
+        in a worker thread, which ends even if the file cannot be finished
+        (see ``failure``).
         '''
-        self.close()
+        self.finish()
         cast(QtCore.QThread, self.thread()).quit()

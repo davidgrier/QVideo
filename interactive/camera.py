@@ -371,10 +371,10 @@ class _CameraProxy:
                 writer.write(frame, FrameInfo(count, last, levels=levels))
                 count += 1
         finally:
-            writer.close()
+            reasons.append(writer.finish())
         if any(reasons):
             raise RuntimeError(f'recording stopped after {writer.framenumber}'
-                               f' frames: {reasons[0]}')
+                               f' frames: {next(filter(None, reasons))}')
         logger.info(f'Recorded {count} frames to {path!r} '
                     f'in {time.perf_counter() - start:.1f} s')
         if not fps and count > 1 and last > first:

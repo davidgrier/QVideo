@@ -186,7 +186,7 @@ class QCircularDVRWidget(QtWidgets.QWidget):
 
         This runs on the saving thread.  It returns ``False`` if there are
         no frames, the extension is not supported, or the writer gives up
-        (the file cannot be created, or the frame size changed).
+        (the file cannot be created or finished, or the frame size changed).
         '''
         if not frames:
             return False
@@ -204,8 +204,7 @@ class QCircularDVRWidget(QtWidgets.QWidget):
             writer.write(frame, info)
             if failed:
                 break
-        writer.close()
-        return not failed
+        return not writer.finish() and not failed
 
     @property
     def source(self) -> QVideoSource | None:

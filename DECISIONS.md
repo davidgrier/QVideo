@@ -75,6 +75,9 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   second and saved 17%.  LZ4 is faster and saved nothing; HTJ2K saved 34% at
   69 frames a second, and `gzip` 19% at 44, too slow for a camera
   (2026-12-21).
+- **HDF5 files use the newest format of the library**, so a program with an
+  older HDF5 (1.14 for a file of 2.0) may not read them.  Few people need it.
+  If that changes, `libver=('v110', 'v110')` in `QHDF5Writer` is enough.
 - **A recorder ignores the skipped frames in the rate of the file**: recording
   every Nth frame plays N times faster, as a time-lapse should.
 - **The circle transform lives in `dgimage`**, which pylorenzmie shares.

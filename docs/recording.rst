@@ -160,8 +160,34 @@ The reader gives all of it back as a dictionary:
        print(video.notes)              # [] if all went well
 
 If a filter fails, the recording goes on without it.  ``notes`` then has the
-number of the first frame that lacks the filter, and the reason.  A setting
-that you change during a recording is not noted.
+number of the first frame that lacks the filter, and the reason.
+
+``notes`` also has a setting of the camera that you change during the
+recording, such as ``(120, 'ExposureTime changed from 5000.0 to 8000.0')``.
+The number is approximate, because a camera may take a frame or two to follow.
+A slider that you drag gives one note, for the frame at which you began.  What
+the camera changes by itself (an automatic exposure) is not noted, and neither
+is a filter that you change.
+
+Are any frames missing?
+~~~~~~~~~~~~~~~~~~~~~~~
+
+The reader has three arrays with a value for each frame: ``timestamps``, the
+time at which it reached the computer; ``index``, its number in the source;
+and ``hardware_timestamps``, the camera's own time, or ``nan`` if the camera
+gives none:
+
+.. code-block:: python
+
+   import numpy as np
+
+   with formats.openVideo('run.h5') as video:
+       gaps = np.flatnonzero(np.diff(video.index) > 1)
+       intervals = np.diff(video.hardware_timestamps)
+
+``gaps`` lists the frames after which some are missing because a filter was too
+slow for them.  A frame that never reached the computer has no number, but
+leaves an interval that is longer than the others.
 
 Video files (``.avi``, ``.mkv``, ``.mp4``) store none of this.
 
@@ -193,7 +219,7 @@ Dataset                   What it holds, for each frame
 ========================  ==================================================
 
 One more dataset, ``notes``, has a row (``frame``, ``text``) for each filter
-that failed.  The attributes are ``format_version``, ``metadata`` (JSON),
+that failed and each setting that changed.  The attributes are ``format_version``, ``metadata`` (JSON),
 ``Timestamp`` (the UNIX time of the first frame), ``fps`` and, for a camera of more than 8 bits, ``levels`` (the
 values of black and white).  The file is flushed about once a second, so a
 program that stops without closing it loses about the last second.

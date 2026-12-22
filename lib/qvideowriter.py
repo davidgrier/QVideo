@@ -227,8 +227,15 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
             self.frameNumber.emit(self.framenumber // self.nskip + 1)
         self.framenumber += 1
 
-    def note(self, text: str) -> None:
-        '''Note something that happened before the next frame.
+    @property
+    def recorded(self) -> int:
+        '''Number of frames in the file, which is that of the next one.'''
+        return -(-self.framenumber // self.nskip)
+
+    def note(self, text: str,
+             frame: int | None = None,
+             level: int = logging.WARNING) -> None:
+        '''Note something that happened during the recording.
 
         A video file has no place for a note, so by default it is only
         logged.  A writer whose format has one overrides this.
@@ -237,9 +244,14 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
         ----------
         text : str
             What happened.
+        frame : int or None
+            The first frame of the file that it affects.  Default: the next.
+        level : int
+            The level at which it is logged.
         '''
-        logger.warning(f'{self.filename}, after {self.framenumber} frames: '
-                       f'{text} (the file does not say so)')
+        frame = self.recorded if frame is None else frame
+        logger.log(level, f'{self.filename}, frame {frame}: '
+                          f'{text} (the file does not say so)')
 
     @QtCore.Slot(object, object)
     def filterFailed(self, video_filter: object, error: object) -> None:

@@ -1,10 +1,11 @@
 '''Headless recorder: records the frames of a source to a file.'''
 import logging
 from qtpy import QtCore
-from QVideo.lib import QVideoSource
+from QVideo.lib import QCamera, QVideoSource
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
 from . import formats
+from ._changenotes import QChangeNotes
 from ._metadata import describe, trace
 from .qbacklogmonitor import QBacklogMonitor
 
@@ -30,9 +31,10 @@ class QRecorder(FrameSink, QtCore.QObject):
 
     The recorder follows its source back to the camera, through the filters
     if there are any, and gives the writer their settings, which an HDF5
-    file stores.  If a filter fails, the pipeline goes on without it, and so
-    does the recording: the file notes the frame, if it is HDF5, and
-    ``warning`` says so.
+    file stores.  It also notes in such a file each setting of the camera
+    that changes during the recording.  If a filter fails, the pipeline goes
+    on without it, and so does the recording: the file notes the frame, if
+    it is HDF5, and ``warning`` says so.
 
     The recorder is a Qt object like any other: the signals of the writer
     and the monitor reach it through the event loop of the application,
@@ -121,6 +123,8 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._writer = None
         self._thread: QtCore.QThread | None = None
         self._pipelines: list = []
+        self._camera: QCamera | None = None
+        self._notes: QChangeNotes | None = None
         self._nframes = 0
         self._rate = 1.
         self._monitor = QBacklogMonitor(self)
@@ -208,15 +212,22 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._monitor.start(writer, fps, self.lagLimit, self.maxMemory)
         writer.frameNumber.connect(self.frameNumber)
         writer.finished.connect(self._writerFinished)
-        self._pipelines, camera = trace(self._source)
+        self._pipelines, self._camera = trace(self._source)
         for pipeline in self._pipelines:    # before their filters are read
             pipeline.filterFailed.connect(writer.filterFailed)
             pipeline.filterFailed.connect(self._filterFailed)
         filters = [f for pipeline in self._pipelines
                    for f in pipeline.filters]
-        writer.metadata = describe(camera, filters) | (metadata or {})
+        found = describe(self._camera, filters)
+        writer.metadata = found | (metadata or {})
         self._thread = QtCore.QThread()
         writer.moveToThread(self._thread)
+        if self._camera is not None:
+            self._notes = QChangeNotes(writer, self._camera,
+                                       found['camera']['settings'])
+            self._notes.moveToThread(self._thread)
+            self._camera.propertySet.connect(self._notes.changed)
+            self._shutdown.connect(self._notes.flush)   # before the writer
         self._shutdown.connect(writer.shutdown)
         self._thread.start()
         self._source.newFrame.connect(writer.write)
@@ -257,6 +268,8 @@ class QRecorder(FrameSink, QtCore.QObject):
             for pipeline in self._pipelines:
                 pipeline.filterFailed.disconnect(self._writer.filterFailed)
                 pipeline.filterFailed.disconnect(self._filterFailed)
+            if self._camera is not None and self._notes is not None:
+                self._camera.propertySet.disconnect(self._notes.changed)
         except (RuntimeError, TypeError):
             logger.debug('Some recording signals were already disconnected')
         self._monitor.stop()
@@ -270,6 +283,8 @@ class QRecorder(FrameSink, QtCore.QObject):
             logger.error(reason)
             self.stopped.emit(reason)
         self._writer = None
+        self._notes = None
+        self._camera = None
         self._pipelines = []
         self.recording.emit(False)
 

@@ -365,6 +365,8 @@ class QRemoteCamera(QCamera):
     @settings.setter
     def settings(self, settings: QCamera.Settings) -> None:
         self._changed(self._call('apply', settings))
+        for name in settings:
+            self.propertySet.emit(self._canonical(name))
 
     def nodeTree(self) -> dict:
         '''Return the node map of the camera as plain data.'''

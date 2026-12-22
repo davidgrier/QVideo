@@ -259,6 +259,90 @@ class TestRecorder(FolderCase):
         self.assertEqual(warnings, [])
 
 
+class TestChangedSettings(FolderCase):
+    '''A setting that changes during a recording is noted in the file.'''
+
+    class Source(QVideoSource):
+        '''Emits the frames that the test asks for.'''
+
+        def emit(self, first, n):
+            for i in range(first, first + n):
+                self.newFrame.emit(_FRAME, FrameInfo(i, i / 30.))
+
+    def setUp(self):
+        super().setUp()
+        self.camera = QNoiseCamera()
+        self.addCleanup(self.camera.close)
+        self.source = self.Source(self.camera)
+        self.recorder = QRecorder(self.source)
+        self.addCleanup(self.recorder.stop)
+
+    def notes(self):
+        self.recorder.stop()
+        with formats.openVideo(self.path) as video:
+            return video.notes
+
+    def test_the_frame_and_both_values(self):
+        old = self.camera.fps
+        self.recorder.start(self.path)
+        self.source.emit(0, 3)
+        self.camera.fps = old + 5
+        self.source.emit(3, 2)
+        self.assertEqual(self.notes(),
+                         [(3, f'fps changed from {old} to {old + 5}')])
+
+    def test_the_number_counts_the_frames_of_the_file(self):
+        self.recorder.start(self.path, nskip=2)
+        self.source.emit(0, 4)
+        self.camera.fps = 12.
+        self.source.emit(4, 4)
+        (frame, _), = self.notes()
+        self.assertEqual(frame, 2)
+
+    def test_many_changes_in_a_row_are_one_note(self):
+        old = self.camera.fps
+        self.recorder.start(self.path)
+        for i in range(10):
+            self.source.emit(i, 1)
+            self.camera.fps = 10. + i
+        self.assertEqual(self.notes(), [(1, f'fps changed from {old} to 19.0')])
+
+    def test_a_change_after_a_rest_is_another_note(self):
+        self.recorder.start(self.path)
+        self.source.emit(0, 1)
+        with self.assertLogs('QVideo.dvr.qhdf5writer', 'INFO') as logs:
+            self.camera.fps = 10.
+            self.assertTrue(until(lambda: logs.output))
+        self.source.emit(1, 1)
+        self.camera.fps = 20.
+        self.assertEqual([frame for frame, _ in self.notes()], [1, 2])
+
+    def test_a_change_that_is_taken_back_is_not_noted(self):
+        old = self.camera.fps
+        self.recorder.start(self.path)
+        self.source.emit(0, 1)
+        self.camera.fps = old + 5
+        self.camera.fps = old
+        self.assertEqual(self.notes(), [])
+
+    def test_changes_before_and_after_are_not_noted(self):
+        self.camera.fps = 10.
+        self.recorder.start(self.path)
+        self.source.emit(0, 1)
+        notes = self.notes()
+        self.camera.fps = 20.
+        self.assertEqual(notes, [])
+
+    def test_a_camera_that_does_not_answer_does_not_end_the_recording(self):
+        self.recorder.start(self.path)
+        self.source.emit(0, 1)
+        with (patch.object(QNoiseCamera, 'snapshot', side_effect=OSError),
+                self.assertLogs('QVideo.dvr._changenotes', 'ERROR')):
+            self.camera.fps = 10.
+            self.recorder.stop()
+        self.assertEqual(self.notes(), [])
+
+
 class TestOtherRecorders(FolderCase):
 
     def test_the_notebook_camera(self):

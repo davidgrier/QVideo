@@ -83,16 +83,19 @@ class QHDF5Reader(QVideoReader):
         '''Find the frames and the time of each one.'''
         if 'frames' in self._file:
             self._frames = self._file['frames']
-            times = self._file['timestamp'][()]
             self._keys = None
+            columns = [self._file[name][()] for name in
+                       ('timestamp', 'index', 'hardware_timestamp')]
             # A file that was cut short may hold a frame more than a time.
-            self._length = min(len(self._frames), len(times))
-            self._times = times[:self._length]
+            self._length = min(map(len, (self._frames, *columns)))
+            self._times, self._index, self._hardware = (
+                column[:self._length] for column in columns)
         else:
             self._images = self._file['images']
             self._keys = sorted(self._images.keys(), key=float)
             self._length = len(self._keys)
             self._times = np.array(self._keys, dtype=float)
+            self._index = self._hardware = None
 
     def _fail(self) -> bool:
         self._file.close()
@@ -130,6 +133,27 @@ class QHDF5Reader(QVideoReader):
     def timestamps(self) -> np.ndarray:
         '''Capture time of each frame [s], from the capture of the first.'''
         return self._times
+
+    @property
+    def index(self) -> np.ndarray | None:
+        '''Number that the source gave each frame, counting from 0.
+
+        A step of more than one is a gap: the source delivered frames that
+        the file does not have, because a filter was too slow for them or
+        because only every *nskip*-th frame was recorded.  ``None`` for a
+        file of version 1.
+        '''
+        return self._index
+
+    @property
+    def hardware_timestamps(self) -> np.ndarray | None:
+        '''The camera's own time for each frame [s], NaN if it gives none.
+
+        The zero is that of the camera's clock.  A step that is longer than
+        the others shows a frame that the camera took and the computer did
+        not get.  ``None`` for a file of version 1.
+        '''
+        return self._hardware
 
     @property
     def fps(self) -> float:

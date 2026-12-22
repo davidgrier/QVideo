@@ -149,6 +149,22 @@ class TestProperties(ReaderCase):
         np.testing.assert_allclose(self.open().timestamps,
                                    [0., .1, .2, .3])
 
+    def test_the_numbers_of_the_frames_show_a_gap(self):
+        writer = QHDF5Writer(self.path)
+        for i in (0, 1, 4):
+            writer.write(frames(1)[0], FrameInfo(i, i / 30.))
+        writer.close()
+        self.assertEqual(self.open().index.tolist(), [0, 1, 4])
+
+    def test_the_times_of_the_camera_are_available(self):
+        writer = QHDF5Writer(self.path)
+        for i, time in enumerate((7., None)):
+            writer.write(frames(1)[0],
+                         FrameInfo(i, i / 30., hardware_timestamp=time))
+        writer.close()
+        np.testing.assert_array_equal(self.open().hardware_timestamps,
+                                      [7., np.nan])
+
 
 class TestRead(ReaderCase):
 
@@ -212,6 +228,8 @@ class TestVersion1(ReaderCase):
         self.assertEqual(reader.length, 4)
         self.assertEqual((reader.height, reader.width), SHAPE)
         self.assertAlmostEqual(reader.fps, 1.)
+        self.assertIsNone(reader.index)
+        self.assertIsNone(reader.hardware_timestamps)
 
     def test_a_group_without_frames_is_not_a_video(self):
         self.version1([])
@@ -224,9 +242,13 @@ class TestACutShortFile(ReaderCase):
         with h5py.File(self.path, 'w') as f:
             f.create_dataset('frames', data=np.stack(frames(5)))
             f.create_dataset('timestamp', data=np.arange(4.))
+            f.create_dataset('index', data=np.arange(4))
+            f.create_dataset('hardware_timestamp', data=np.arange(3.))
         reader = self.open()
-        self.assertEqual(reader.length, 4)
-        self.assertEqual(len(reader.timestamps), 4)
+        self.assertEqual(reader.length, 3)
+        for column in (reader.timestamps, reader.index,
+                       reader.hardware_timestamps):
+            self.assertEqual(len(column), 3)
 
     def test_a_file_that_the_writer_still_holds_can_be_read(self):
         writer = QHDF5Writer(self.path, fps=30)

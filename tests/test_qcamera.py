@@ -612,6 +612,33 @@ class TestAliases(unittest.TestCase):
             self.cam.nonsense
 
 
+class TestPropertySet(unittest.TestCase):
+    '''set() says which property was written, whoever wrote it.'''
+
+    def setUp(self):
+        self.cam = open_camera()
+        self.names = record(self.cam.propertySet)
+
+    def test_each_way_to_set_a_property(self):
+        self.cam.set('fps', 10.)
+        self.cam.width = 320
+        self.cam.settings = {'height': 240}
+        self.assertEqual(self.names, [('fps',), ('width',), ('height',)])
+
+    def test_an_alias_is_reported_by_the_name_of_the_property(self):
+        self.cam.aliases = {'rate': 'fps'}
+        self.cam.set('rate', 10.)
+        self.assertEqual(self.names, [('fps',)])
+
+    def test_nothing_is_said_if_nothing_was_written(self):
+        with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
+            self.cam.set('color', True)         # read-only
+            self.cam.set('nonsense', 1)
+            self.cam.close()
+            self.cam.set('fps', 10.)
+        self.assertEqual(self.names, [])
+
+
 class TestSettings(unittest.TestCase):
 
     def test_settings_returns_dict(self):

@@ -12,6 +12,7 @@ from QVideo.lib import QCameraTree, QVideoSource
 from QVideo.screens import QVideoScreen
 from QVideo.tests.docs import block, run
 from QVideo.tests.fakes import until
+from QVideo.lib.videotypes import FrameInfo
 from QVideo.tests.signals import record
 
 
@@ -196,6 +197,19 @@ class TestRecording(unittest.TestCase):
                 result.stdout.strip(),
                 "['frames', 'hardware_timestamp', 'index', 'notes', "
                 "'timestamp']")
+
+    def test_missing_frames_are_found(self):
+        with tempfile.TemporaryDirectory() as folder:
+            writer = formats.openWriter(str(Path(folder) / 'run.h5'), 30.)
+            for i, seconds in ((0, 0.), (1, 1.), (4, 4.), (5, 7.)):
+                writer.write(GRAY, FrameInfo(i, seconds,
+                                             hardware_timestamp=seconds))
+            writer.close()
+            result = run('from QVideo.dvr import formats\n'
+                         + block('recording.rst', 'np.flatnonzero')
+                         + '\nprint(gaps, intervals)', folder)
+            self.assertEqual(result.stdout.strip(), '[1] [1. 3. 3.]',
+                             result.stderr[-600:])
 
     def test_the_copy_to_share_needs_no_plugin(self):
         with tempfile.TemporaryDirectory() as folder:

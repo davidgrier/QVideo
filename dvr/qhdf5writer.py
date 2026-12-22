@@ -82,7 +82,8 @@ class QHDF5Writer(QVideoWriter):
     ``notes``
         What happened during the recording, usually nothing: rows of
         ``frame``, the first frame of the file that it affects, and
-        ``text``.  A filter that failed is noted here.
+        ``text``.  A filter that failed is noted here, and a setting of
+        the camera that was changed.
 
     The attributes of the file are ``format_version`` (2), ``metadata`` (the
     :attr:`~QVideo.lib.qvideowriter.QVideoWriter.metadata` of the recording,
@@ -204,17 +205,20 @@ class QHDF5Writer(QVideoWriter):
             self.note(text)
         self._early = []
 
-    def note(self, text: str) -> None:
-        '''Store *text* with the number of the next frame of the file.'''
+    def note(self, text: str,
+             frame: int | None = None,
+             level: int = logging.WARNING) -> None:
+        '''Store *text* with the number of the frame, by default the next.'''
         if self._notes is None:
             self._early.append(text)
             return
-        logger.warning(f'{self.filename}, frame {len(self._frames)}: {text}')
+        frame = len(self._frames) if frame is None else frame
+        logger.log(level, f'{self.filename}, frame {frame}: {text}')
         size = _NOTE['text'].itemsize
         data = text.encode()[:size].decode(errors='ignore').encode()
         n = len(self._notes)
         self._notes.resize(n + 1, axis=0)
-        self._notes[n] = (len(self._frames), data)
+        self._notes[n] = (frame, data)
         self._notes.flush()
 
     def _write(self, frame: Image, info: FrameInfo | None = None) -> None:

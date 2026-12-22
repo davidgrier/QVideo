@@ -202,8 +202,7 @@ copy (gamma and exposure with larger lookup tables, Laplacian and Sobel in
 floating point).  Tests on viva-genicam's fake camera, once it can change
 its pixel format.
 
-**Recordings.**  Play faster or slower than real time.  Note in an HDF5 file
-the settings that change during a recording, as a failed filter is noted.
+**Recordings.**  Play faster or slower than real time.
 
 **Distribution.**  A conda-forge recipe.  References to the literature in the
 documentation.

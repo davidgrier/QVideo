@@ -20,6 +20,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   goes on without the filter, as before, but an HDF5 file notes the first
   frame that lacks it (`notes` of the reader), `QRecorder` and `QDVRWidget`
   emit `warning`, and the camcorder shows a dialog.
+- **A camera setting that changes during a recording is noted** in an HDF5
+  file, with the frame, the old value and the new one.  `QCamera` emits
+  `propertySet` when a property is set.
+- **The reader of an HDF5 file shows missing frames**: `index`, the number of
+  each frame in the source, and `hardware_timestamps`, the camera's own times.
 - `VideoFilter.settings`: the parameters of a filter and their values.
 - `Demo` calls `_connectSignals()` after `_setupUi()`, as `QCamcorder` does,
   so a recipe connects its signals in the same place with either base.

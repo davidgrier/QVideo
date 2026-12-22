@@ -157,6 +157,10 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
         that changes them in some other way.
     propertyValue(str, object)
         Emitted by :meth:`get` with the property name and current value.
+    propertySet(str)
+        Emitted by :meth:`set` with the property name, after the camera has
+        taken the value, in the thread that called it.  The camera may have
+        rounded or refused it: read it to know.
     propertiesChanged(object)
         Emitted with a dict of name and value when properties named in
         :meth:`watch` have changed without a :meth:`set` (an automatic
@@ -199,6 +203,8 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
     shapeChanged = QtCore.Signal(QtCore.QSize)
     #: Emitted by :meth:`get` with the property name and current value.
     propertyValue = QtCore.Signal(str, object)
+    #: Emitted by :meth:`set` with the property name.
+    propertySet = QtCore.Signal(str)
     #: Emitted with a dict of name and value when watched properties
     #: changed on their own; see :meth:`watch`.
     propertiesChanged = QtCore.Signal(object)
@@ -541,15 +547,16 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
             logger.warning(f'Property {key!r} is read-only')
             return
         logger.debug(f'Setting {key}: {value}')
-        if not self._affectsShape(key):
+        if self._affectsShape(key):
+            with self._mutex:
+                before = self.shape
+                setter(value)
+                after = self.shape
+            if after != before:
+                self.shapeChanged.emit(after)
+        else:
             setter(value)
-            return
-        with self._mutex:
-            before = self.shape
-            setter(value)
-            after = self.shape
-        if after != before:
-            self.shapeChanged.emit(after)
+        self.propertySet.emit(key)
 
     def _lookup(self, key: str, verb: str,
                 closedLevel: int) -> tuple[str, PropertySpec] | None:

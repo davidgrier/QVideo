@@ -154,11 +154,18 @@ It is provisional (`docs/stability.rst`).  Open:
 
 Nobody is waiting for these.  Ask who needs one before building it.
 
-**Cameras.**  A user has asked for Hamamatsu (the `DCAM-API`, through
-`dcamapi4-py` or `pyDCAM`).  Other candidates: Andor (SDK3), Thorlabs
-(`thorlabs_tsi_sdk`), PCO (the `pco` package), and Aravis, whose GenTL
-producer was experimental in 0.9.0.  Depth cameras (Azure Kinect, RealSense)
-need an extension of the frame type.
+**Cameras.**  A user has asked for Hamamatsu (the `DCAM-API`, through the
+Python code of Hamamatsu's SDK, `dcamapi4-py` or `pyDCAM`; Windows and Linux).
+Before starting, ask that user:
+
+- [ ] Which model is it, and on which operating system?
+- [ ] Can they run tests for us, and how soon after a change?
+- [ ] What do they need first: frame rate, 16 bit frames, a trigger?
+
+Other candidates: Andor (SDK3), Thorlabs (`thorlabs_tsi_sdk`), PCO (the `pco`
+package), and Aravis, whose GenTL producer was experimental in 0.9.0.  Check
+first whether the camera offers GenICam, which QVideo has.  Depth cameras
+(Azure Kinect, RealSense) need an extension of the frame type.
 
 **Region of interest and resolution.**  Draw a rectangle on the screen and
 crop the sensor to it (`OffsetX`, `OffsetY`, `Width` and `Height` of a

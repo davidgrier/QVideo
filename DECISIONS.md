@@ -34,6 +34,11 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   be dropped.  A fix goes into Viva first.
 - **No PySpin backend.**  It pins the version of Python and `numpy<2`, and
   serves FLIR cameras only.
+- **No Micro-Manager backend.**  It would reach many microscope cameras, but
+  Micro-Manager is a framework of its own, with its own properties, frame
+  buffer and instrument control, and its device adapters must be installed as
+  well.  A camera that GenICam does not reach gets a backend for its vendor's
+  library, when someone needs it and can test it.
 - **The worker process is for the Harvesters backends that hold the
   interpreter lock**, on macOS and Linux, with no flag.  With `genicam` 1.6.0
   a Flir camera in the program left the event loop of QHOT waiting a median of

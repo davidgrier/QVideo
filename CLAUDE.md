@@ -488,8 +488,10 @@ example must run as it is printed: `tests/test_docs_*.py` run them.
 Sphinx documentation uses the **PyData Sphinx Theme** (`pydata-sphinx-theme`)
 with NYU brand colors applied via `docs/_static/nyu.css`:
 
-- Primary: NYU purple `#57068c`
-- Accent/hover: NYU violet `#8900e1`
+- Links and accents: NYU violet `#8900e1`
+- Hover and inline code: NYU purple `#57068c`
+- Dark mode: tints of violet, `#c78cff` and `#deb8ff`, because the brand
+  colors are too dark to read there
 
 `docs/conf.py` key settings:
 - `html_theme = 'pydata_sphinx_theme'`

@@ -238,6 +238,10 @@ from the browser that has it and offers no control after that.  Afterwards
 ``saferead()`` returns ``(False, None)``, ``get`` returns ``None``, and
 ``set`` and ``execute`` log a warning and do nothing.
 
+If ``read()`` raises, the source treats the camera as lost and gives the
+exception as the reason.  Catch the errors that your camera survives, and
+return ``(False, None)`` for them.
+
 Be careful about what means "gone".  A read that times out is not: a
 camera that waits for a trigger or exposes for seconds also returns
 nothing.  ``QVivaCamera`` treats the end of the stream as the loss, because

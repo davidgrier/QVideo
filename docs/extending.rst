@@ -521,6 +521,9 @@ Key design decisions:
 - The widget hands the worker a frame only when the overlay is switched on
   and the worker has finished the last one, so the thread is idle when the
   overlay is off and frames never queue up behind a slow analysis.
+- If ``process`` raises, the widget logs the failure, gives ``setFeatures``
+  ``None`` and goes on with the next frame, so a worker needs no
+  ``try`` of its own.
 - ``stop`` ends the worker thread, and it is safe to call twice.  The
   thread stops when the application quits (``aboutToQuit``), when the
   widget closes and when it is deleted (``destroyed``).  See

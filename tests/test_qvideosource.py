@@ -471,6 +471,21 @@ class TestLostCamera(unittest.TestCase):
         self.assertLess(time.perf_counter() - start, 1.)
         self.assertFalse(self.source.isRunning())
 
+    def test_a_camera_whose_read_raises_is_lost(self):
+        with patch.object(self.camera, 'read', side_effect=OSError('hiccup')):
+            with self.assertLogs('QVideo.lib', 'ERROR') as logs:
+                self.until(lambda: self.lost or app.processEvents(), 5000)
+        self.assertEqual(self.lost, [('reading a frame failed: hiccup',)])
+        self.assertIsNotNone(logs.records[0].exc_info)
+        self.assertFalse(self.camera.isOpen())
+        self.assertTrue(self.source.isRunning())    # it waits for stop()
+
+    def test_an_error_of_a_source_that_is_not_a_camera_is_raised(self):
+        source = make_mock_source()
+        source.saferead.side_effect = OSError('bad file')
+        with self.assertRaises(OSError):
+            make_vs(source).run()
+
     def test_a_source_that_is_not_a_camera_has_the_signal_too(self):
         source = make_vs()              # a mock, as a reader is: not a camera
         self.assertTrue(hasattr(source.lost, 'connect'))

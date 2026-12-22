@@ -193,14 +193,24 @@ from QVideo.lib import QCamera
 
 class MyCamera(QCamera):
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.open()
+
     def _initialize(self) -> bool:
         self.device = open_my_hardware()
         if not self.device:
             return False
-        self.registerProperty('exposure',
+        self.registerProperty('width', ptype=int, setter=None,
+                              getter=lambda: self.device.width)
+        self.registerProperty('height', ptype=int, setter=None,
+                              getter=lambda: self.device.height)
+        self.registerProperty('fps', ptype=float,
+                              getter=lambda: self.device.get_fps(),
+                              setter=lambda v: self.device.set_fps(v))
+        self.registerProperty('exposure', ptype=float,
                               getter=lambda: self.device.get_exposure(),
-                              setter=lambda v: self.device.set_exposure(v),
-                              ptype=float)
+                              setter=lambda v: self.device.set_exposure(v))
         return True
 
     def _deinitialize(self) -> None:
@@ -211,8 +221,11 @@ class MyCamera(QCamera):
         return ok, frame
 ```
 
-`QCameraTree` and `QVideoSource` work with `MyCamera` immediately — no
-additional code needed.
+Every camera registers `width`, `height` and `fps`, which the screen and the
+recorder use; add whatever else your camera can adjust.  That is all:
+`QCameraTree(MyCamera())` shows the controls of the camera, and its `source`
+supplies the frames.  `read()` returns `(False, None)` when there is no frame;
+if it raises, the camera is closed and reported as lost.
 
 ## Filters
 

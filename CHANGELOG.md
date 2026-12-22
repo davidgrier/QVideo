@@ -9,6 +9,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **A camera whose `read()` raises is reported as lost.**  The capture
+  thread used to end with a traceback, and the picture froze with nothing
+  said.  Now `lost` is emitted with the reason, as for a camera that was
+  unplugged.
+- **An overlay survives a failure of its worker.**  A `QOverlayWidget` whose
+  worker raised never gave it another frame.  The failure is logged and the
+  next frame is tried, for every overlay.
+- The example camera in the README opens itself and has a size and a frame
+  rate, as every backend does, and the tests run it.
+
 ## [4.32.0] — 2026-12-20
 
 The reorganization of 2026-12-19: the modules have one naming rule, the

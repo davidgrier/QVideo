@@ -3,6 +3,7 @@ import unittest
 import numpy as np
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
+from QVideo.tests.fakes import until
 from QVideo.tests.signals import record
 from QVideo.lib import QOverlayWidget
 
@@ -139,7 +140,7 @@ class TestNewFrame(unittest.TestCase):
     def test_ready_flag_cleared_before_dispatch(self):
         w = make_widget()
         w.setChecked(True)
-        w._process.disconnect(w._worker.process)  # keep the frame in flight
+        w._process.disconnect(w._runner.process)  # keep the frame in flight
         w._onNewFrame(frame())
         self.assertFalse(w._ready)
 
@@ -150,6 +151,65 @@ class TestNewFrame(unittest.TestCase):
         spy = record(w._process)
         w._onNewFrame(frame())
         self.assertEqual(len(spy), 0)
+
+
+class TestAWorkerThatFails(unittest.TestCase):
+    '''A frame that cannot be analyzed has no result; the next is tried.'''
+
+    LOGGER = 'QVideo.lib.qoverlaywidget'
+
+    def setUp(self):
+        self.w = make_widget()
+        self.w.setChecked(True)
+        self.results = record(self.w.newData)
+
+    def fail(self):
+        with patch.object(_Worker, 'process', side_effect=ValueError('bad')):
+            self.w._onNewFrame(frame())
+
+    def test_the_overlay_is_cleared_and_the_next_frame_is_analyzed(self):
+        self.w._onNewFrame(frame(10))
+        with self.assertLogs(self.LOGGER, 'WARNING'):
+            self.fail()
+        self.assertIsNone(self.w.overlay.features)
+        self.w._onNewFrame(frame(30))
+        self.assertEqual(self.results, [(10.,), (None,), (30.,)])
+
+    def test_the_first_failure_is_logged_with_its_traceback(self):
+        with self.assertLogs(self.LOGGER, 'WARNING') as logs:
+            self.fail()
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn('_Worker failed: bad', logs.output[0])
+        self.assertIsNotNone(logs.records[0].exc_info)
+
+    def test_the_failures_that_follow_are_not_warnings(self):
+        self.fail()
+        with self.assertNoLogs(self.LOGGER, 'WARNING'):
+            self.fail()
+
+    def test_a_failure_after_a_success_is_reported_again(self):
+        self.fail()
+        self.w._onNewFrame(frame())
+        with self.assertLogs(self.LOGGER, 'WARNING'):
+            self.fail()
+
+    def test_the_worker_runs_in_its_own_thread(self):
+        w = _Widget()
+        self.addCleanup(w.stop)
+        self.assertIs(w._runner.thread(), w._thread)
+        threads = []
+
+        def process(image):
+            threads.append(QtCore.QThread.currentThread())
+            raise ValueError('bad')
+
+        results = record(w.newData)
+        w.setChecked(True)
+        with patch.object(w._worker, 'process', process):
+            w._onNewFrame(frame())
+            until(lambda: results or app.processEvents(), 5000)
+        self.assertEqual(results, [(None,)])
+        self.assertIsNot(threads[0], app.thread())
 
 
 class TestNewData(unittest.TestCase):

@@ -17,10 +17,7 @@ from QVideo.lib import QOverlayWidget
 from QVideo.lib.videotypes import Image
 import numpy as np
 import warnings
-import logging
 
-
-logger = logging.getLogger(__name__)
 
 __all__ = ['QTrackpyOverlay', 'QTrackpyWidget']
 
@@ -61,7 +58,7 @@ class _TrackpyWorker(QtCore.QObject):
     -------
     newData(object)
         Emitted after each locate call with the resulting
-        :class:`pandas.DataFrame`, or ``None`` on error.
+        :class:`pandas.DataFrame`.
     '''
 
     newData = QtCore.Signal(object)
@@ -82,7 +79,6 @@ class _TrackpyWorker(QtCore.QObject):
             raise ImportError(
                 'trackpy is required for QTrackpyWidget.'
                 '\n\tInstall it with: pip install trackpy') from _importError
-        self._failing = False
         self.diameter = diameter
         self._opts = {'minmass': minmass, 'separation': separation,
                       'noise_size': noiseSize, 'characterize': False,
@@ -109,21 +105,9 @@ class _TrackpyWorker(QtCore.QObject):
         '''
         frame = (np.mean(image, axis=2).astype(np.uint8)
                  if image.ndim == 3 else image)
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore')
-                features = tp.locate(frame, self._diameter, **self._opts)
-            self._failing = False
-        except Exception as exc:
-            # The traceback of the first failure; the failures that follow,
-            # one for each frame, are only counted in the log.
-            if self._failing:
-                logger.debug(f'trackpy.locate() failed again: {exc}')
-            else:
-                logger.warning(f'trackpy.locate() failed: {exc}',
-                               exc_info=True)
-                self._failing = True
-            features = None
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            features = tp.locate(frame, self._diameter, **self._opts)
         self.newData.emit(features)
 
 

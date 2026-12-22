@@ -101,31 +101,19 @@ class TestYoloWorkerInit(unittest.TestCase):
 
 class TestYoloWorkerFailures(unittest.TestCase):
 
-    def setUp(self):
-        self._worker = _YoloWorker(model_name=_path, imgsz=64)
-        self._worker.model = MagicMock(size=(64, 64))
-        self._worker.model.forward.side_effect = RuntimeError('oops')
-
-    def test_the_first_failure_is_logged_with_its_traceback(self):
-        with self.assertLogs(_mod.logger, 'WARNING') as logs:
-            self._worker.process(_make_frame())
-        self.assertEqual(len(logs.records), 1)
-        self.assertIsNotNone(logs.records[0].exc_info)
-
-    def test_the_failures_that_follow_are_not_warnings(self):
-        self._worker.process(_make_frame())
-        with self.assertNoLogs(_mod.logger, 'WARNING'):
-            self._worker.process(_make_frame())
-
-    def test_a_failure_after_a_success_is_reported_again(self):
-        self._worker.process(_make_frame())
-        self._worker.model.forward.side_effect = None
-        self._worker.model.forward.return_value = [
-            _output((32, 32, 16, 16, 0.9, 0.1))]
-        self._worker.process(_make_frame())
-        self._worker.model.forward.side_effect = RuntimeError('again')
-        with self.assertLogs(_mod.logger, 'WARNING'):
-            self._worker.process(_make_frame())
+    def test_a_failure_clears_the_overlay_and_the_next_frame_is_tried(self):
+        widget = _make_widget()
+        widget.setChecked(True)
+        spy = record(widget.newData)
+        model = widget._worker.model = MagicMock(size=(64, 64))
+        model.forward.side_effect = RuntimeError('oops')
+        with self.assertLogs('QVideo.lib.qoverlaywidget', 'WARNING'):
+            widget._onNewFrame(_make_frame())
+        model.forward.side_effect = None
+        model.forward.return_value = [_output((32, 32, 16, 16, 0.9, 0.1))]
+        widget._onNewFrame(_make_frame())
+        self.assertIsNone(spy[0][0])
+        self.assertIsNotNone(spy[1][0])
 
 
 # ---------------------------------------------------------------------------
@@ -381,20 +369,14 @@ class TestOpenCVWorker(unittest.TestCase):
         self.assertEqual(spy[0][0]['label'].tolist(), [COCO_NAMES[16]])
         self.assertEqual(COCO_NAMES[16], 'dog')
 
-    def test_a_failure_emits_none(self):
-        worker = self._worker()
-        spy = record(worker.newData)
-        with patch.object(DNN, 'forward', side_effect=RuntimeError('x')):
-            worker.process(np.zeros((64, 64, 3), np.uint8))
-        self.assertIsNone(spy[0][0])
-
     def test_the_real_network_runs(self):
         # The identity network returns the input image, not detections:
         # the output has the wrong layout, which is a failure that the
-        # worker survives.
-        worker = self._worker()
-        spy = record(worker.newData)
-        worker.process(np.zeros((64, 64, 3), np.uint8))
+        # widget survives.
+        widget = _make_widget(model_name=self.path)
+        widget.setChecked(True)
+        spy = record(widget.newData)
+        widget._onNewFrame(np.zeros((64, 64, 3), np.uint8))
         self.assertEqual(len(spy), 1)
 
     def test_the_widget_passes_the_model_on(self):

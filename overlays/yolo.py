@@ -23,15 +23,12 @@ from QVideo.lib import QOverlayWidget
 from QVideo.lib.dnn import DNN, letterbox, prepare
 from QVideo.lib.videotypes import Image
 import numpy as np
-import logging
 
 try:
     import pandas as pd
 except ImportError:
     pd = None
 
-
-logger = logging.getLogger(__name__)
 
 __all__ = ['QYoloOverlay', 'QYoloWidget', 'decode', 'COCO_NAMES']
 
@@ -161,7 +158,7 @@ class _YoloWorker(QtCore.QObject):
         Emitted after each detection with a :class:`pandas.DataFrame`
         containing columns ``x1``, ``y1``, ``x2``, ``y2``,
         ``confidence``, ``class``, and ``label``.
-        ``None`` on error or when no objects are detected.
+        ``None`` when no objects are detected.
     '''
 
     newData = QtCore.Signal(object)
@@ -186,7 +183,6 @@ class _YoloWorker(QtCore.QObject):
                 'cannot read.  Export it once to ONNX, on a machine that '
                 'has ultralytics:'
                 f'\n\tYOLO({str(model_name)!r}).export(format="onnx")')
-        self._failing = False
         self.confidence = confidence
         self.imgsz = imgsz
         self.names = names
@@ -209,21 +205,7 @@ class _YoloWorker(QtCore.QObject):
         image : Image
             Video frame to analyze.
         '''
-        try:
-            features = self._detect(image)
-            self._failing = False
-        except Exception as exc:
-            # The traceback of the first failure: a bug in the detection
-            # looks like any other failure without it.  The failures that
-            # follow, one for each frame, are only counted in the log.
-            if self._failing:
-                logger.debug(f'YOLO detection failed again: {exc}')
-            else:
-                logger.warning(f'YOLO detection failed: {exc}',
-                               exc_info=True)
-                self._failing = True
-            features = None
-        self.newData.emit(features)
+        self.newData.emit(self._detect(image))
 
     def _detect(self, image: Image):
         '''Return the detections of *image*, or ``None``.'''

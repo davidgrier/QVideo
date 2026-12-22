@@ -79,7 +79,9 @@ class QVideoSource(QtCore.QThread):
     lost(str)
         The camera has been lost, with the reason: that of the camera
         (:attr:`~QVideo.lib.qcamera.QCamera.lost`), passed on.  The camera
-        is closed, and the loop waits for :meth:`stop`.
+        is closed, and the loop waits for :meth:`stop`.  A camera whose
+        ``read`` raises is lost too: a failure that it survives is
+        ``(False, None)``.
 
     Notes
     -----
@@ -157,7 +159,7 @@ class QVideoSource(QtCore.QThread):
                     target, self._seek = self._seek, None
                 if target is not None:
                     cast(QVideoReader, self.source).seek(target)
-                ok, frame = self.source.saferead()
+                ok, frame = self._read()
                 if ok:
                     info = self._frameInfo()
                     self._frames += 1
@@ -165,6 +167,21 @@ class QVideoSource(QtCore.QThread):
                 elif not self.source.isOpen():
                     self._waitClosed()
         logger.debug('streaming finished')
+
+    def _read(self) -> tuple[bool, Image | None]:
+        '''Read a frame; a camera that raises is lost.
+
+        An exception would end the thread, and the picture would freeze
+        with nobody told why.
+        '''
+        try:
+            return self.source.saferead()
+        except Exception as ex:
+            if not isinstance(self.source, QCamera):
+                raise
+            logger.exception(f'{self.source.name}: reading a frame failed')
+            self.source._deviceLost(f'reading a frame failed: {ex}')
+            return False, None
 
     def _waitClosed(self) -> None:
         '''Wait a little, instead of reading, while the camera is closed.

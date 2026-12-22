@@ -383,7 +383,10 @@ def benchmarkCamera(argv: list[str], seconds: float,
     from QVideo.cameras.chooser import open_camera, camera_parser
     parser = camera_parser(argparse.ArgumentParser())
     sys.argv = [sys.argv[0], *argv]
-    key, camera = open_camera(parser)
+    try:
+        key, camera = open_camera(parser)
+    except RuntimeError as error:
+        sys.exit(f'Error: {error}')
     if exposure is not None:
         camera.set('ExposureAuto', 'Off')
         time.sleep(0.5)

@@ -24,7 +24,7 @@ Each demo can also be launched directly::
     python -m QVideo.demos.webdemo
 
 All demos accept the same command-line flags to select a camera backend.
-If no flag is given, a noise camera is used as a fallback.
+If no flag is given, a simulated (noise) camera runs.
 
 .. code-block:: text
 

@@ -5,6 +5,7 @@ import numpy as np
 from unittest.mock import MagicMock, PropertyMock, patch
 from qtpy import QtWidgets
 
+from QVideo.lib.errors import DriverError
 from QVideo.tests.signals import record
 from QVideo.cameras.Picamera._camera import QPicamera
 
@@ -985,6 +986,18 @@ class TestFlipTransformAbsent(unittest.TestCase):
         with patch.object(_MODULE, 'Transform', None):
             self.cam.set('vflip', True)
         self.assertTrue(self.cam.vflip)
+
+
+class TestPrecheck(unittest.TestCase):
+
+    def test_a_missing_library_is_named_before_the_camera_is_made(self):
+        with patch.object(_MODULE, 'Picamera2', None), \
+                self.assertRaisesRegex(DriverError, 'picamera2'):
+            QPicamera.precheck()
+
+    def test_with_the_library_there_is_nothing_to_say(self):
+        with patch.object(_MODULE, 'Picamera2', MagicMock()):
+            QPicamera.precheck()
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@
 from contextlib import suppress
 from typing import TYPE_CHECKING
 from QVideo.lib import QCamera
+from QVideo.lib.errors import DriverError
 import logging
 
 if TYPE_CHECKING:
@@ -120,6 +121,15 @@ class QPicamera(QCamera):
         self._sizeLabels: dict[str, tuple[int, int]] = {}
         self._device: Picamera2 | None = None
         self.open()
+
+    @classmethod
+    def precheck(cls) -> None:
+        '''Raise ``DriverError`` if ``picamera2`` is not installed.'''
+        if Picamera2 is None:
+            raise DriverError(
+                f'{cls.__name__}: picamera2 is not available.\n'
+                'It runs on a Raspberry Pi; install it there with: '
+                'pip install "QVideo[picamera]"')
 
     def _createDevice(self) -> 'Picamera2 | None':
         '''Return a new :class:`~picamera2.Picamera2` instance.

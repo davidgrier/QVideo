@@ -21,7 +21,7 @@ Camera flags (mutually exclusive):
     -v [cameraID]   Allied Vision VimbaX camera
     -h              Show help and exit
 
-If no flag is given, a noise camera is used as a fallback.
+If no flag is given, a simulated (noise) camera runs.
 '''
 
 import numpy as np

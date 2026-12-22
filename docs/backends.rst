@@ -291,8 +291,8 @@ it has something to say:
 ``precheck()``
    Raise :class:`~QVideo.lib.errors.DriverError` if the camera cannot
    possibly open on this machine (the SDK is not installed, a library is
-   missing).  The chooser calls it before it starts a worker process, so
-   the message appears at once.  The default accepts everything.
+   missing).  The chooser calls it before it opens the camera, and shows
+   the message.  The default accepts everything.
 ``deviceNames()``
    Return ``{cameraID: name}`` for the devices that the system can list
    before any is opened.  The camera chooser shows the names.  The default

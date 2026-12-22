@@ -606,7 +606,10 @@ class QWebScreen(FrameSink, QtCore.QObject):
         from QVideo.lib import QVideoSource
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(
             sys.argv)
-        _key, camera = chooser.open_camera()
+        try:
+            _key, camera = chooser.open_camera()
+        except RuntimeError as error:
+            sys.exit(f'Error: {error}')
         source = QVideoSource(camera).start()
         web = cls(source)
         try:

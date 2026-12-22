@@ -765,9 +765,9 @@ class QCamera(QtCore.QObject, metaclass=QABCMeta):
     def precheck(cls) -> None:
         '''Raise now if this camera cannot open for want of a library.
 
-        The chooser calls it before it starts a worker process for the
-        camera, so that a machine without the library fails at once, in
-        this process, with the message that opening the camera would give.
+        The chooser calls it before it opens the camera, or starts a worker
+        process for it, so that a machine without the library fails at once
+        with a message that says what to install.
         The default accepts everything.
         '''
 

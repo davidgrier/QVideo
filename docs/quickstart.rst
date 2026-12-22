@@ -153,8 +153,9 @@ Better, let the person who runs the program choose, with the flags that
 If a camera will not open
 -------------------------
 
-The program says why in one line, and opens the simulated camera instead.  To
-see where it failed, ask for the details::
+The program ends and says why, and what to try.  It never shows you a simulated
+camera in place of the one that you asked for.  To see where it failed, ask for
+the details::
 
     python -m QVideo -f --log-level debug
 

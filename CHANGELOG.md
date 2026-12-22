@@ -45,6 +45,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **A camera that you ask for is that camera, or an error.**
+  `python -m QVideo -f` used to show the simulated camera, with a warning in
+  the log, if the Flir camera did not open.  Now the program ends, and says
+  why and what to try.  `open_camera()` and `choose_camera()` raise
+  `RuntimeError`.  With no flag, the simulated camera runs as before.
+- A camera that does not open, and a missing `picamera2`, are explained.
 - **The documentation is grouped by what you want to do.**  There are new
   guides to building an application and to recording, the quickstart builds
   one program in four steps, and the API pages are reference only.

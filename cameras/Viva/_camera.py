@@ -171,7 +171,9 @@ class QVivaCamera(QCamera):
         if self._cameraID >= len(devices):
             raise DeviceError(
                 f'{type(self).__name__}: no camera {self._cameraID} '
-                f'({len(devices)} found by viva-genicam).')
+                f'({len(devices)} found by viva-genicam).\n'
+                'Check that the camera is connected and powered, and that '
+                'no other program is using it.')
         info = devices[self._cameraID]
         if info.transport == 'u3v':
             self._checkLink(info)

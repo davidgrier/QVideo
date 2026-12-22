@@ -30,13 +30,12 @@ text that select it, in the place of its priority: ``Camera()`` tries the
 backends in the order of the table, and the noise camera stays last.
 
 **Defaults and fallbacks.**  With no flag, a program started from the command
-line opens the *noise* camera (:func:`open_camera`); if the camera that a flag
-names cannot be opened, it opens the noise camera instead, with a warning in
-the log.  ``Camera()`` with no model tries every backend in turn, real hardware
-first, and ends with the noise camera if nothing else opens; ``Camera('flir')``
-has no fallback and raises ``RuntimeError`` if that camera does not open.  Read
-the log before you trust a measurement: a backend whose package is missing
-looks just like a working one that shows noise.
+line opens the *noise* camera (:func:`open_camera`).  A camera that somebody
+asks for, with a flag or as ``Camera('flir')``, is that camera or an error:
+nothing takes its place, because simulated frames must not pass for a
+measurement.  Only ``Camera()`` with no model, which asks for any camera, tries
+every backend in turn, real hardware first, and ends with the noise camera, and
+a warning in the log, if nothing else opens.
 
 **Cameras in a process of their own.**  The GenICam backends that use
 Harvesters (Basler, IDS, MV and VimbaX) read frames through a binding that
@@ -78,6 +77,11 @@ Candidate = tuple[str, int]
 
 #: Why a backend could not open: its label and the exception or text.
 Failure = tuple[str, object]
+
+#: The reason for a camera that does not open and does not say why.
+_NOT_OPEN = ('device failed to open.\nCheck that it is connected, that no '
+             'other program is using it, and that this program is allowed to '
+             'use the camera.')
 
 
 # ----------------------------------------------------------------------
@@ -267,11 +271,12 @@ def create_camera(key: str, camera_id: int | str = 0,
     ensure_qapp()
     entry = BACKENDS[key]
     try:
+        cls = camera_class(key)
+        cls.precheck()
         if uses_worker(key):
             from QVideo.lib.remote import QRemoteCamera
-            camera_class(key).precheck()
             return QRemoteCamera(key, cameraID=camera_id)
-        return camera_class(key)(cameraID=camera_id)
+        return cls(cameraID=camera_id)
     except Exception as ex:
         logger.warning(f'Could not open {entry.label}: {ex}')
         logger.debug(f'Where {entry.label} failed to open:', exc_info=True)
@@ -319,7 +324,7 @@ def _opened(candidates: list[Candidate],
         if camera.isOpen():
             yield key, camera_id, camera
         else:               # created, but the device is not open
-            errors.append((BACKENDS[key].label, 'device failed to open'))
+            errors.append((BACKENDS[key].label, _NOT_OPEN))
 
 
 def open_first(candidates: list[Candidate]) -> tuple[str, QCamera]:
@@ -555,10 +560,8 @@ def open_camera(parser: ArgumentParser | None = None,
     '''Open the camera that the command-line arguments name.
 
     The backend is the one whose flag is on the command line, or the
-    simulated *noise* camera if there is none.  If the camera that was
-    asked for cannot be opened the noise camera is opened instead, with a
-    warning in the log.  Unknown arguments are ignored, so that the program
-    can read its own.
+    simulated *noise* camera if there is none.  Unknown arguments are
+    ignored, so that the program can read its own.
 
     It builds no widget, so it may run in a thread of its own while the
     interface starts; see :func:`~QVideo.lib.launch`.
@@ -577,15 +580,21 @@ def open_camera(parser: ArgumentParser | None = None,
     tuple
         The key of the backend (as in :data:`BACKENDS`) and the open
         camera.
+
+    Raises
+    ------
+    RuntimeError
+        If the camera cannot be opened, with the reason and what to do.
     '''
     args, _ = camera_parser(parser).parse_known_args()
     model = _model(args)
     spec = resolve(model, args.cameraID if cameraID is None else cameraID)
     try:
-        return open_first(discover(model, spec))
-    except RuntimeError as ex:
-        logger.warning(str(ex))
-        return open_first(discover('noise', spec))
+        return open_first([(model, spec)])
+    except RuntimeError as error:
+        flag = BACKENDS[model].flag
+        raise RuntimeError(f'{error}\nWithout {flag}, a simulated camera '
+                           'runs.') from error
 
 
 def make_tree(key: str, camera: QCamera) -> QCameraTree:
@@ -623,6 +632,11 @@ def choose_camera(parser: ArgumentParser | None = None) -> QCameraTree:
     -------
     QCameraTree
         The tree of the camera that was chosen.
+
+    Raises
+    ------
+    RuntimeError
+        If the camera cannot be opened.
     '''
     return make_tree(*open_camera(parser))
 

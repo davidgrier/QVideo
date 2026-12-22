@@ -51,6 +51,9 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   work.  For color, choose an `RGB` or `YUV` format, or the Bayer filter.
 - **`Mono10Packed` through Harvesters is not supported**, because Harvesters
   does not unpack it.  Viva does.
+- **A camera that is asked for is never replaced by the simulated one**: noise
+  must not pass for a measurement.  Only `Camera()`, which asks for any
+  camera, ends with it.
 
 ## Frames and filters
 

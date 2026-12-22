@@ -312,7 +312,7 @@ class TestOpened(unittest.TestCase):
         with patch.object(chooser_module, 'create_camera',
                           return_value=self.camera(False)):
             list(chooser_module._opened([('flir', 0)], errors))
-        self.assertEqual(errors, [('Flir', 'device failed to open')])
+        self.assertEqual(errors, [('Flir', chooser_module._NOT_OPEN)])
 
     def test_a_camera_that_could_not_be_made_is_skipped(self):
         with patch.object(chooser_module, 'create_camera',
@@ -434,21 +434,10 @@ class TestChooseCameraOpenCV(unittest.TestCase):
         self.assertEqual(args[0], 2)
         camera.close()
 
-    def test_opencv_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-c']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.OpenCV': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
 
+class TestTheCameraThatWasAskedFor(unittest.TestCase):
 
-class TestChooseCameraFallback(unittest.TestCase):
-
-    '''A backend that fails to open falls back to the noise camera.
+    '''A flag names a camera: it opens, or the reason is an error.
 
     The backends are mocked as modules in the program: with the worker they
     would open a process of their own, and a camera on this machine.
@@ -460,102 +449,54 @@ class TestChooseCameraFallback(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_driver_error_reason_is_logged_before_fallback(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        from QVideo.lib.errors import DriverError
-        reason = 'GENICAM_GENTL64_PATH is not set'
-        fake = MagicMock(side_effect=DriverError(reason))
-        module = MagicMock(QFlirCamera=fake)
-        with patch('sys.argv', ['prog', '-f']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.Flir': module}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        self.assertIn(reason, mock_logger.warning.call_args[0][0])
-        camera.close()
+    def reason(self, flag, module):
+        '''Return the message when *module* stands for the backend.'''
+        entry = next(e for e in BACKENDS.values() if e.flag == flag)
+        with patch('sys.argv', ['prog', flag]), \
+                patch.dict('sys.modules', {entry.module: module}), \
+                self.assertRaises(RuntimeError) as caught:
+            open_camera()
+        return str(caught.exception)
 
-    def test_flir_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-f']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.Flir': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_a_backend_that_cannot_be_imported_is_an_error(self):
+        for entry in BACKENDS.values():
+            if entry.flag:
+                with self.subTest(entry.label):
+                    self.assertIn(f'{entry.label}: ',
+                                  self.reason(entry.flag, None))
 
-    def test_basler_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-b']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.Basler': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_the_reason_of_the_backend_is_given(self):
+        text = 'GENICAM_GENTL64_PATH is not set'
+        module = MagicMock(
+            QFlirCamera=MagicMock(side_effect=DriverError(text)))
+        self.assertIn(text, self.reason('-f', module))
 
-    def test_ids_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-i']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.IDS': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_any_exception_is_a_reason(self):
+        module = MagicMock(
+            QOpenCVCamera=MagicMock(side_effect=TypeError('no producer')))
+        self.assertIn('no producer', self.reason('-c', module))
 
-    def test_mv_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-m']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.MV': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_a_camera_that_stays_closed_says_what_to_check(self):
+        camera = MagicMock()
+        camera.isOpen.return_value = False
+        module = MagicMock(QOpenCVCamera=MagicMock(return_value=camera))
+        self.assertIn('Check that it is connected', self.reason('-c', module))
 
-    def test_picamera_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-p']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.Picamera': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_the_message_says_how_to_run_without_a_camera(self):
+        self.assertIn('Without -c, a simulated camera', self.reason('-c', None))
 
-    def test_vimbax_import_failure_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        with patch('sys.argv', ['prog', '-v']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.Vimbax': None}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        mock_logger.warning.assert_called_once()
-        camera.close()
+    def test_the_precheck_comes_before_the_camera(self):
+        cls = MagicMock()
+        cls.precheck.side_effect = DriverError('install it')
+        self.assertIn('install it',
+                      self.reason('-p', MagicMock(QPicamera=cls)))
+        cls.assert_not_called()
 
-    def test_runtime_error_falls_back_to_noise(self):
-        from QVideo.cameras.Noise import QNoiseTree
-        mock_module = MagicMock()
-        mock_module.QOpenCVCamera.side_effect = TypeError('no producer')
-        with patch('sys.argv', ['prog', '-c']):
-            with patch('QVideo.cameras.chooser.logger') as mock_logger:
-                with patch.dict('sys.modules',
-                                {'QVideo.cameras.OpenCV': mock_module}):
-                    camera = choose_camera()
-        self.assertIsInstance(camera, QNoiseTree)
-        messages = [call.args[0]
-                    for call in mock_logger.warning.call_args_list]
-        self.assertTrue(any('No camera could be opened' in m
-                            for m in messages), messages)
-        camera.close()
+    def test_choose_camera_raises_too(self):
+        with patch('sys.argv', ['prog', '-c']), \
+                patch.dict('sys.modules', {'QVideo.cameras.OpenCV': None}), \
+                self.assertRaises(RuntimeError):
+            choose_camera()
 
 
 if __name__ == '__main__':

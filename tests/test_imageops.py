@@ -1,7 +1,8 @@
 '''Unit tests for QVideo.lib.imageops.'''
 import unittest
 import numpy as np
-from QVideo.lib.imageops import grayscale, to8bit, stretch16, AutoLevels
+from QVideo.lib.imageops import (grayscale, to8bit, stretch16, saturated,
+                                 saturation, AutoLevels)
 
 
 class TestGrayscale(unittest.TestCase):
@@ -84,6 +85,46 @@ class TestStretch16(unittest.TestCase):
         result = stretch16(frame, (0, 4095))
         self.assertEqual(result.dtype, np.uint16)
         self.assertEqual(result.shape, frame.shape)
+
+
+class TestSaturated(unittest.TestCase):
+
+    def marks(self, values, dtype, levels=None):
+        '''Return which of the *values* are saturated.'''
+        return saturated(np.array([values], dtype), levels)[0].tolist()
+
+    def test_white_is_the_top_of_8_bits(self):
+        self.assertEqual(self.marks([0, 254, 255], np.uint8),
+                         [False, False, True])
+
+    def test_white_is_the_white_level_of_the_frame(self):
+        self.assertEqual(self.marks([0, 4094, 4095], np.uint16, (0, 4095)),
+                         [False, False, True])
+
+    def test_a_camera_that_fills_16_bits_with_fewer_saturates(self):
+        # 10 bits, 12 bits, a Blackfly S and 16 bits
+        self.assertEqual(
+            self.marks([65407, 65472, 65520, 65532, 65535], np.uint16),
+            [False, True, True, True, True])
+
+    def test_a_color_pixel_is_saturated_in_any_channel(self):
+        frame = np.zeros((2, 2, 3), np.uint8)
+        frame[0, 0, 0] = frame[0, 1, 1] = frame[1, 0, 2] = 255
+        self.assertEqual(saturated(frame).tolist(),
+                         [[True, True], [True, False]])
+
+    def test_an_opaque_pixel_is_not_saturated(self):
+        frame = np.zeros((2, 2, 4), np.uint8)
+        frame[..., 3] = 255
+        self.assertFalse(saturated(frame).any())
+
+    def test_the_mask_selects_pixels(self):
+        frame = np.array([[1, 255], [255, 3]], np.uint8)
+        self.assertEqual(frame[~saturated(frame)].tolist(), [1, 3])
+
+    def test_the_fraction(self):
+        self.assertEqual(saturation(np.array([[0, 255], [0, 0]], np.uint8)),
+                         .25)
 
 
 class TestAutoLevels(unittest.TestCase):

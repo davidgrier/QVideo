@@ -1052,6 +1052,70 @@ class TestLevels(unittest.TestCase):
         self.assertEqual(screen.levels, (0., 4095.))
 
 
+class TestSaturation(unittest.TestCase):
+
+    '''The saturated pixels are red, and the screen says how many.'''
+
+    def setUp(self):
+        self.screen = make_screen()
+        self.frame = np.full((100, 100), 100, np.uint8)
+        self.frame[:, 50:] = 255
+
+    def show(self, frame, info=None):
+        self.screen._ready = True
+        self.screen.setImage(frame, info)
+
+    def colors(self):
+        '''Colors of the left and of the right half of the screen.'''
+        self.screen.resize(200, 200)
+        self.screen.updateShape(QtCore.QSize(100, 100))
+        self.screen.show()
+        app.processEvents()
+        picture = self.screen.screenshot()
+        height, width = picture.shape[:2]
+        return [picture[height // 2, int(width * x)].tolist()
+                for x in (.25, .75)]
+
+    def test_it_is_off_by_default(self):
+        self.show(self.frame)
+        self.assertFalse(self.screen.showSaturated)
+        self.assertIsNone(self.screen.saturation)
+        self.assertEqual(self.colors(), [[100] * 3, [255] * 3])
+
+    def test_the_saturated_pixels_are_red(self):
+        self.screen.showSaturated = True
+        self.show(self.frame)
+        self.assertEqual(self.colors(), [[100] * 3, [255, 0, 0]])
+        self.assertEqual(self.screen.saturation, .5)
+
+    def test_it_marks_the_frame_that_is_already_there(self):
+        frame = self.frame.astype(np.uint16)
+        self.show(frame, FrameInfo(0, 0., levels=(0., 255.)))
+        self.screen.showSaturated = True
+        self.assertEqual(self.screen.saturation, .5)
+
+    def test_turning_it_off_removes_the_marks(self):
+        self.screen.showSaturated = True
+        self.show(self.frame)
+        self.screen.showSaturated = False
+        self.assertEqual(self.colors(), [[100] * 3, [255] * 3])
+        self.assertIsNone(self.screen.saturation)
+
+    def test_the_levels_of_the_display_do_not_matter(self):
+        self.screen.levels = (0, 50)
+        self.screen.showSaturated = True
+        self.show(self.frame)
+        self.assertEqual(self.screen.saturation, .5)
+
+    def test_a_change_of_the_fraction_is_announced(self):
+        changes = record(self.screen.saturationChanged)
+        self.screen.showSaturated = True        # there is no frame yet
+        self.show(self.frame)
+        self.show(self.frame)
+        self.show(self.frame // 2)
+        self.assertEqual(changes, [(.5,), (0.,)])
+
+
 class TestAutoLevels(unittest.TestCase):
     '''The display follows percentiles of the frames.'''
 

@@ -9,10 +9,16 @@ from typing import cast
 
 import cv2
 import numpy as np
+from numpy.typing import NDArray
 from QVideo.lib.videotypes import Image
 
 
-__all__ = ['grayscale', 'to8bit', 'stretch16', 'AutoLevels']
+__all__ = ['grayscale', 'to8bit', 'stretch16', 'saturated', 'saturation',
+           'AutoLevels']
+
+#: The white of a camera that fills ``uint16`` with 10 bits, the fewest of a
+#: deep camera.  With 12 bits it is 65520, and a Blackfly S stops at 65532.
+_WHITE16 = 0xffc0
 
 
 def grayscale(image: Image) -> Image:
@@ -89,6 +95,58 @@ def stretch16(image: Image, levels: tuple[float, float] | None = None
         return image
     scaled = (image.astype(np.float32) - black) * (65535. / (white - black))
     return cast(Image, np.rint(np.clip(scaled, 0, 65535)).astype(np.uint16))
+
+
+def saturated(image: Image, levels: tuple[float, float] | None = None
+              ) -> NDArray[np.bool_]:
+    '''Return which pixels of a frame are saturated.
+
+    A saturated pixel is as bright as the camera can say, so its true
+    brightness is not known.  A color pixel is saturated if any of its
+    channels is.
+
+    Parameters
+    ----------
+    image : Image
+        Frame of type ``uint8`` or ``uint16``, gray or color.
+    levels : tuple[float, float], optional
+        The pixel values that are black and white
+        (:attr:`FrameInfo.levels <QVideo.lib.videotypes.FrameInfo>`).  By
+        default white is the top of the range of the type: 255, or 65472
+        and above, because many cameras fill 16 bits with fewer and never
+        reach 65535.
+
+    Returns
+    -------
+    numpy.ndarray
+        Array of ``bool`` and shape ``(H, W)``.
+    '''
+    if levels is not None:
+        white = levels[1]
+    else:
+        white = _WHITE16 if image.dtype == np.uint16 else 255
+    channels = [image] if image.ndim == 2 else cv2.split(image)[:3]
+    mask = cv2.compare(channels[0], white, cv2.CMP_GE)  # pyright: ignore[reportCallIssue, reportArgumentType]
+    for channel in channels[1:]:
+        mask |= cv2.compare(channel, white, cv2.CMP_GE)  # pyright: ignore[reportCallIssue, reportArgumentType]
+    return mask.astype(bool)
+
+
+def saturation(image: Image, levels: tuple[float, float] | None = None
+               ) -> float:
+    '''Return the fraction of the pixels of a frame that are saturated.
+
+    Parameters
+    ----------
+    image, levels :
+        As for :func:`saturated`.
+
+    Returns
+    -------
+    float
+        From 0 (none) to 1 (all of them).
+    '''
+    return float(np.mean(saturated(image, levels)))
 
 
 class AutoLevels:

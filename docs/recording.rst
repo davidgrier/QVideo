@@ -17,6 +17,30 @@ In a window
    dvr = QDVRWidget()
    dvr.source = source
 
+Checking the exposure
+---------------------
+
+A pixel that is too bright for the camera to measure is saturated: it is
+recorded as white, whatever its brightness was.  Check *Show saturated pixels*
+in the window to mark such pixels in red and see how much of the frame they
+are, then lower the exposure or the gain until few are left.  The marks are
+not recorded, except by a program that records what the screen shows.
+
+In your own program, set ``screen.showSaturated = True``.  In a script,
+measure a frame:
+
+.. code-block:: python
+
+   from QVideo.lib.imageops import saturation
+
+   print(f'{saturation(frame):.1%} of the pixels are saturated')
+
+A camera of 10, 12 or 14 bits needs its white level as well:
+``saturation(frame, levels=(0, 4095))`` for ``Mono12``.
+
+Check a color camera in a Bayer or RGB format.  Its ``Mono`` formats mix the
+colors, so a pixel that is saturated in only one of them looks fine.
+
 In a script
 -----------
 

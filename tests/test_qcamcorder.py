@@ -128,6 +128,33 @@ class TestQCamcorderSnapshotMessage(unittest.TestCase):
         self.assertEqual(messages, ['Saved here.png'])
 
 
+class TestQCamcorderSaturation(unittest.TestCase):
+
+    '''A box marks the saturated pixels and says how many there are.'''
+
+    def setUp(self):
+        self.widget = make_camcorder()
+        self.addCleanup(self.widget.cameraWidget.stop)
+        self.box = self.widget.saturationBox
+
+    def test_the_box_turns_the_marks_on_and_off(self):
+        text = self.box.text()
+        self.box.click()
+        self.assertTrue(self.widget.screen.showSaturated)
+        self.widget.screen.saturationChanged.emit(.25)
+        self.assertEqual(self.box.text(), 'Saturated pixels: 25.00%')
+        self.box.click()
+        self.assertFalse(self.widget.screen.showSaturated)
+        self.assertEqual(self.box.text(), text)
+        self.assertEqual(self.box.styleSheet(), '')
+
+    def test_it_is_red_when_it_matters(self):
+        self.widget.screen.saturationChanged.emit(.0005)
+        self.assertNotIn('red', self.box.styleSheet())
+        self.widget.screen.saturationChanged.emit(.01)
+        self.assertIn('red', self.box.styleSheet())
+
+
 class TestQCamcorderLevels(unittest.TestCase):
 
     '''The choice of levels appears with a camera of more than 8 bits.'''

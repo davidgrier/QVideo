@@ -75,6 +75,9 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 
 - **Counts stay as the camera sends them**, and `FrameInfo.levels` says what
   black and white are.  A filter that is not `deep` gets an 8 bit copy.
+- **White is 65472 for a frame that fills 16 bits**, where saturation is
+  judged.  Cameras fill 16 bits with 10 or 12, or stop short: a Blackfly S that
+  is overexposed gives 65532 in every pixel, never 65535.
 - **No contrast filter for deep frames.**  `QVideoScreen.autoLevels` shows a
   dim image without changing the counts.
 - **The pipeline does not slow down to the rate of the screen.**  It would

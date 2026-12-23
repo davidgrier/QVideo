@@ -12,7 +12,7 @@ from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.qframerelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo, Image
 from QVideo.lib.imagefile import ImageFormat
-from QVideo.lib.imageops import AutoLevels
+from QVideo.lib.imageops import AutoLevels, saturated
 
 
 logger = logging.getLogger(__name__)
@@ -25,6 +25,9 @@ __all__ = ['QVideoScreen']
 
 #: Frames between the estimates of the levels of ``autoLevels``.
 _AUTO_EVERY = 5
+
+#: The colors of a pixel that is not saturated (clear) and of one that is.
+_MARKS = np.array([[0, 0, 0, 0], [255, 0, 0, 255]], dtype=np.uint8)
 
 
 class QVideoScreen(FrameSink, GraphicsLayoutWidget):
@@ -83,6 +86,11 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         white, for example ``(1, 99)``, so that a dim or low contrast
         frame fills the screen.  ``None`` (default) is off.  Explicit
         :attr:`levels` win.  The data are not changed.
+    showSaturated : bool
+        Mark in red the pixels that are saturated.  Default: ``False``.
+    saturation : float | None
+        Fraction of the displayed frame that is saturated, while
+        :attr:`showSaturated` is on.  Read-only.
 
     Signals
     -------
@@ -92,10 +100,16 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         :attr:`composite`, and the
         :class:`~QVideo.lib.videotypes.FrameInfo` of the frame that was
         displayed (``None`` if the source provided none).
+    saturationChanged(float)
+        Emitted while :attr:`showSaturated` is on, when the saturated
+        fraction of the frame changes.
     '''
 
     #: Emitted after each displayed frame with the frame and its info.
     newFrame = QtCore.Signal(np.ndarray, object)
+
+    #: Emitted with the fraction of the frame that is saturated.
+    saturationChanged = QtCore.Signal(float)
 
     def __init__(self, *args,
                  size: tuple[int, int] = (640, 480),
@@ -107,6 +121,8 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         self._levels: tuple[float, float] | None = None
         self._shownLevels: tuple[float, float] | None = None
         self._auto: AutoLevels | None = None
+        self._info: FrameInfo | None = None     # of the frame shown
+        self._saturation: float | None = None
         self._ready = True
         self._pending: tuple[Image, FrameInfo | None] | None = None
         self._overlays: list[QtWidgets.QGraphicsItem] = []
@@ -135,6 +151,10 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         self._showAll(self.width(), self.height())
         self.image = ImageItem(axisOrder='row-major')
         self.view.addItem(self.image)
+        self._marks = ImageItem(axisOrder='row-major')
+        self._marks.setLookupTable(_MARKS)
+        self._marks.hide()
+        self.view.addItem(self._marks)
 
     def _detach(self, source: QVideoSource) -> None:
         source.shapeChanged.disconnect(self.updateShape)
@@ -259,6 +279,48 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
             self._shownLevels = wanted
             self.image.setLevels(wanted)
 
+    @property
+    def showSaturated(self) -> bool:
+        '''Mark in red the pixels that are saturated.
+
+        A saturated pixel is as bright as the camera can say, so its true
+        brightness is lost.  The marks are drawn over the picture, and into
+        :meth:`screenshot` and the frames of :attr:`composite`; the data are
+        not changed.
+
+        The marks are those of the frame that the screen shows.  A filter
+        between the camera and the screen can hide the saturation of the
+        camera's own frames (a blur does); use
+        :func:`~QVideo.lib.imageops.saturation` on those to measure it.
+        '''
+        return self._marks.isVisible()
+
+    @showSaturated.setter
+    def showSaturated(self, show: bool) -> None:
+        self._marks.setVisible(show)
+        self._saturation = None
+        if show and self.image.image is not None:
+            self._markSaturated(self.image.image, self._info)
+
+    @property
+    def saturation(self) -> float | None:
+        '''Fraction of the displayed frame that is saturated, 0 to 1.
+
+        ``None`` while :attr:`showSaturated` is off, and until there is a
+        frame.
+        '''
+        return self._saturation
+
+    def _markSaturated(self, image: Image, info: FrameInfo | None) -> None:
+        '''Mark the saturated pixels of *image* and report how many.'''
+        mask = saturated(image, info.levels if info else None)
+        self._marks.setImage(mask.view(np.uint8), autoLevels=False,
+                             levels=(0, 1))
+        fraction = float(mask.mean())
+        if fraction != self._saturation:
+            self._saturation = fraction
+            self.saturationChanged.emit(fraction)
+
     @QtCore.Slot()
     def _setready(self) -> None:
         '''Allow the next frame, and show the one that waited.'''
@@ -290,6 +352,9 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         if self._ready:
             self._followLevels(image, info)
             self.image.setImage(image, autoLevels=False)
+            self._info = info
+            if self.showSaturated:
+                self._markSaturated(image, info)
             self.newFrame.emit(
                 self.screenshot() if self._composite else image, info)
             self._ready = False

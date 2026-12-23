@@ -42,8 +42,13 @@ _SPACING = 3
 _LEVELS = ('Levels: camera range', 'Levels: auto contrast',
            'Levels: full 16 bits')
 
+_SHOW_SATURATED = 'Show saturated pixels'
+
 #: Backlog, as a fraction of the allowance, from which it is shown.
 _SHOW_BACKLOG = 0.25
+
+#: Saturated fraction of the frame from which it is shown in red.
+_SATURATED = 0.001
 
 
 class QCamcorder(QtWidgets.QWidget):
@@ -126,6 +131,11 @@ class QCamcorder(QtWidgets.QWidget):
             'white.  The recorded data are not changed.')
         self.levelsBox.hide()           # until a camera has more than 8 bits
         self._controls.addWidget(self.levelsBox)
+        self.saturationBox = QtWidgets.QCheckBox(_SHOW_SATURATED, self)
+        self.saturationBox.setToolTip(
+            'Mark in red the pixels that are too bright for the camera to '
+            'measure.  The recorded data are not changed.')
+        self._controls.addWidget(self.saturationBox)
         self._controls.addWidget(self.cameraWidget)
 
         layout = QtWidgets.QHBoxLayout(self)
@@ -152,6 +162,8 @@ class QCamcorder(QtWidgets.QWidget):
         self._snapshot.saver.message.connect(self.message)
         self.screen.newFrame.connect(self._offerLevels)
         self.levelsBox.currentIndexChanged.connect(self._setLevels)
+        self.saturationBox.toggled.connect(self._markSaturated)
+        self.screen.saturationChanged.connect(self._showSaturation)
 
     @QtCore.Slot(np.ndarray, object)
     def _offerLevels(self, _frame: np.ndarray, info: object) -> None:
@@ -166,6 +178,20 @@ class QCamcorder(QtWidgets.QWidget):
         range of the frame, or the whole range of 16 bits.'''
         self.screen.levels = (0, 65535) if index == 2 else None
         self.screen.autoLevels = (1, 99) if index == 1 else None
+
+    @QtCore.Slot(bool)
+    def _markSaturated(self, show: bool) -> None:
+        '''Turn the marks on or off, and forget the last fraction.'''
+        self.saturationBox.setText(_SHOW_SATURATED)
+        self.saturationBox.setStyleSheet('')
+        self.screen.showSaturated = show
+
+    @QtCore.Slot(float)
+    def _showSaturation(self, fraction: float) -> None:
+        '''Say how much of the frame is saturated, in red if it matters.'''
+        self.saturationBox.setText(f'Saturated pixels: {fraction:.2%}')
+        self.saturationBox.setStyleSheet(
+            'color: red' if fraction >= _SATURATED else '')
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         '''Stop the camera source when the widget is closed.

@@ -11,7 +11,7 @@ is finished, delete it.
 - [Web screen](#web-screen)
 - [Ideas](#ideas)
 - [Design note: streams across machines](#design-note-streams-across-machines)
-- [Design note: saturation and spatial calibration](#design-note-saturation-and-spatial-calibration)
+- [Design note: spatial calibration](#design-note-spatial-calibration)
 
 ---
 
@@ -19,9 +19,8 @@ is finished, delete it.
 
 In this order:
 
-- [ ] A saturation indicator on the screen, then spatial calibration (pixel
-      size, scale bar, ruler).  Both are designed
-      [below](#design-note-saturation-and-spatial-calibration).
+- [ ] Spatial calibration (pixel size, scale bar, ruler), designed
+      [below](#design-note-spatial-calibration).
 - [ ] A documented recipe for hardware trigger and strobe.  Many GenICam
       cameras already expose them as properties.
 - [ ] Decide what the web screen is: part of `screens/`, or a package for
@@ -91,10 +90,6 @@ Python 3.11 with PyQt5 has also failed intermittently.
 ---
 
 ## Checks that need hardware or a person
-
-**The settings in a recording.**  Starting a recording reads every property of
-the camera, holding it.  Time this with the Blackfly (`-g` and `-f`), which has
-hundreds: the picture must not stop for long, and the settings must be there.
 
 - [ ] **The Basler, IDS, MV and VimbaX trees** have never run on hardware,
       in the program or in a worker.  Look for a call that a tree makes
@@ -322,69 +317,9 @@ network (a 2 megapixel `uint16` frame at 30 fps is 120 MB/s raw).
 
 ---
 
-## Design note: saturation and spatial calibration
+## Design note: spatial calibration
 
 Draft of 2026-12-20; nothing is built.
-
-Two capabilities that every measuring application needs, and that each would
-otherwise invent for itself: *is the picture clipped?* and *how big is a
-pixel?*  Neither needs hardware beyond a camera, both belong to the core
-(sources, screens, recordings), and neither is specific to a field.  The
-first is small and comes first.
-
-### 1. A saturation indicator
-
-*What it is.*  A display aid, in the manner of `colormap` and `levels`: it
-marks the pixels that are at the white level and says what fraction of the
-frame they are.  The data are not changed.
-
-*Why it matters.*  A clipped pixel has lost its value, and a measurement
-that uses it is wrong without saying so (a fit to a hologram, a threshold, a
-flat field).  The camera hides this: auto exposure and a 12 bit sensor in a
-`uint16` frame both make a frame that looks fine.
-
-*The white level* is `FrameInfo.levels[1]` when the frame has levels (a 12
-bit camera in `uint16` has `4095`), and the maximum of the dtype otherwise
-(255 for `uint8`).  A color frame is clipped where any channel is.  The black
-level gets no indicator: it is a property of the dark, not of the exposure.
-
-*Design.*
-- `imageops.saturated(frame, levels=None) -> ndarray[bool]` and
-  `imageops.saturation(frame, levels=None) -> float` (the fraction).  Plain
-  Python, with `cv2.compare` (not NumPy on a whole image: see the filters
-  rule in `CLAUDE.md`), so a script or the `Camera()` proxy has them with no
-  screen, and the idea of helping a user choose settings, which wants the
-  saturation fraction of a few frames, gets the same function.
-- `QVideoScreen.saturation: bool`, off by default.  When it is on, a second
-  `ImageItem` above the picture shows the mask through a two-entry lookup
-  table (transparent, red) with levels `(0, 1)`, so the colormap and the
-  levels of the picture are not touched and no loop runs in Python.  The
-  screen computes the mask from the frame it shows, only while the indicator
-  is on, and only for frames that it draws (it already drops frames at its
-  `framerate`).
-- `QVideoScreen.saturated` (the fraction of the last frame, `None` while the
-  indicator is off) and a signal `saturationChanged(float)`, declared on
-  the screen, which is the one class that needs it (no signal on a base
-  class for one consumer).  The status line of `QCamcorder` shows the number
-  and turns it red above a threshold (default 0.1%, a property).
-- A key and a menu entry in `QCamcorder`; nothing in the camera tree.
-
-*Cost.*  One compare of the frame and one `ImageItem` update when it is on:
-about a millisecond for 4 megapixels.  Nothing when it is off.
-
-*Not decided.*
-- The indicator looks at the frame that the screen shows.  Behind a filter
-  that rescales to 8 bits or blurs, that is not the frame that the sensor
-  saw.  Recommendation: say so in the docstring and keep it simple; an
-  application that filters and still wants the sensor's saturation measures
-  the source (`imageops.saturation` on `newFrame` of the camera's source).
-- Whether composite mode (the recording of the annotated scene) includes the
-  red marks.  It renders what the screen shows, so it would; that is
-  probably right and must be written down.
-- Whether the web screen shows it.  Later, through the JSON header, with the
-  other overlays.
-
-### 2. Spatial calibration
 
 *What it is.*  A length per pixel, known to the source, carried with the
 frames, drawn as a scale bar, used by a ruler, and written into recordings.
@@ -451,16 +386,13 @@ attribute of the backend, like `shapeProperties`.
 
 ### Order and cost
 
-1. `imageops.saturated`/`saturation` with tests; `QVideoScreen.saturation`
-   and the status line; a section in the docs chapter on the screen.  One
-   session.  A minor release (new API).
-2. `Scale`, `FrameInfo.scale`, `QVideoSource.scale`, the HDF5 attributes and
+1. `Scale`, `FrameInfo.scale`, `QVideoSource.scale`, the HDF5 attributes and
    the reader, with the conformance and remote tests (a `FrameInfo` crosses
    the worker: `lib/remote/protocol.py` must carry the scale).  A minor
    release.
-3. The scale bar and the ruler on the screen; the key in `QCamcorder`; the
+2. The scale bar and the ruler on the screen; the key in `QCamcorder`; the
    web header later.  Render the screen to a PNG and look (the lesson of
    4.6.0).
-4. Update `CLAUDE.md`, `docs/`, the READMEs of `lib/` and `screens/`.
+3. Update `CLAUDE.md`, `docs/`, the READMEs of `lib/` and `screens/`.
 
 Each step is useful alone, and nothing here changes a camera backend.

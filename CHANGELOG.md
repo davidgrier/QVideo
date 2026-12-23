@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **See which pixels are saturated.**  *Show saturated pixels* in `QCamcorder`
+  marks them in red and says how much of the frame they are.  In a program,
+  use `QVideoScreen.showSaturated`, `saturation` and `saturationChanged`; for a
+  frame, `imageops.saturated()` and `imageops.saturation()`.
+
 ## [4.33.1] — 2026-12-22
 
 ### Fixed

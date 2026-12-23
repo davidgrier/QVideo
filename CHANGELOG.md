@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.33.1] — 2026-12-22
+
 ### Fixed
 
 - **Viva: a setting that another one unlocks can be changed.**  A Blackfly S

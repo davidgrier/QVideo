@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **Viewers can be disconnected from a web screen without pairing.**
+  `QWebShareDialog` lists the addresses that are connected.  *Disconnect*
+  turns one away until *Allow blocked again*, or until the window closes; a
+  program calls `QWebScreen.revoke()` and `unblock()`.
+
 ### Fixed
 
 - **`QWebShareDialog` suits a web screen without pairing** (`access=False`).

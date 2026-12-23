@@ -172,6 +172,24 @@ class TestRateLimit(unittest.TestCase):
         self.assertFalse(self.access.blocked('never'))
 
 
+class TestBan(unittest.TestCase):
+
+    def setUp(self):
+        self.access = Access(required=False)
+
+    def test_a_banned_address_is_turned_away_and_others_are_not(self):
+        self.access.ban(['10.0.0.5', '10.0.0.6'])
+        self.assertFalse(self.access.allows('10.0.0.5'))
+        self.assertTrue(self.access.allows('10.0.0.7'))
+        self.assertEqual(self.access.banned, ['10.0.0.5', '10.0.0.6'])
+
+    def test_unban_says_whether_there_was_anyone(self):
+        self.assertFalse(self.access.unban())
+        self.access.ban(['10.0.0.5'])
+        self.assertTrue(self.access.unban())
+        self.assertTrue(self.access.allows('10.0.0.5'))
+
+
 class TestThreads(unittest.TestCase):
 
     def test_a_secret_pairs_exactly_one_of_many_threads(self) -> None:

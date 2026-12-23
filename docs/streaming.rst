@@ -123,6 +123,10 @@ but it is sent to each, so the network carries the traffic of one phone
 times the number of phones: smaller and fewer frames, as here, take 2 to 7
 Mb/s for each, depending on how detailed the image is.
 
+The window lists who is connected, by address.  **Disconnect** turns an
+address away, with every device that shares it, until you choose **Allow
+blocked again** or close the window; the device then scans the code again.
+
 Pairing off also suits a machine that only you can reach.
 
 .. _streaming-encryption:

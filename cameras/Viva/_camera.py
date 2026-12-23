@@ -426,15 +426,24 @@ class QVivaCamera(QCamera):
                 and exposure < current and current > self.LONG_EXPOSURE)
 
     def _writeStopped(self, write, name: str, value) -> None:
-        '''Write with the stream stopped, then start it again.'''
+        '''Write with the stream stopped, then start it again.
+
+        The new value can change what else is writable (the pixel format
+        decides whether the image processor of a Blackfly can be turned
+        off), and only a stopped stream shows it.
+        '''
         self._stopStream()
         try:
-            write(name, value)
-        except vg.GenicamError as ex:
-            logger.warning(f'{name} is not currently writable: {ex}')
+            try:
+                write(name, value)
+            except vg.GenicamError as ex:
+                logger.warning(f'{name} is not currently writable: {ex}')
+            self._streamLocked.clear()
+            self.updateAccess()
         finally:
             try:
                 self._startStream()
+                self._findStreamLocked()
             except vg.TransportError as ex:
                 self._deviceLost(str(ex))
 

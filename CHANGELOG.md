@@ -9,6 +9,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **Viva: a setting that another one unlocks can be changed.**  A Blackfly S
+  that was opened in `RGB8Packed` kept `IspEnable` read-only after a change
+  to a Bayer format, and with it the lower frame rate, until the camera was
+  opened again.
+
 ## [4.33.0] — 2026-12-22
 
 ### Added

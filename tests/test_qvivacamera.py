@@ -572,6 +572,51 @@ class TestLongExposure(unittest.TestCase):
         self.assertEqual(self.stops(50_000., 5000.), [False, False])
 
 
+class Dependent(Locking):
+
+    '''A device that locks the frame size while it streams, and whose
+    width can be set only while its height is small, as the image processor
+    of a Blackfly can be turned off only in some pixel formats.'''
+
+    def feature_state(self, name):
+        state = self._device.feature_state(name)
+        locked = self.streaming or (
+            name == 'Width' and self._device.get_integer('Height') > 300)
+        if name not in ('Width', 'Height') or not locked:
+            return state
+        return SimpleNamespace(
+            access='RO', is_available=True, enum_entries=None,
+            range=state.range)
+
+
+class DependentCamera(FakeCamera):
+
+    def _connect(self):
+        return Dependent(super()._connect())
+
+
+@unittest.skipIf(vg is None, 'viva-genicam is not installed')
+class TestDependentAccess(unittest.TestCase):
+
+    '''What the stream locks is found again when it has been stopped.'''
+
+    def test_a_feature_becomes_writable(self):
+        with DependentCamera() as camera:
+            self.assertIsNone(camera.properties['Width'].setter)
+            camera.set('Height', 240)
+            camera.set('Width', 320)
+            self.assertEqual(camera.get('Width'), 320)
+            self.assertTrue(camera.saferead()[0])
+
+    def test_a_feature_becomes_read_only(self):
+        with DependentCamera() as camera:
+            camera.set('Height', 240)
+            self.assertIsNotNone(camera.properties['Width'].setter)
+            camera.set('Height', 480)
+            self.assertIsNone(camera.properties['Width'].setter)
+            self.assertIsNotNone(camera.properties['Height'].setter)
+
+
 class Ranged:
 
     '''A device whose highest frame rate is *highest*, as it changes with

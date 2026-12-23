@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.34.0] — 2026-12-23
+
 ### Added
 
 - **See which pixels are saturated.**  *Show saturated pixels* in `QCamcorder`

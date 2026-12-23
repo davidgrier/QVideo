@@ -11,7 +11,7 @@ imports without it.
 | `Noise` | none: random frames, the reference for writing a backend |
 | `OpenCV` | webcams and video files |
 | `Genicam` | any GenICam camera, through Harvesters and a producer |
-| `Flir`, `Basler`, `IDS`, `MV`, `Vimbax` | `Genicam` with a vendor producer |
+| `Flir` | `Genicam` with the producer of Spinnaker |
 | `Viva` | any GenICam camera, no producer, no SDK: preferred |
 | `Picamera` | Raspberry Pi camera modules, including the AI camera |
 

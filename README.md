@@ -19,9 +19,9 @@ browser.
 
 ## Features
 
-- **One interface for every camera.**  Webcams, GenICam cameras (FLIR, Basler,
-  IDS, Allied Vision and others) and Raspberry Pi cameras are used in the same
-  way, and their controls are built automatically.
+- **One interface for every camera.**  GenICam cameras of any vendor, webcams
+  and Raspberry Pi cameras are used in the same way, and their controls are
+  built automatically.
 - **Live video that does not freeze.**  The camera, the filters, the recorder
   and the analysis each have a thread of their own.
 - **Filters.**  Combine 24 filters while the program runs, and export the
@@ -128,13 +128,15 @@ details, including what to do if widgets show up as text.
 
 | Camera | Flag | Tested on |
 |--------|------|-----------|
+| Any GenICam camera (USB3 Vision or GigE Vision) | `-g` | macOS, Ubuntu, with FLIR cameras |
 | USB webcam (OpenCV) | `-c` | macOS, Ubuntu, Raspberry Pi OS |
-| Any GenICam camera (viva-genicam) | `-g` | macOS, Ubuntu |
 | FLIR, with Spinnaker | `-f` | macOS, Ubuntu |
 | Raspberry Pi camera module | `-p` | Raspberry Pi OS |
-| Basler, IDS, Allied Vision, MATRIX VISION, with their SDKs | `-b`, `-i`, `-v`, `-m` | not tested |
 
-Nothing has been tested on Windows.
+We intend `-g` to work with every camera that follows the GenICam standard.  If
+yours does not, please [tell us](https://github.com/davidgrier/QVideo/issues).
+A camera with special requirements can have a backend of its own, if somebody
+can test it.  Nothing has been tested on Windows.
 [Choosing a camera](https://qvideo.readthedocs.io/en/latest/compatibility.html)
 has the versions, and what each camera needs.
 

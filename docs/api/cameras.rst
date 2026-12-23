@@ -16,24 +16,6 @@ with ``-g``.
 .. automodule:: QVideo.cameras.Viva
    :members:
 
-Basler
-------
-
-.. automodule:: QVideo.cameras.Basler
-   :members:
-
-IDS Imaging
------------
-
-.. automodule:: QVideo.cameras.IDS
-   :members:
-
-MATRIX VISION mvGenTLProducer (universal)
------------------------------------------
-
-.. automodule:: QVideo.cameras.MV
-   :members:
-
 Noise (reference)
 -----------------
 
@@ -65,12 +47,6 @@ FLIR
 .. automodule:: QVideo.cameras.Flir
    :members:
 
-Allied Vision VimbaX
---------------------
-
-.. automodule:: QVideo.cameras.Vimbax
-   :members:
-
 Raspberry Pi Camera
 -------------------
 
@@ -86,7 +62,7 @@ Raspberry Pi AI Camera (IMX500)
 GenTL diagnostics
 -----------------
 
-When a GenICam camera (Flir, Basler, IDS, MV, VimbaX) cannot be opened,
+When a camera that needs a GenTL producer (Flir) cannot be opened,
 run the diagnostic.  It works even if ``harvesters`` or ``genicam`` are
 not installed::
 

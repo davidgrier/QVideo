@@ -82,32 +82,9 @@ Each demo can be launched directly::
 
 Camera selection
 ----------------
-All demos accept the same command-line flags to select a camera backend.
-If no flag is given, a simulated (noise) camera runs.
-
-.. code-block:: text
-
-    -b [cameraID]   Basler camera (requires pylon SDK)
-    -c [cameraID]   OpenCV camera
-    -f [cameraID]   FLIR camera (requires Spinnaker SDK)
-    -g [cameraID]   GenICam camera via viva-genicam (preferred; no vendor SDK)
-    -i [cameraID]   IDS Imaging camera (requires IDS peak SDK)
-    -m [cameraID]   MATRIX VISION mvGenTLProducer (universal GenICam, not FLIR)
-    -p [cameraID]   Raspberry Pi camera module (requires picamera2)
-    -v [cameraID]   Allied Vision VimbaX camera
-    --log-level L   Show log messages of level L and above (DEBUG, INFO,
-                    WARNING, ERROR, CRITICAL; default WARNING)
-    --version       Show the version of QVideo and exit
-    -h              Show help and exit
-
-``cameraID`` is an optional integer index (default ``0``) used when
-multiple cameras of the same type are connected.  The flags are mutually
-exclusive — only one backend can be selected at a time.
-
-Example::
-
-    python -m QVideo.demos.demo -f        # first FLIR camera
-    python -m QVideo.demos.filterdemo -c 1  # second OpenCV camera
+Every demo takes the flags of ``python -m QVideo``, and ``--help`` describes
+them: ``-g`` for any GenICam camera, ``-c`` for a webcam.  With none, a
+simulated camera runs.
 '''
 
 import importlib

@@ -249,15 +249,15 @@ Spinnaker) are soft dependencies: the import is wrapped in
 `try/except (ImportError, ModuleNotFoundError)`. Any module-level names derived
 from those imports must also be inside the `try` block (not after it).
 
-A backend whose library holds the interpreter lock (the Harvesters
-backends, except Flir) has `worker=True` in its `BACKENDS` entry:
-`chooser.create_camera` then opens it in a `QRemoteCamera` on macOS and
-Linux, and there is no command-line flag for that.  The camera class itself
-stays an ordinary in-process `QCamera`.  Flir opens in the program since
-2026-11-25: `genicam` 1.6.1b1 (a beta) releases the lock while it waits for
-a frame (`DECISIONS.md`, "Cameras"; the other Harvesters
-backends are untested with it, and `QRemoteCamera('flir')` still works).
-Viva and `QRemoteCamera` stay supported.
+A backend whose library holds the interpreter lock gets `worker=True` in its
+`BACKENDS` entry: `chooser.create_camera` then opens it in a `QRemoteCamera`
+on macOS and Linux, with no command-line flag for that.  No backend needs it
+now: `genicam` later than 1.6.0 releases the lock while it waits for a frame
+(`DECISIONS.md`, "Cameras").  `QRemoteCamera` is also for a camera whose
+library needs another Python (`python=`).  There are no backends for single
+vendors but Flir: `-g` (Viva) is meant for every camera that follows the
+standard, one with special requirements can have a backend when somebody can
+test it, and a subclass of `QGenicamCamera` with a `producer` does the rest.
 
 Any backend can run in a worker (`QRemoteCamera(key)`), so a backend and its
 tree must keep to what crosses the process, which is plain data: the types of
@@ -270,16 +270,14 @@ whole contract through the worker with the noise camera.  The protocol,
 including what it does not guarantee (every frame), is in the docstring of
 `lib/remote/protocol.py`: change it there when the code changes.
 
-When adding a new backend, update all four of the following:
+When adding a new backend, do both of the following:
 
 1. `cameras/chooser.py` — add an entry to `BACKENDS` (module path, camera
    class name, tree class name, display label, command-line flag and its
    help string, and `worker=True` if its library holds the interpreter
    lock), at the position of its priority: `Camera()` tries the backends
    in the order of the table, with the noise camera last.
-2. `qcamcorder.py` — update the flag list in the module docstring.
-3. `demos/__init__.py` — update the flag list in the module docstring.
-4. `tests/test_conformance_<name>.py` — mix `CameraConformance`
+2. `tests/test_conformance_<name>.py` — mix `CameraConformance`
    (`tests/conformance.py`) into a `TestCase` that defines `makeCamera()`,
    returning a camera on a simulated device, so that the backend must pass
    the contract that the rest of QVideo relies on.  Fix the backend, not

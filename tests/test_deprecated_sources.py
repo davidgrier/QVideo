@@ -93,9 +93,8 @@ class TestThePackages(unittest.TestCase):
 
     def test_every_retired_name_is_still_there(self):
         names = {'Noise': 'QNoiseSource', 'OpenCV': 'QOpenCVSource',
-                 'Picamera': 'QPicameraSource', 'Basler': 'QBaslerSource',
-                 'Flir': 'QFlirSource', 'IDS': 'QIDSSource',
-                 'MV': 'QMVSource', 'Vimbax': 'QVimbaXSource',
+                 'Picamera': 'QPicameraSource',
+                 'Flir': 'QFlirSource',
                  'Viva': 'QVivaSource', 'Genicam': 'QGenicamSource'}
         for package, name in names.items():
             with self.subTest(name=name):

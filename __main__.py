@@ -5,9 +5,9 @@ application with video screen, camera controls, and DVR.
 
 Usage::
 
-    python -m QVideo [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
+    python -m QVideo [-g|-c|-p|-f] [cameraID]
 
-See :mod:`QVideo.qcamcorder` for the full list of camera flags.
+``--help`` describes the flags, which select a camera.
 '''
 
 from QVideo.qcamcorder import main

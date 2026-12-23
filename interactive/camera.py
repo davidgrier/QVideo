@@ -559,7 +559,7 @@ def Camera(model: str | None = None, cameraID: int = 0) -> _CameraProxy:
     Parameters
     ----------
     model : str or None
-        Camera model name (case-insensitive): ``'Basler'``, ``'Flir'``,
+        Camera model name (case-insensitive): ``'Viva'``, ``'Flir'``,
         ``'OpenCV'``, ``'Noise'``, etc.  When ``None``, all installed
         backends are probed in priority order.
     cameraID : int

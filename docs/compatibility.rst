@@ -15,31 +15,19 @@ Which backend to use
    * - Camera
      - Flag
      - What to install
+   * - Any GenICam camera (USB3 Vision or GigE Vision)
+     - ``-g``
+     - ``QVideo[genicam]``
    * - USB webcam
      - ``-c``
      - Nothing more.  ``QVideo[opencv]`` adds the names of the cameras.
-   * - GenICam camera (USB3 Vision or GigE Vision), of any vendor
-     - ``-g``
-     - ``QVideo[genicam]``
    * - Raspberry Pi camera module
      - ``-p``
      - ``QVideo[picamera]``; on Raspberry Pi OS ``picamera2`` is already
        there
-   * - FLIR, through its own driver
+   * - FLIR, through the driver of its vendor
      - ``-f``
      - ``QVideo[harvesters]`` and the Spinnaker SDK
-   * - Basler, through its own driver
-     - ``-b``
-     - ``QVideo[harvesters]`` and the pylon SDK
-   * - IDS Imaging, through its own driver
-     - ``-i``
-     - ``QVideo[harvesters]`` and the IDS peak SDK
-   * - Allied Vision, through its own driver
-     - ``-v``
-     - ``QVideo[harvesters]`` and the VimbaX SDK
-   * - Any GenICam camera but FLIR, through mvGenTLProducer
-     - ``-m``
-     - ``QVideo[harvesters]`` and mvGenTLProducer from MATRIX VISION
    * - None: a simulated camera
      - none
      - Nothing
@@ -51,23 +39,44 @@ index or a part of its name.  Other cameras are chosen by index::
     python -m QVideo -c C920      # the webcam with C920 in its name
     python -m QVideo -g 1         # the second GenICam camera
 
-**For a GenICam camera, start with** ``-g``.  This backend,
-:class:`~QVideo.cameras.Viva.QVivaCamera`, speaks to the camera itself and
-needs no SDK.  Its package has wheels for macOS on Apple silicon, Linux on
-x86-64 and 64-bit Windows.
+:doc:`api/cameras` describes each backend.
 
-The backends that go through a vendor's driver need a GenTL *producer*, a file
-with the extension ``.cti`` that comes with the SDK.  Use one where ``-g`` has
-no wheel, or for a camera or a connection that it does not support.  If the
-producer is not found, this says what is missing::
+GenICam cameras
+---------------
+
+GenICam is the standard that most scientific and industrial cameras follow,
+over USB (USB3 Vision) or Ethernet (GigE Vision).  **QVideo means to support
+every camera that follows it, whatever its vendor, with** ``-g``.  This
+backend, :class:`~QVideo.cameras.Viva.QVivaCamera`, speaks to the camera
+itself, reads from it what can be adjusted, and needs no SDK.  Its package has
+wheels for macOS on Apple silicon, Linux on x86-64 and 64-bit Windows.
+
+We have only a few cameras to test with (`What has been tested`_).  If yours
+follows the standard and does not work with ``-g``, that is a bug: please `open
+an issue <https://github.com/davidgrier/QVideo/issues>`_ with its model.  A
+camera with special requirements can have a backend of its own, if somebody who
+has the camera can test it.  :doc:`backends` explains how to write one.
+
+**Through the driver of a vendor.**  Some cameras need it: those with another
+connection, such as Camera Link or CoaXPress, and those on a computer for which
+``-g`` has no wheel.  The driver comes with a GenTL *producer*, a file with the
+extension ``.cti``.  FLIR has a backend (``-f``).  For another vendor, name the
+producer in a subclass::
+
+    from QVideo.cameras.Genicam import QGenicamCamera, QGenicamTree
+
+    class MyCamera(QGenicamCamera):
+        producer = '/path/to/producer.cti'
+
+    tree = QGenicamTree(camera=MyCamera())
+
+If a producer is not found, this says what is missing::
 
     python -m QVideo.cameras.gentl Spinnaker_GenTL.cti
 
 ``QVideo[harvesters]`` cannot be installed at the moment.  It needs a version
 of the ``genicam`` package later than 1.6.0, which delays the rest of the
 program (:ref:`interpreter-lock`), and PyPI does not have one yet.
-
-:doc:`api/cameras` describes each backend.
 
 What has been tested
 --------------------
@@ -104,11 +113,6 @@ tests use simulated devices, so they do not count here.
      -
      - tested (Pi 5)
      -
-   * - Basler, IDS, MV, VimbaX
-     - not tested
-     - not tested
-     -
-     - not tested
 
 Viva was tested with FLIR Blackfly S cameras on USB 3.  On macOS 26.7.1, the
 OpenCV backend was tested with OpenCV 5.0.0 and the Flir backend with
@@ -147,13 +151,11 @@ If the window lags while a camera streams
 
 Python runs one thread at a time, and a camera library should let the others
 run while it waits for a frame.  The Viva, OpenCV and Raspberry Pi backends do.
-The ``genicam`` package, which the backends of the vendors' drivers use, did
-not do that up to version 1.6.0, so the whole program waited with it
+The ``genicam`` package, which the Flir backend uses, did not do that up to
+version 1.6.0, so the whole program waited with it
 (`genicam/harvesters #508
 <https://github.com/genicam/harvesters/issues/508>`_).
 
 If you have a FLIR camera and the window lags, use ``-g``.  A later ``genicam``
-fixes this for the Flir backend; the others have not been tried with it, so
-QVideo runs the Basler, IDS, MV and VimbaX cameras in a separate process, on
-macOS and Linux (:doc:`remote`).  On Windows they run in the program and may
-make it lag.
+fixes this for the Flir backend.  A camera whose library has the same fault can
+run in a process of its own (:doc:`remote`).

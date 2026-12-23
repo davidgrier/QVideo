@@ -63,7 +63,7 @@ To request a specific backend by name:
 .. code-block:: python
 
    camera = Camera('OpenCV')   # USB webcam
-   camera = Camera('Basler')   # Basler pylon camera
+   camera = Camera('Viva')     # GenICam camera
    camera = Camera('Noise')    # synthetic noise — no hardware required
 
 Displaying a frame

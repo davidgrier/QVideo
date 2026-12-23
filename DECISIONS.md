@@ -13,6 +13,16 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   `WebDemo` shows how to add that.
 - **Combining extensions is application code**, not a feature of the
   framework, because only the application knows which stream each one needs.
+- **No new feature without a person who needs it now** (2026-12-23), and only
+  if a few lines in an application would not do.  The package grew by 74% in
+  the two months after 4.0.0, partly with features that nobody had asked for.
+  Fixes go on as before.  Spatial calibration, streams between machines and
+  other ideas were taken out of `TODO.md` for this reason; their designs are
+  in `git show 7ba0378:TODO.md`, for the day that somebody needs one.
+- **The web screen stays in the package, in `screens/`.**  It is large (about
+  3000 lines), but it has a use: students on field trips follow the trapping
+  instrument on their own devices, and it is a possible base for a touch
+  interface to the traps.
 - **Analysis is not a filter.**  A filter turns a frame into a frame.
   Results are data, which an overlay draws and emits.  So there is no trackpy
   filter and no YOLO filter.
@@ -35,12 +45,12 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   A control has no limit of our own, so the exposure goes as far as the camera
   allows.
 - **Viva is the preferred GenICam backend.**  It needs no driver and no
-  environment variable.  The Harvesters backends stay, because a vendor's
-  producer reaches cameras that Viva cannot, and each is about 60 lines.
-  `QVideo[genicam]` installs Viva, and `Camera()` tries it first.  Harvesters
-  is an extra of its own (`harvesters`), which needs a `genicam` later than
-  1.6.0: QVideo has no code for the versions that hold the interpreter lock.
-  Reopen when PyPI has 1.6.1.
+  environment variable.  The Harvesters backend stays, because a vendor's
+  producer reaches cameras that Viva cannot, with Flir as its one finished
+  example.  `QVideo[genicam]` installs Viva, and `Camera()` tries it first.
+  Harvesters is an extra of its own (`harvesters`), which needs a `genicam`
+  later than 1.6.0: QVideo has no code for the versions that hold the
+  interpreter lock.  Reopen when PyPI has 1.6.1.
 - **Genicam and Viva share no code**, though they overlap, so that either can
   be dropped.  A fix goes into Viva first.
 - **No PySpin backend.**  It pins the version of Python and `numpy<2`, and
@@ -50,16 +60,21 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   buffer and instrument control, and its device adapters must be installed as
   well.  A camera that GenICam does not reach gets a backend for its vendor's
   library, when someone needs it and can test it.
-- **The worker process is for the Harvesters backends that hold the
-  interpreter lock**, on macOS and Linux, with no flag.  With `genicam` 1.6.0
-  a Flir camera in the program left the event loop of QHOT waiting a median of
-  23.5 ms (4.6 ms in a worker), because the binding held the lock while it
-  waited for a frame
-  ([genicam/harvesters #508](https://github.com/genicam/harvesters/issues/508)).
-  1.6.1b1 releases it, so Flir opens in the program.  Reopen for the other
-  four when someone tries them with it on hardware.
-- **No worker on Windows.**  It would serve only backends that have never run
-  on hardware.
+- **No backends for Basler, IDS, MATRIX VISION or Allied Vision** (removed
+  2026-12-23).  Each only named a producer, and none had run on hardware.
+  Viva (`-g`) is meant to open every camera that follows the standard, a camera
+  with special requirements can have a backend, and a subclass of
+  `QGenicamCamera` with a `producer` does the rest.  Bring one back
+  (`git show 7ba0378:cameras/Basler/_camera.py`) when somebody has the camera
+  and needs it.
+- **`QRemoteCamera` stays, though no backend needs it now.**  It runs a camera
+  whose library needs another version of Python or of a package, or holds the
+  interpreter lock, and it may be a base for instruments that span several
+  computers.  With `genicam` 1.6.0 a Flir camera in the program left the event
+  loop of QHOT waiting a median of 23.5 ms (4.6 ms in a worker)
+  ([genicam/harvesters #508](https://github.com/genicam/harvesters/issues/508));
+  1.6.1b1 releases the lock.
+- **No worker on Windows**, until somebody needs it there.
 - **QVideo does not measure the frame rate of a camera.**  `actualFps` is
   what the camera reports.  A camera that reports a rate that it does not
   deliver is not suitable for serious work.

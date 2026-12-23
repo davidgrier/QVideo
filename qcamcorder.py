@@ -3,25 +3,12 @@
 '''Composite camcorder widget combining a video screen, camera controls,
 and DVR.
 
-Run directly to launch a full camcorder application with camera selection::
+Run it as an application::
 
-    python -m QVideo.qcamcorder [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
+    python -m QVideo [-g|-c|-p|-f] [cameraID]
 
-Camera flags (mutually exclusive):
-
-.. code-block:: text
-
-    -b [cameraID]   Basler camera (requires pylon SDK)
-    -c [cameraID]   OpenCV camera
-    -f [cameraID]   FLIR camera (requires Spinnaker SDK)
-    -g [cameraID]   GenICam camera via viva-genicam (preferred; no vendor SDK)
-    -i [cameraID]   IDS Imaging camera (requires IDS peak SDK)
-    -m [cameraID]   MATRIX VISION mvGenTLProducer (universal GenICam, not FLIR)
-    -p [cameraID]   Raspberry Pi camera module (requires picamera2)
-    -v [cameraID]   Allied Vision VimbaX camera
-    -h              Show help and exit
-
-If no flag is given, a simulated (noise) camera runs.
+``--help`` describes the flags, which select a camera.  With none, a simulated
+camera runs.
 '''
 
 import numpy as np

@@ -1,16 +1,12 @@
 '''GenICam cameras and sources, driven through Harvesters.
 
 :class:`QGenicamCamera` is the base of every GenICam backend that needs a
-GenTL producer (a vendor's ``.cti`` file); the backends of Basler, Flir,
-IDS, MATRIX VISION and Allied Vision only say which producer to load.
+GenTL producer (a vendor's ``.cti`` file).  The Flir backend is an example:
+it says which producer to load, and little more.
 
 For a GenICam camera, :class:`~QVideo.cameras.Viva.QVivaCamera` is the
-preferred interface.  This one needs a ``.cti`` file.  Its binding held
-the interpreter lock until ``genicam`` 1.6.1b1, so the chooser opens the
-backends that have not been tested with that release (Basler, IDS, MV and
-VimbaX) in a process of their own
-(:class:`~QVideo.lib.remote.camera.QRemoteCamera`) on macOS and Linux, and
-Flir in the program; creating the class yourself keeps it in the program.
+preferred interface.  This one needs a ``.cti`` file, and a ``genicam`` later
+than 1.6.0, which releases the interpreter lock while it waits for a frame.
 
 The camera has four parts, in this order.
 

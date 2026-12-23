@@ -6,7 +6,7 @@ written, and which one to start from.
 
 The default application is :class:`~QVideo.qcamcorder.QCamcorder`::
 
-    python -m QVideo [-b|-c|-f|-g|-i|-m|-p|-v] [cameraID]
+    python -m QVideo [-g|-c|-p|-f] [cameraID]
 
 Each demo can also be launched directly::
 
@@ -23,20 +23,9 @@ Each demo can also be launched directly::
     python -m QVideo.demos.combineddemo
     python -m QVideo.demos.webdemo
 
-All demos accept the same command-line flags to select a camera backend.
-If no flag is given, a simulated (noise) camera runs.
-
-.. code-block:: text
-
-    -b [cameraID]   Basler camera (requires pylon SDK)
-    -c [cameraID]   OpenCV camera
-    -f [cameraID]   FLIR camera (requires Spinnaker SDK)
-    -g [cameraID]   GenICam camera via viva-genicam (no vendor SDK)
-    -i [cameraID]   IDS Imaging camera (requires IDS peak SDK)
-    -m [cameraID]   MATRIX VISION mvGenTLProducer (universal GenICam, not FLIR)
-    -p [cameraID]   Raspberry Pi camera module (requires picamera2)
-    -v [cameraID]   Allied Vision VimbaX camera
-    -h              Show help and exit
+Every demo takes the same flags, which select a camera: ``-g`` for any GenICam
+camera, ``-c`` for a webcam.  :doc:`../compatibility` has the others.  With
+none, a simulated camera runs.
 
 Demo
 ----

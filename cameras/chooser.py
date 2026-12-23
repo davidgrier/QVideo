@@ -37,18 +37,12 @@ measurement.  Only ``Camera()`` with no model, which asks for any camera, tries
 every backend in turn, real hardware first, and ends with the noise camera, and
 a warning in the log, if nothing else opens.
 
-**Cameras in a process of their own.**  The GenICam backends that use
-Harvesters (Basler, IDS, MV and VimbaX) read frames through a binding that
-holds the interpreter lock, which freezes the other threads of the program.
-:func:`create_camera` therefore opens them in a worker process
-(:class:`~QVideo.lib.remote.camera.QRemoteCamera`) on macOS and Linux,
-whatever the caller, and there is no flag for it.  Creating the camera class
-yourself (``QBaslerCamera()``) keeps it in the program.  On Windows, where
-the worker is not available, these backends open in the program.
-
-The Flir backend opens in the program, because it needs a ``genicam`` later
-than 1.6.0, which releases the lock while it waits for a frame.  The other
-Harvesters backends have not been tested with one.
+**Cameras in a process of their own.**  A library that holds the interpreter
+lock while it waits for a frame freezes the other threads of the program.  A
+backend that uses one has ``worker=True`` in the table, and
+:func:`create_camera` opens it in a worker process
+(:class:`~QVideo.lib.remote.camera.QRemoteCamera`) on macOS and Linux.  No
+backend needs that now.
 '''
 import contextlib
 import importlib
@@ -106,9 +100,8 @@ class _BackendEntry(NamedTuple):
         The help text of *flag*.
     worker : bool
         The backend reads frames through a library that holds the
-        interpreter lock (the ``genicam`` binding of Harvesters before
-        1.6.1b1), so the camera opens in a process of its own where that is
-        available.
+        interpreter lock, so the camera opens in a process of its own
+        where that is available.
     '''
 
     module: str
@@ -128,29 +121,16 @@ class _BackendEntry(NamedTuple):
 BACKENDS: dict[str, _BackendEntry] = {
     'viva': _BackendEntry(
         'QVideo.cameras.Viva', 'QVivaCamera', 'QVivaTree', 'Viva',
-        '-g', 'GenICam camera via viva-genicam (preferred; no vendor SDK)'),
-    'basler': _BackendEntry(
-        'QVideo.cameras.Basler', 'QBaslerCamera', 'QBaslerTree', 'Basler',
-        '-b', 'Basler pylon camera', worker=True),
+        '-g', 'any GenICam camera (USB3 Vision or GigE Vision)'),
     'flir': _BackendEntry(
         'QVideo.cameras.Flir', 'QFlirCamera', 'QFlirTree', 'Flir',
-        '-f', 'Flir camera'),
-    'ids': _BackendEntry(
-        'QVideo.cameras.IDS', 'QIDSCamera', 'QIDSTree', 'IDS',
-        '-i', 'IDS Imaging camera', worker=True),
-    'mv': _BackendEntry(
-        'QVideo.cameras.MV', 'QMVCamera', 'QMVTree', 'MV',
-        '-m', 'MATRIX VISION mvGenTLProducer (universal GenICam)',
-        worker=True),
-    'vimbax': _BackendEntry(
-        'QVideo.cameras.Vimbax', 'QVimbaXCamera', 'QVimbaXTree', 'VimbaX',
-        '-v', 'Allied Vision VimbaX camera', worker=True),
+        '-f', 'FLIR camera, through the Spinnaker SDK'),
     'picamera': _BackendEntry(
         'QVideo.cameras.Picamera', 'QPicamera', 'QPicameraTree', 'Picamera',
         '-p', 'Raspberry Pi camera module'),
     'opencv': _BackendEntry(
         'QVideo.cameras.OpenCV', 'QOpenCVCamera', 'QOpenCVTree', 'OpenCV',
-        '-c', 'OpenCV camera'),
+        '-c', 'webcam or video file (OpenCV)'),
     'noise': _BackendEntry(
         'QVideo.cameras.Noise', 'QNoiseCamera', 'QNoiseTree', 'Noise'),
 }

@@ -46,8 +46,7 @@ class TestBackendsRegistry(unittest.TestCase):
         self.assertIsInstance(BACKENDS, dict)
 
     def test_required_backends_present(self):
-        for key in ('basler', 'flir', 'ids', 'mv', 'vimbax',
-                    'picamera', 'opencv', 'noise'):
+        for key in ('viva', 'flir', 'picamera', 'opencv', 'noise'):
             with self.subTest(key=key):
                 self.assertIn(key, BACKENDS)
 
@@ -74,8 +73,8 @@ class TestProbe(unittest.TestCase):
         self.assertTrue(_probe('noise'))
 
     def test_returns_false_when_module_blocked(self):
-        with patch.dict('sys.modules', {'QVideo.cameras.Basler': None}):
-            self.assertFalse(_probe('basler'))
+        with patch.dict('sys.modules', {'QVideo.cameras.Flir': None}):
+            self.assertFalse(_probe('flir'))
 
 
 class TestDiscover(unittest.TestCase):
@@ -111,8 +110,8 @@ class TestDiscover(unittest.TestCase):
             discover('Unknown', 0)
 
     def test_returns_empty_when_model_module_blocked(self):
-        with patch.dict('sys.modules', {'QVideo.cameras.Basler': None}):
-            result = discover('basler', 0)
+        with patch.dict('sys.modules', {'QVideo.cameras.Flir': None}):
+            result = discover('flir', 0)
         self.assertEqual(result, [])
 
     def test_camera_id_preserved_in_result(self):
@@ -165,7 +164,7 @@ class TestCameraProxy(unittest.TestCase):
     def test_ensure_open_skips_failed_backends(self):
         fail_cam = make_mock_noise_camera(open_ok=False)
         good_cam = make_mock_noise_camera(open_ok=True)
-        proxy = _CameraProxy([('basler', 0), ('noise', 0)])
+        proxy = _CameraProxy([('flir', 0), ('noise', 0)])
         side_effects = [fail_cam, good_cam]
         with patch('QVideo.cameras.chooser.create_camera', side_effect=side_effects):
             proxy._ensure_open()
@@ -857,7 +856,7 @@ class TestOpenErrors(unittest.TestCase):
                     logger.setLevel(saved)
 
     def test_ensure_open_error_lists_reason_per_backend(self):
-        proxy = _CameraProxy([('flir', 0), ('basler', 0)])
+        proxy = _CameraProxy([('flir', 0), ('viva', 0)])
 
         def fake_open(key, camera_id, errors):
             errors.append((BACKENDS[key].label, RuntimeError(f'why {key}')))
@@ -866,7 +865,7 @@ class TestOpenErrors(unittest.TestCase):
                 proxy._ensure_open()
         message = str(ctx.exception)
         self.assertIn('Flir: why flir', message)
-        self.assertIn('Basler: why basler', message)
+        self.assertIn('Viva: why viva', message)
 
     def test_noise_fallback_warning_includes_reasons(self):
         proxy = _CameraProxy([('flir', 0), ('noise', 0)])
@@ -919,9 +918,9 @@ class TestCameraFactory(unittest.TestCase):
             Camera('Unknown')
 
     def test_unavailable_model_raises_runtime_error(self):
-        with patch.dict('sys.modules', {'QVideo.cameras.Basler': None}):
+        with patch.dict('sys.modules', {'QVideo.cameras.Flir': None}):
             with self.assertRaises(RuntimeError):
-                Camera('basler')
+                Camera('flir')
 
     def test_camera_id_forwarded(self):
         cam = make_mock_noise_camera()
@@ -1371,8 +1370,8 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(camera_module._unavailable('noise'), '')
 
     def test_an_unimportable_backend_gives_the_reason(self):
-        with patch.dict('sys.modules', {'QVideo.cameras.Basler': None}):
-            reason = camera_module._unavailable('basler')
+        with patch.dict('sys.modules', {'QVideo.cameras.Flir': None}):
+            reason = camera_module._unavailable('flir')
         self.assertTrue(reason.startswith(':\n'))
 
     def test_only_cameras_that_open_are_working(self):

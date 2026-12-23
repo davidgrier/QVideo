@@ -1,7 +1,7 @@
 '''Unit tests for vendor-specific QGenicamTree subclasses.
 
-Covers the __init__ body of QBaslerTree, QFlirTree, QIDSTree,
-QMVTree, and QVimbaXTree by instantiating each with a mocked camera.
+Covers QFlirTree, and what a vendor's tree takes from QGenicamTree, with a
+mocked camera.
 '''
 import sys
 import unittest
@@ -78,16 +78,8 @@ for _name, _mod in [('harvesters',      _mock_harvesters),
 sys.modules['genicam.genapi'].EVisibility = _EVisibility
 
 from QVideo.cameras.Genicam import QGenicamTree
-from QVideo.cameras.Basler._camera  import QBaslerCamera
-from QVideo.cameras.Basler._tree   import QBaslerTree
 from QVideo.cameras.Flir._camera   import QFlirCamera
 from QVideo.cameras.Flir._tree     import QFlirTree
-from QVideo.cameras.IDS._camera    import QIDSCamera
-from QVideo.cameras.IDS._tree      import QIDSTree
-from QVideo.cameras.MV._camera     import QMVCamera
-from QVideo.cameras.MV._tree       import QMVTree
-from QVideo.cameras.Vimbax._camera import QVimbaXCamera
-from QVideo.cameras.Vimbax._tree   import QVimbaXTree
 
 _cam_module = sys.modules['QVideo.cameras.Genicam._camera']
 _PRODUCER   = '/fake/producer.cti'
@@ -123,27 +115,6 @@ def make_camera(CameraClass):
 
 
 # ---------------------------------------------------------------------------
-# QBaslerTree
-# ---------------------------------------------------------------------------
-
-class TestQBaslerTree(unittest.TestCase):
-
-    def setUp(self):
-        self.cam = make_camera(QBaslerCamera)
-
-    def tearDown(self):
-        self.cam.close()
-
-    def test_creates_with_camera(self):
-        tree = QBaslerTree(camera=self.cam)
-        self.assertIsInstance(tree, QBaslerTree)
-
-    def test_accepts_custom_controls(self):
-        tree = QBaslerTree(camera=self.cam, controls=['Gain'])
-        self.assertIsInstance(tree, QBaslerTree)
-
-
-# ---------------------------------------------------------------------------
 # QFlirTree
 # ---------------------------------------------------------------------------
 
@@ -165,87 +136,24 @@ class TestQFlirTree(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# QIDSTree
-# ---------------------------------------------------------------------------
-
-class TestQIDSTree(unittest.TestCase):
-
-    def setUp(self):
-        self.cam = make_camera(QIDSCamera)
-
-    def tearDown(self):
-        self.cam.close()
-
-    def test_creates_with_camera(self):
-        tree = QIDSTree(camera=self.cam)
-        self.assertIsInstance(tree, QIDSTree)
-
-
-# ---------------------------------------------------------------------------
-# QMVTree
-# ---------------------------------------------------------------------------
-
-class TestQMVTree(unittest.TestCase):
-
-    def setUp(self):
-        self.cam = make_camera(QMVCamera)
-
-    def tearDown(self):
-        self.cam.close()
-
-    def test_creates_with_camera(self):
-        tree = QMVTree(camera=self.cam)
-        self.assertIsInstance(tree, QMVTree)
-
-
-# ---------------------------------------------------------------------------
-# QVimbaXTree
-# ---------------------------------------------------------------------------
-
-class TestQVimbaXTree(unittest.TestCase):
-
-    def setUp(self):
-        self.cam = make_camera(QVimbaXCamera)
-
-    def tearDown(self):
-        self.cam.close()
-
-    def test_creates_with_camera(self):
-        tree = QVimbaXTree(camera=self.cam)
-        self.assertIsInstance(tree, QVimbaXTree)
-
-
-# ---------------------------------------------------------------------------
 # What the vendor trees share
 # ---------------------------------------------------------------------------
 
-VENDORS = [(QBaslerTree, QBaslerCamera), (QFlirTree, QFlirCamera),
-           (QIDSTree, QIDSCamera), (QMVTree, QMVCamera),
-           (QVimbaXTree, QVimbaXCamera)]
-
-
 class TestVendorDefaults(unittest.TestCase):
 
-    def test_each_tree_knows_its_camera_class(self):
-        for tree, camera in VENDORS:
-            with self.subTest(tree=tree.__name__):
-                self.assertIs(tree._cameraClass, camera)
+    def test_the_tree_knows_its_camera_class(self):
+        self.assertIs(QFlirTree._cameraClass, QFlirCamera)
 
-    def test_the_trees_that_curate_show_the_standard_controls(self):
-        for tree, _ in VENDORS[:4]:
-            with self.subTest(tree=tree.__name__):
-                self.assertEqual(tree._DEFAULT_CONTROLS,
-                                 QGenicamTree.STANDARD_CONTROLS)
-
-    def test_vimbax_shows_every_node(self):
-        self.assertIsNone(QVimbaXTree._DEFAULT_CONTROLS)
+    def test_the_flir_tree_shows_the_standard_controls(self):
+        self.assertEqual(QFlirTree._DEFAULT_CONTROLS,
+                         QGenicamTree.STANDARD_CONTROLS)
 
     def test_a_tree_opens_the_camera_when_given_none(self):
-        cam = make_camera(QBaslerCamera)
+        cam = make_camera(QFlirCamera)
         self.addCleanup(cam.close)
-        with patch.object(QBaslerTree, '_cameraClass',
+        with patch.object(QFlirTree, '_cameraClass',
                           return_value=cam) as make:
-            QBaslerTree(cameraID=3)
+            QFlirTree(cameraID=3)
         make.assert_called_once_with(cameraID=3)
 
     def test_only_the_settings_that_the_camera_has_are_applied(self):
@@ -261,20 +169,13 @@ class TestVendorDefaults(unittest.TestCase):
         assigned = [call for call in prop.mock_calls if call.args]
         self.assertEqual(assigned, [unittest.mock.call({name: 1})])
 
-    def test_every_genicam_tree_starts_with_gamma_one_and_off(self):
-        from QVideo.cameras.IDS import QIDSTree
-        from QVideo.cameras.MV import QMVTree
-        for tree in (QFlirTree, QBaslerTree, QIDSTree, QMVTree):
-            with self.subTest(tree=tree.__name__):
-                settings = tree._DEFAULT_SETTINGS
-                self.assertEqual(settings['Gamma'], 1.0)
-                self.assertIs(settings['GammaEnable'], False)
+    def test_the_flir_tree_starts_with_gamma_one_and_off(self):
+        settings = QFlirTree._DEFAULT_SETTINGS
+        self.assertEqual(settings['Gamma'], 1.0)
+        self.assertIs(settings['GammaEnable'], False)
 
     def test_every_genicam_tree_enables_the_frame_rate(self):
-        from QVideo.cameras.IDS import QIDSTree
-        from QVideo.cameras.MV import QMVTree
-        for tree in (QGenicamTree, QFlirTree, QBaslerTree, QIDSTree,
-                     QMVTree):
+        for tree in (QGenicamTree, QFlirTree):
             with self.subTest(tree=tree.__name__):
                 self.assertIs(
                     tree._DEFAULT_SETTINGS['AcquisitionFrameRateEnable'],
@@ -284,11 +185,12 @@ class TestVendorDefaults(unittest.TestCase):
         self.assertIn('GammaEnable', QGenicamTree.STANDARD_CONTROLS)
 
     def test_a_tree_with_no_settings_leaves_the_camera_alone(self):
-        cam = make_camera(QVimbaXCamera)
+        cam = make_camera(QFlirCamera)
         self.addCleanup(cam.close)
-        with patch.object(type(cam), 'settings',
+        with patch.object(QFlirTree, '_DEFAULT_SETTINGS', {}), \
+             patch.object(type(cam), 'settings',
                           new_callable=unittest.mock.PropertyMock) as prop:
-            QVimbaXTree(camera=cam)
+            QFlirTree(camera=cam)
         prop.assert_not_called()
 
 

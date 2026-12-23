@@ -1,25 +1,34 @@
 A camera in a process of its own
 ================================
 
-Some camera libraries stop every other thread of a Python program while they
-wait for a frame, and the window stutters or freezes
-(:ref:`interpreter-lock`).  :class:`~QVideo.lib.remote.camera.QRemoteCamera`
-avoids that by running the camera in a second process.  To the rest of the
-program it looks like any other camera.
+Some cameras do not fit into the program that uses them.  Their library may
+stop every other thread while it waits for a frame, so that the window
+stutters (:ref:`interpreter-lock`), or it may need an older version of Python
+or of another package than the program does.
+:class:`~QVideo.lib.remote.camera.QRemoteCamera` runs such a camera in a second
+process on the same computer.  To the rest of the program it looks like any
+other camera.  It works on macOS and Linux.
 
-When it is used
----------------
+When to use it
+--------------
 
-You do not have to do anything.  QVideo opens the Basler, IDS, MV and VimbaX
-cameras in this way on macOS and Linux, in every program that uses
-:func:`~QVideo.lib.launch` and in ``Camera()``.  The other backends do not
-need it.
+The backends of QVideo do not need it, except the Flir backend with ``genicam``
+1.6.0 or older::
 
-- To keep such a camera in the program, make it yourself: ``QBaslerCamera()``.
-- To run another camera in a process of its own, name its backend.  This
-  helps with a Flir camera and ``genicam`` 1.6.0 or older::
+    QRemoteCamera('flir')
 
-      QRemoteCamera('flir')
+If the library of a camera needs another Python, make a virtual environment for
+it.  Install QVideo with a Qt binding (``QVideo[pyqt6]``) and the library there,
+and name its interpreter::
+
+    QRemoteCamera('mycamera:MyCamera', python='/path/to/venv/bin/python')
+
+QVideo needs Python 3.11 or later there too, and both environments should have
+the same version of QVideo.
+
+The second process inherits ``PYTHONPATH``, and what is on that path is found
+before what the environment has installed.  Unset it if the two must be
+separate.
 
 The simulated camera makes an example that needs no hardware:
 
@@ -68,7 +77,7 @@ camera`` and goes on with the reason:
   Python does not have QVideo or the library of the camera.
 
 To see the error itself, open the camera in the program:
-``QBaslerCamera()``.
+``QFlirCamera()``.
 
 :mod:`QVideo.lib.remote.protocol` describes how the two processes talk.  Read
 it before you write a backend that needs this.

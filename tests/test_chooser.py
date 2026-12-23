@@ -112,30 +112,6 @@ class TestCameraParser(unittest.TestCase):
         args, _ = camera_parser().parse_known_args(['-f'])
         self.assertTrue(args.flir)
 
-    def test_basler_flag_false_by_default(self):
-        args, _ = camera_parser().parse_known_args([])
-        self.assertFalse(args.basler)
-
-    def test_basler_flag_set_by_minus_b(self):
-        args, _ = camera_parser().parse_known_args(['-b'])
-        self.assertTrue(args.basler)
-
-    def test_ids_flag_false_by_default(self):
-        args, _ = camera_parser().parse_known_args([])
-        self.assertFalse(args.ids)
-
-    def test_ids_flag_set_by_minus_i(self):
-        args, _ = camera_parser().parse_known_args(['-i'])
-        self.assertTrue(args.ids)
-
-    def test_mv_flag_false_by_default(self):
-        args, _ = camera_parser().parse_known_args([])
-        self.assertFalse(args.mv)
-
-    def test_mv_flag_set_by_minus_m(self):
-        args, _ = camera_parser().parse_known_args(['-m'])
-        self.assertTrue(args.mv)
-
     def test_picamera_flag_false_by_default(self):
         args, _ = camera_parser().parse_known_args([])
         self.assertFalse(args.picamera)
@@ -143,14 +119,6 @@ class TestCameraParser(unittest.TestCase):
     def test_picamera_flag_set_by_minus_p(self):
         args, _ = camera_parser().parse_known_args(['-p'])
         self.assertTrue(args.picamera)
-
-    def test_vimbax_flag_false_by_default(self):
-        args, _ = camera_parser().parse_known_args([])
-        self.assertFalse(args.vimbax)
-
-    def test_vimbax_flag_set_by_minus_v(self):
-        args, _ = camera_parser().parse_known_args(['-v'])
-        self.assertTrue(args.vimbax)
 
     def test_unknown_args_are_ignored(self):
         _, unknown = camera_parser().parse_known_args(['--unknown'])
@@ -217,25 +185,19 @@ class TestTheWorker(unittest.TestCase):
     '''The backends whose library holds the interpreter lock open in a
     process of their own, and nothing asks for it.'''
 
-    def test_the_harvesters_backends_use_the_worker(self):
-        self.assertEqual(
-            sorted(key for key, entry in BACKENDS.items() if entry.worker),
-            ['basler', 'ids', 'mv', 'vimbax'])
-
-    def test_the_others_do_not(self):
-        for key in ('flir', 'viva', 'opencv', 'picamera', 'noise'):
+    def test_no_backend_needs_it(self):
+        for key in BACKENDS:
             with self.subTest(key):
                 self.assertFalse(chooser_module.uses_worker(key))
 
-    def test_the_harvesters_backends_use_it_on_macos_and_linux(self):
-        for platform in ('darwin', 'linux'):
+    def test_a_backend_that_needs_it_uses_it_except_on_windows(self):
+        entry = BACKENDS['noise']._replace(worker=True)
+        for platform, used in (('darwin', True), ('linux', True),
+                               ('win32', False)):
             with self.subTest(platform), \
+                    patch.dict(BACKENDS, noise=entry), \
                     patch.object(chooser_module.sys, 'platform', platform):
-                self.assertTrue(chooser_module.uses_worker('basler'))
-
-    def test_not_on_windows_where_there_is_no_worker(self):
-        with patch.object(chooser_module.sys, 'platform', 'win32'):
-            self.assertFalse(chooser_module.uses_worker('basler'))
+                self.assertIs(chooser_module.uses_worker('noise'), used)
 
     def test_a_camera_that_uses_it_is_made_by_the_worker(self):
         proxy, cls = MagicMock(), MagicMock()

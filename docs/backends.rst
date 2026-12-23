@@ -384,16 +384,14 @@ Tests never use real hardware.
 Register the backend
 --------------------
 
-Four small edits make ``Camera()``, the command-line flags and the
+Two small edits make ``Camera()``, the command-line flags and the
 documentation find your backend:
 
 1. ``cameras/chooser.py``: add an entry to ``BACKENDS`` (module, camera class,
    tree class, label, and the flag character and help string that select
    the camera on the command line).  Order matters: ``Camera()`` tries the
    earlier entries first, and the synthetic Noise camera stays last.
-2. ``qcamcorder.py``: add the flag to the list in the module docstring.
-3. ``demos/__init__.py``: add the flag to the list in its docstring.
-4. ``docs/api/cameras.rst``: add an ``automodule`` entry, and a row to the
+2. ``docs/api/cameras.rst``: add an ``automodule`` entry, and a row to the
    table of ``docs/compatibility.rst``.
 
 Also add the package to the ``packages`` and ``package-dir`` tables in

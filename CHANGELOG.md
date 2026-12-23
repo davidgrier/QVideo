@@ -16,6 +16,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   use `QVideoScreen.showSaturated`, `saturation` and `saturationChanged`; for a
   frame, `imageops.saturated()` and `imageops.saturation()`.
 
+### Removed
+
+- **The Basler, IDS, MV and VimbaX backends**, with their flags (`-b`, `-i`,
+  `-m`, `-v`).  They had never been tested with a camera.  Use `-g`, which
+  needs no vendor SDK.  If a camera needs its vendor's driver, a subclass of
+  `QGenicamCamera` that sets `producer` does what these did (*Choosing a
+  camera* in the documentation).
+
 ## [4.33.1] — 2026-12-22
 
 ### Fixed

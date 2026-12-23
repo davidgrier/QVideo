@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.36.0] — 2026-12-23
+
 ### Added
 
 - **Viewers can be disconnected from a web screen without pairing.**

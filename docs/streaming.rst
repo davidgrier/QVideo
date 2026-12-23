@@ -104,6 +104,10 @@ browsers and ``web.revoke(id)`` removes one.
 ``python -m QVideo.screens.web -g`` opens pairing and prints the QR code
 in the terminal.
 
+A tablet that adds the page to its home screen may keep its cookies apart
+from the browser that scanned the code: scan from the home-screen page, or
+scan again.
+
 Showing the video to a group
 ----------------------------
 
@@ -120,10 +124,6 @@ times the number of phones: smaller and fewer frames, as here, take 2 to 7
 Mb/s for each, depending on how detailed the image is.
 
 Pairing off also suits a machine that only you can reach.
-
-A tablet that adds the page to its home screen may keep its cookies apart
-from the browser that scanned the code: scan from the home-screen page, or
-scan again.
 
 .. _streaming-encryption:
 

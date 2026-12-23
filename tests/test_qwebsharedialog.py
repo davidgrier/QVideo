@@ -108,43 +108,7 @@ class TestWithoutPairing(unittest.TestCase):
     def test_it_shows_the_address_and_nothing_about_pairing(self):
         self.assertEqual(self.dialog.address.text(), self.web.url)
         self.assertNotIn('pair', self.dialog.hint.text())
-        self.assertFalse(self.dialog.takeBackButton.isVisible())
-        self.assertFalse(self.dialog.newCodeButton.isVisible())
-
-    @staticmethod
-    def viewer(address, blocked=False):
-        return dict(id=address, name='iPad', address=address, since=1.,
-                    watching=not blocked, control='none', blocked=blocked)
-
-    def test_it_lists_who_is_connected_and_disconnects_them(self):
-        with patch.object(QWebScreen, 'viewers',
-                          [self.viewer('10.0.0.5'), self.viewer('10.0.0.6')]):
-            self.web.viewersChanged.emit()
-            self.assertTrue(self.dialog.paired.isVisible())
-            self.assertEqual(self.dialog.viewers.count(), 2)
-            self.assertFalse(self.dialog.disconnectButton.isEnabled())
-            self.dialog.viewers.setCurrentRow(1)
-            self.assertTrue(self.dialog.disconnectButton.isEnabled())
-            self.assertTrue(self.dialog.disconnectAllButton.isEnabled())
-            with patch.object(self.web, 'revoke') as revoke:
-                self.dialog.disconnectButton.click()
-                revoke.assert_called_once_with('10.0.0.6')
-                revoke.reset_mock()
-                self.dialog.disconnectAllButton.click()
-                revoke.assert_called_once_with()
-
-    def test_a_blocked_address_is_shown_and_can_be_allowed_again(self):
-        with patch.object(QWebScreen, 'viewers',
-                          [self.viewer('10.0.0.5', blocked=True)]):
-            self.web.viewersChanged.emit()
-            self.assertIn('blocked', self.dialog.viewers.item(0).text())
-            self.dialog.viewers.setCurrentRow(0)    # cannot be selected
-            self.assertFalse(self.dialog.disconnectButton.isEnabled())
-            self.assertFalse(self.dialog.disconnectAllButton.isEnabled())
-            self.assertTrue(self.dialog.allowButton.isEnabled())
-            with patch.object(self.web, 'unblock') as unblock:
-                self.dialog.allowButton.click()
-                unblock.assert_called_once_with()
+        self.assertFalse(self.dialog.paired.isVisible())
 
     def test_it_counts_who_watches(self):
         self.assertTrue(self.dialog.count.isVisible())

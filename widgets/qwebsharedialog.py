@@ -42,10 +42,7 @@ class QWebShareDialog(QtWidgets.QDialog):
 
     A web screen that needs no pairing (``access=False``) has one address
     for everybody.  The window then shows its code, which a group can scan
-    together, how many are watching, and who: one line for each address.
-    **Disconnect** turns an address away, since a browser that was only
-    disconnected would come back at once.  **Allow blocked again** lets the
-    addresses in, and closing the window does the same.
+    together, and how many are watching.
 
     The window is not modal: the instrument stays usable while it is open.
     A program shows it from a button, a menu item or a shortcut with
@@ -117,21 +114,16 @@ class QWebShareDialog(QtWidgets.QDialog):
         self.newCodeButton.clicked.connect(self.web.rotate)
         self.takeBackButton = QtWidgets.QPushButton('Take back control')
         self.takeBackButton.clicked.connect(self._takeBack)
-        self.allowButton = QtWidgets.QPushButton('Allow blocked again')
-        self.allowButton.clicked.connect(self._allowAgain)
-        self.paired = QtWidgets.QWidget()       # who is connected
+        self.paired = QtWidgets.QWidget()       # nothing here without pairing
+        self.paired.setVisible(self.web.access)
         buttons = QtWidgets.QGridLayout()
         buttons.addWidget(self.disconnectButton, 0, 0)
         buttons.addWidget(self.disconnectAllButton, 0, 1)
-        if self.web.access:
-            buttons.addWidget(self.takeBackButton, 1, 0)
-            buttons.addWidget(self.newCodeButton, 1, 1)
-        else:       # nobody can ask for control, and the code never changes
-            buttons.addWidget(self.allowButton, 1, 0, 1, 2)
+        buttons.addWidget(self.takeBackButton, 1, 0)
+        buttons.addWidget(self.newCodeButton, 1, 1)
         paired = QtWidgets.QVBoxLayout(self.paired)
         paired.setContentsMargins(0, 0, 0, 0)
-        paired.addWidget(QtWidgets.QLabel(
-            'Paired:' if self.web.access else 'Connected:'))
+        paired.addWidget(QtWidgets.QLabel('Paired:'))
         paired.addWidget(self.viewers)
         paired.addLayout(buttons)
         layout = QtWidgets.QVBoxLayout(self)
@@ -234,24 +226,16 @@ class QWebShareDialog(QtWidgets.QDialog):
         wanted = {'requested': '  wants control', 'granted': '  controls'}
         viewers = self.web.viewers
         for viewer in viewers:
-            if viewer.get('blocked'):
-                state = 'blocked'
-            else:
-                state = 'watching' if viewer['watching'] else 'away'
+            state = 'watching' if viewer['watching'] else 'away'
             item = QtWidgets.QListWidgetItem(
                 f"{viewer['name']}  {viewer['address']}  ({state})"
                 + wanted.get(viewer['control'], ''))
             item.setData(QtCore.Qt.ItemDataRole.UserRole, viewer['id'])
             item.setData(_CONTROL, viewer['control'])
-            if viewer.get('blocked'):       # nothing to disconnect
-                item.setFlags(item.flags()
-                              & ~QtCore.Qt.ItemFlag.ItemIsSelectable)
             self.viewers.addItem(item)
-            if viewer['id'] == selected and not viewer.get('blocked'):
+            if viewer['id'] == selected:
                 item.setSelected(True)
-        blocked = sum(1 for v in viewers if v.get('blocked'))
-        self.disconnectAllButton.setEnabled(len(viewers) > blocked)
-        self.allowButton.setEnabled(blocked > 0)
+        self.disconnectAllButton.setEnabled(self.viewers.count() > 0)
         self._enableDisconnect()
         asking = {v['id'] for v in viewers if v['control'] == 'requested'}
         for ident in list(self._prompts):
@@ -325,10 +309,6 @@ class QWebShareDialog(QtWidgets.QDialog):
         box = self._prompts.pop(ident, None)
         if box is not None:
             box.close()
-
-    @QtCore.Slot()
-    def _allowAgain(self) -> None:
-        self.web.unblock()
 
     @QtCore.Slot()
     def _disconnectAll(self) -> None:

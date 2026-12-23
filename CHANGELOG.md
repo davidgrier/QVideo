@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.35.0] — 2026-12-23
+
 ### Added
 
 - `with Camera() as camera:` closes the camera at the end of the block, and

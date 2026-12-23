@@ -85,8 +85,8 @@ class TestLookup(unittest.TestCase):
             formats.readerClass('run.xyz')
 
     def test_a_name_without_an_extension_is_unsupported(self):
-        with self.assertRaises(ValueError):
-            formats.writerClass('run')
+        with self.assertRaisesRegex(ValueError, "'run' has no extension.*avi"):
+            formats.writerClass('dir/run')
 
     def test_a_registered_class_is_used(self):
         with patch.dict(formats.Writer, {'.fake': object}):

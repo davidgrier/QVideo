@@ -56,10 +56,11 @@ class FakeWriter(QtCore.QObject):
     def write(self, frame, info=None):
         self.threads.add(threading.current_thread())
         if self.written >= self.target:
-            self.finished.emit('')
             return
         self.written += 1
         self.frameNumber.emit(self.written)
+        if self.written == self.target:
+            self.finished.emit('')
 
     def remedy(self):
         return 'lower the frame size or rate'
@@ -78,6 +79,7 @@ class FakeReader(QVideoReader):
     '''A reader of frames that are filled with their own index.'''
     LENGTH = 10
     opens = True
+    damaged: int | None = None      # the frame that cannot be read
 
     def __init__(self, filename):
         self._n = 0
@@ -92,6 +94,8 @@ class FakeReader(QVideoReader):
     def read(self):
         if self._n >= self.LENGTH:
             return False, None
+        if self._n == self.damaged:
+            raise OSError('bad data')
         self._n += 1
         return True, np.full((2, 2), (self._n - 1) % 256, np.uint8)
 

@@ -1,4 +1,5 @@
 '''Unit tests for QVideoReader.'''
+import sys
 import unittest
 import numpy as np
 from unittest.mock import patch
@@ -8,6 +9,8 @@ from QVideo.lib.qvideoreader import QVideoReader
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+_module = sys.modules['QVideo.lib.qvideoreader']
 
 _FRAME = np.zeros((480, 640), dtype=np.uint8)
 
@@ -252,23 +255,60 @@ class TestSaferead(unittest.TestCase):
 
     def test_saferead_calls_read(self):
         reader = make_reader()
-        with patch.object(QtCore.QThread, 'msleep'):
-            with patch.object(reader, 'read', wraps=reader.read) as mock_read:
-                reader.saferead()
+        with patch.object(reader, 'read', wraps=reader.read) as mock_read:
+            reader.saferead()
         mock_read.assert_called_once()
 
-    def test_saferead_sleeps_for_delay(self):
+    def times(self, reading, n=5, pause=0.):
+        '''When *n* frames of a 10 Hz video are read, by a clock that moves
+        only while the reader sleeps, reads (*reading* [s]) or is paused
+        (before the last frame).'''
         reader = make_reader()
-        with patch.object(QtCore.QThread, 'msleep') as mock_sleep:
-            reader.saferead()
-        mock_sleep.assert_called_once_with(reader.delay)
+        reader._fps = 10.
+        now, times = [100.], []
+
+        def spend(seconds):
+            now[0] += seconds
+
+        def read():
+            times.append(now[0] - 100.)
+            spend(reading)
+            return True, _FRAME
+        with patch.object(_module, 'perf_counter', lambda: now[0]), \
+                patch.object(_module, 'sleep', spend), \
+                patch.object(reader, 'read', read):
+            for i in range(n):
+                spend(pause if i == n - 1 else 0.)
+                reader.saferead()
+        return times
+
+    def test_the_time_to_read_a_frame_is_part_of_its_period(self):
+        for reading in (0., 0.04, 0.09):
+            with self.subTest(reading=reading):
+                np.testing.assert_allclose(self.times(reading),
+                                           [0., 0.1, 0.2, 0.3, 0.4])
+
+    def test_a_slow_disk_is_not_made_to_wait(self):
+        np.testing.assert_allclose(self.times(0.3), [0., 0.3, 0.6, 0.9, 1.2])
+
+    def test_a_pause_is_not_caught_up(self):
+        times = self.times(0., n=4, pause=5.)
+        np.testing.assert_allclose(times, [0., 0.1, 0.2, 5.2])
 
     def test_saferead_returns_frame(self):
-        reader = make_reader()
-        with patch.object(QtCore.QThread, 'msleep'):
-            ok, frame = reader.saferead()
+        ok, frame = make_reader().saferead()
         self.assertTrue(ok)
         self.assertIsInstance(frame, np.ndarray)
+
+    def test_a_frame_that_cannot_be_read_closes_the_file_and_says_so(self):
+        reader = make_reader()
+        reader.saferead()
+        lost = record(reader.lost)
+        with patch.object(reader, 'read', side_effect=OSError('bad data')), \
+                self.assertLogs('QVideo.lib.qvideoreader', 'ERROR'):
+            self.assertEqual(reader.saferead(), (False, None))
+        self.assertEqual(lost, [('frame 2 could not be read (bad data)',)])
+        self.assertFalse(reader.isOpen())
 
 
 class TestSeekRewind(unittest.TestCase):

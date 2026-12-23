@@ -290,15 +290,16 @@ class TestQVideoWriterWriteFrame(unittest.TestCase):
 
     def test_write_at_target_emits_finished(self):
         w = _ConcreteWriter('out.avi', nframes=2)
-        self._feed(w, 2)
         spy = record(w.finished)
-        w.write(_FRAME)   # at target → finished
-        self.assertEqual(len(spy), 1)
+        self._feed(w, 1)
+        self.assertEqual(spy, [])
+        w.write(_FRAME)   # the last one: it does not wait for another
+        self.assertEqual(spy, [('',)])
 
     def test_write_at_target_does_not_write_frame(self):
         w = _ConcreteWriter('out.avi', nframes=1)
         self._feed(w, 1)
-        w.write(_FRAME)   # at target → finished, no write
+        w.write(_FRAME)   # finished: no write
         self.assertEqual(len(w._written), 1)
 
     def test_nskip_one_writes_every_frame(self):
@@ -327,8 +328,11 @@ class TestQVideoWriterWriteFrame(unittest.TestCase):
     def test_nframes_counts_frames_written_with_nskip(self):
         w = _ConcreteWriter('out.avi', nframes=2, nskip=3)
         spy = record(w.finished)
+        self.assertEqual(self._feed(w, 3), [0])
+        self.assertEqual(spy, [])
+        w.write(_FRAME + 3)   # the fourth frame is the second written
+        self.assertEqual(spy, [('',)])
         self.assertEqual(self._feed(w, 20), [0, 3])
-        self.assertGreater(len(spy), 0)
 
     def test_the_frame_is_written_as_it_is(self):
         w = _ConcreteWriter('out.avi')

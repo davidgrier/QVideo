@@ -66,6 +66,14 @@ To request a specific backend by name:
    camera = Camera('Viva')     # GenICam camera
    camera = Camera('Noise')    # synthetic noise — no hardware required
 
+A camera stays open until ``camera.close()`` or the end of the session.  To
+free it as soon as you are done, use it in a ``with`` block:
+
+.. code-block:: python
+
+   with Camera() as camera:
+       frame = camera.read()
+
 Displaying a frame
 ------------------
 
@@ -258,7 +266,8 @@ Recording a video
 next line of the cell runs on a finished file.  The extension chooses the
 format, as in the DVR panel: ``.mkv`` and ``.avi`` are lossless, ``.mp4``
 is lossy and holds 8 bits (a deep camera is scaled between its levels), and
-``.h5`` also keeps the time of every frame.  ``camera.filters`` are applied,
+``.h5`` also keeps the time of every frame, and the camera's own timestamp
+if it gives one.  ``camera.filters`` are applied,
 the file declares the frame rate that the camera reports (``fps=`` sets it),
 and an existing file is an error unless you pass ``overwrite=True``.  The
 interrupt button of the notebook stops a recording and leaves a file that

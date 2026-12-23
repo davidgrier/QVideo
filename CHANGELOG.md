@@ -9,6 +9,37 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `with Camera() as camera:` closes the camera at the end of the block, and
+  tab completion lists the properties of a notebook camera that is open.
+- `QPlayer.failed` and `QVideoReader.lost` say why a video could not be played
+  to its end.
+
+### Changed
+
+- The recording panel calls the number of frames to record *Frames*, not
+  *Duration*.
+
+### Fixed
+
+- **A recording ends with its last frame.**  It waited for one frame more, or
+  for a whole interval if it recorded every *N*th frame, and a camera that is
+  triggered might never have sent it.
+- **Videos play at the speed at which they were recorded.**  The time that it
+  took to read each frame was added to its period, so a 120 Hz video played at
+  about 90 Hz.
+- **A damaged video stops with an explanation.**  The picture froze, and the
+  panel still said that it was playing.
+- **The recording panel says why it does nothing** when the file name has no
+  extension or one that is not supported, or the video cannot be opened.
+- **`camera.record()` in a notebook keeps the time of each frame.**  The HDF5
+  file has the camera's own timestamps, and the time at which the frame
+  arrived, not the time at which the filters had finished.
+- The trackpy overlay converts color frames as the filters do, which is faster
+  and keeps the counts of 16 bit frames.
+- *Export* in the filter rack says when the file cannot be written.
+
 ## [4.34.0] — 2026-12-23
 
 ### Added

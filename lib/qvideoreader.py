@@ -1,6 +1,7 @@
 '''Abstract base class for video file readers.'''
 from abc import abstractmethod
 from collections.abc import Iterator
+from time import perf_counter, sleep
 from types import TracebackType
 from qtpy import QtCore
 from QVideo.lib._qabc import QABCMeta
@@ -46,16 +47,20 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
     -------
     shapeChanged(QSize)
         Emitted when the file is opened and the frame dimensions are known.
+    lost(str)
+        Emitted, with the reason, when :meth:`saferead` meets a frame that
+        cannot be read (the file is damaged).  The reader is closed by then.
 
     Notes
     -----
-    :meth:`saferead` paces frame delivery by sleeping :attr:`delay`
-    milliseconds between reads so that callers receive frames at
-    approximately the correct playback rate.
+    :meth:`saferead` waits until the next frame is due, so that callers
+    receive frames at the frame rate of the file.
     '''
 
     #: Emitted when the file is opened and the frame dimensions are known.
     shapeChanged = QtCore.Signal(QtCore.QSize)
+    #: Emitted, with the reason, when a frame cannot be read.
+    lost = QtCore.Signal(str)
 
     #: The frame rate of a file that does not store one [frames per second].
     DEFAULT_FPS = 30.
@@ -73,6 +78,7 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
         self.metadata: dict = {}
         self.notes: list[tuple[int, str]] = []
         self._isopen = False
+        self._due = 0.      # when saferead() may read the next frame
         self.open()
 
     def __enter__(self) -> 'QVideoReader':
@@ -146,16 +152,34 @@ class QVideoReader(QtCore.QObject, metaclass=QABCMeta):
     def saferead(self) -> QCamera.CameraData:
         '''Read one frame, pacing delivery to the file's native frame rate.
 
-        Blocks for :attr:`delay` milliseconds before each read so that
-        callers receive frames at approximately the correct playback rate.
+        Blocks until the frame is due.  The time that it takes to read the
+        frames is part of their period, and a read that is late by more
+        than a period (playback was paused, or the disk is too slow) starts
+        the clock again instead of hurrying to catch up.
+
+        A frame that cannot be read ends the playback: the file is closed
+        and :attr:`lost` says why.
 
         Returns
         -------
         tuple[bool, ndarray or None]
             Result of :meth:`read`.
         '''
-        QtCore.QThread.msleep(self.delay)
-        return self.read()
+        period = 1. / self.fps
+        early = self._due - perf_counter()
+        if early > 0.:
+            sleep(early)
+        elif early < -period:
+            self._due -= early      # which makes it now
+        self._due += period
+        try:
+            return self.read()
+        except Exception as ex:
+            logger.exception(f'{self.filename!r} could not be read')
+            number = self.framenumber + 1
+            self.close()
+            self.lost.emit(f'frame {number} could not be read ({ex})')
+            return False, None
 
     @property
     @abstractmethod

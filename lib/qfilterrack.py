@@ -485,9 +485,15 @@ class QFilterRack(QtWidgets.QWidget):
     def _exportDialog(self) -> None:
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, 'Export Pipeline', 'filter.py', 'Python files (*.py)')
-        if path:
+        if not path:
+            return
+        try:
             with open(path, 'w', encoding='utf-8') as fh:
                 fh.write(self.exportPipeline())
+        except OSError as error:
+            QtWidgets.QMessageBox.warning(
+                self, 'Export Pipeline',
+                f'The pipeline was not exported: {error}.')
 
     @QtCore.Slot(object)
     def _removeSlot(self, slot: '_FilterSlot') -> None:

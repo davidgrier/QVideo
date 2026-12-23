@@ -175,7 +175,7 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
 
         Opens the file on the first call, writes every ``nskip``-th
         frame received (starting with the first), and emits
-        :attr:`finished` when ``target`` frames have been written.
+        :attr:`finished` as soon as ``target`` frames have been written.
         ``framenumber`` counts frames received, written or not.
 
         The writer stops, with :attr:`finished` saying why (``''`` when all
@@ -210,9 +210,6 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
                                  frame.dtype) != self._frameType:
             self._stop(self._changed(frame, self._frameType))
             return
-        if self.framenumber >= self.target * self.nskip:
-            self._stop()
-            return
         if self.framenumber % self.nskip == 0:
             if not self._hasRoom(frame):
                 self._stop('the disk is nearly full; '
@@ -226,6 +223,8 @@ class QVideoWriter(QtCore.QObject, metaclass=QABCMeta):
                 return
             self.frameNumber.emit(self.framenumber // self.nskip + 1)
         self.framenumber += 1
+        if self.recorded >= self.target:
+            self._stop()
 
     @property
     def recorded(self) -> int:

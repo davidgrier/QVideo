@@ -14,6 +14,7 @@ Science, 179(1), 298-310. https://doi.org/10.1006/jcis.1996.0217
 from qtpy import QtCore, QtWidgets
 import pyqtgraph as pg
 from QVideo.lib import QOverlayWidget
+from QVideo.lib.imageops import grayscale
 from QVideo.lib.videotypes import Image
 import numpy as np
 import warnings
@@ -103,8 +104,7 @@ class _TrackpyWorker(QtCore.QObject):
             Video frame to analyze.  Color frames are converted to
             grayscale before processing.
         '''
-        frame = (np.mean(image, axis=2).astype(np.uint8)
-                 if image.ndim == 3 else image)
+        frame = grayscale(image)
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             features = tp.locate(frame, self._diameter, **self._opts)

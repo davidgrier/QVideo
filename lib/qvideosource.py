@@ -27,8 +27,8 @@ class FrameSource(Protocol):
     :class:`~QVideo.lib.qfilterpipeline.QFilterPipeline` provide it.  The
     thread opens the source with its context manager, calls
     :meth:`saferead` until it is stopped, and closes it.  A source may
-    also have ``seek(framenumber)`` (readers of files), ``lost`` (a signal
-    of cameras), ``hardwareTimestamp`` and ``levels``.
+    also have ``seek(framenumber)`` (readers of files), ``lost`` (a signal),
+    ``hardwareTimestamp`` and ``levels``.
     '''
 
     #: Emitted when the shape of the frames changes (a signal).
@@ -81,7 +81,8 @@ class QVideoSource(QtCore.QThread):
         (:attr:`~QVideo.lib.qcamera.QCamera.lost`), passed on.  The camera
         is closed, and the loop waits for :meth:`stop`.  A camera whose
         ``read`` raises is lost too: a failure that it survives is
-        ``(False, None)``.
+        ``(False, None)``.  A video file is lost when a frame cannot be
+        read.
 
     Notes
     -----
@@ -100,7 +101,7 @@ class QVideoSource(QtCore.QThread):
         super().__init__()
         self._source = source
         self.shapeChanged = source.shapeChanged
-        if isinstance(source, QCamera):     # a file cannot be lost
+        if isinstance(source, (QCamera, QVideoReader)):
             source.lost.connect(self.lost)
         source.moveToThread(self)
         # Python's own lock, not QMutex and QMutexLocker: the wrappers of

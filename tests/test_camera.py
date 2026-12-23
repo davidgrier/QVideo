@@ -203,6 +203,43 @@ class TestCameraProxy(unittest.TestCase):
         self.assertEqual(repr(proxy), '<Camera: uninitialized>')
 
 
+class TestCameraInABlock(unittest.TestCase):
+
+    def test_the_camera_is_open_in_the_block_and_closed_after_it(self):
+        camera = Camera('noise')
+        with camera as inside:
+            self.assertIs(inside, camera)
+            self.assertTrue(camera.isOpen())
+        self.assertFalse(camera.isOpen())
+
+    def test_it_is_closed_after_an_error(self):
+        with self.assertRaises(ZeroDivisionError):
+            with Camera('noise') as camera:
+                1 / 0
+        self.assertFalse(camera.isOpen())
+
+    def test_a_second_block_opens_it_again(self):
+        camera = Camera('noise')
+        with camera:
+            pass
+        with camera:
+            self.assertEqual(camera.read().ndim, 2)
+
+    def test_the_live_view_is_stopped(self):
+        with Camera('noise') as camera:
+            view = MagicMock()
+            object.__setattr__(camera, '_live_view', view)
+        view.stop.assert_called_once_with()
+
+    def test_completion_lists_the_properties_of_an_open_camera(self):
+        camera = Camera('noise')
+        self.assertIn('read', dir(camera))
+        self.assertNotIn('fps', dir(camera))
+        self.assertIsNone(camera._camera)       # asking does not open it
+        with camera:
+            self.assertIn('fps', dir(camera))
+
+
 class TestCameraFilters(unittest.TestCase):
 
     def _make_proxy(self, frames=None):
@@ -434,6 +471,7 @@ class TestCameraRecord(unittest.TestCase):
     def make(self, shape=(16, 16), dtype=np.uint8, levels=None, fps=20.):
         cam = make_mock_noise_camera()
         cam.levels = levels
+        cam.hardwareTimestamp = None
         cam.fps = fps
         self.count = 0
 
@@ -488,6 +526,25 @@ class TestCameraRecord(unittest.TestCase):
         name = str(self.folder / 'e.h5')
         proxy.record(name, n=2)
         self.assertEqual(int(np.asarray(self.video(name)[0]).flat[0]), 101)
+
+    def test_each_frame_has_the_times_of_its_capture(self):
+        proxy, cam = self.make()
+        read, arrived = cam.saferead.side_effect, []
+
+        def stamped():
+            cam.hardwareTimestamp = 7. + len(arrived)
+            arrived.append(time.perf_counter())
+            return read()
+        cam.saferead.side_effect = stamped
+        pauses = iter((0.1, 0., 0.))    # the first frame is slow to filter
+        proxy.filters = [lambda f: (time.sleep(next(pauses)), f)[1]]
+        name = str(self.folder / 'times.h5')
+        proxy.record(name, n=3)
+        video = self.video(name)
+        np.testing.assert_array_equal(video.hardware_timestamps, [7., 8., 9.])
+        np.testing.assert_allclose(video.timestamps,
+                                   np.subtract(arrived, arrived[0]), atol=0.05)
+        self.assertEqual(list(video.index), [0, 1, 2])
 
     def test_a_file_that_cannot_be_finished_is_an_error(self):
         proxy, _ = self.make()

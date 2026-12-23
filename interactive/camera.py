@@ -14,6 +14,7 @@ is used.
 import importlib
 import logging
 import time
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING
@@ -183,16 +184,21 @@ class _CameraProxy:
 
     def read(self) -> 'Image':
         '''Read one frame, apply :attr:`filters`, return it as an array.'''
+        return self._grab()[0]
+
+    def _grab(self) -> 'tuple[Image, FrameInfo]':
+        '''Read one filtered frame, and what the camera says about it.'''
         self._ensure_open()
         camera = self._camera
         while True:
             ok, frame = camera.saferead()
             if not ok or frame is None:
                 raise RuntimeError('Camera read failed')
-            frame = _apply(self.filters, frame,
-                           getattr(camera, 'levels', None))
+            info = FrameInfo(0, time.perf_counter(),
+                             camera.hardwareTimestamp, camera.levels)
+            frame = _apply(self.filters, frame, info.levels)
             if frame is not None:
-                return frame
+                return frame, info
 
     def frames(self, n: int) -> list['Image']:
         '''Read *n* consecutive frames, with :attr:`filters` applied.
@@ -358,17 +364,16 @@ class _CameraProxy:
                     seconds is None
                     or time.perf_counter() - start < seconds):
                 before = list(self.filters)
-                frame = self.read()
+                frame, info = self._grab()
                 for lost in before:
                     if not any(lost is f for f in self.filters):
                         writer.note(f'{type(lost).__name__} failed and was '
                                     'removed')
-                levels = (getattr(self._camera, 'levels', None)
-                          if frame.dtype == np.uint16 else None)
-                last = time.perf_counter()
+                levels = info.levels if frame.dtype == np.uint16 else None
+                last = info.timestamp
                 if count == 0:
                     first = last
-                writer.write(frame, FrameInfo(count, last, levels=levels))
+                writer.write(frame, replace(info, index=count, levels=levels))
                 count += 1
         finally:
             reasons.append(writer.finish())
@@ -386,6 +391,20 @@ class _CameraProxy:
                     f'plays {rate / measured:.1f} times as fast as it '
                     f'happened.  Record again with fps={measured:.1f}.')
         return path
+
+    def __enter__(self) -> '_CameraProxy':
+        self._ensure_open()
+        self._camera.open()         # again, if it has been closed
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.stop_live_view()
+        self._camera.close()
+
+    def __dir__(self) -> list[str]:
+        '''List what an open camera has too, for tab completion.'''
+        return [*super().__dir__(),
+                *(dir(self._camera) if self._camera is not None else ())]
 
     def __getattr__(self, name: str):
         # IPython probes a displayed object for names such as

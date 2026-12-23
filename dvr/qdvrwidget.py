@@ -1,8 +1,8 @@
 '''Composite DVR widget for recording and playing back video streams.'''
-import contextlib
 import functools
 import logging
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -252,8 +252,8 @@ class QDVRWidget(QtWidgets.QFrame):
         fileLabel.setBuddy(self.fileEdit)
         fileRow = self._row(6, (6, 0, 6, 0), fileLabel, self.fileEdit)
 
-        durationLabel, self.nframes = self._spinBox(
-            'Duration', 'number of frames to record', 10, 99000)
+        framesLabel, self.nframes = self._spinBox(
+            'Frames', 'Number of frames to record', 10, 99000)
         self.nframes.setSingleStep(10)
         self.nframes.setValue(10000)
         intervalLabel, self.nskip = self._spinBox(
@@ -263,7 +263,7 @@ class QDVRWidget(QtWidgets.QFrame):
         framesBox = QtWidgets.QFrame(self)
         framesBox.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
         framesBox.setFrameShadow(QtWidgets.QFrame.Shadow.Sunken)
-        framesBox.setLayout(self._row(6, (6, 4, 6, 4), durationLabel,
+        framesBox.setLayout(self._row(6, (6, 4, 6, 4), framesLabel,
                                       self.nframes, intervalLabel,
                                       self.nskip))
 
@@ -299,6 +299,7 @@ class QDVRWidget(QtWidgets.QFrame):
         player.newFrame.connect(self.newFrame)
         player.positionChanged.connect(self._follow)
         player.ended.connect(self._updateUi)
+        player.failed.connect(self._playbackFailed)
 
     @QtCore.Slot()
     def _updateUi(self) -> None:
@@ -380,6 +381,10 @@ class QDVRWidget(QtWidgets.QFrame):
         self.filename = dialog.selectedFiles()[0]
         return self.filename
 
+    @QtCore.Slot(str)
+    def _playbackFailed(self, reason: str) -> None:
+        self._warn(f'Playback stopped: {reason}.')
+
     def _warn(self, text: str) -> None:
         QtWidgets.QMessageBox.warning(self, 'Video file', text)
 
@@ -409,17 +414,17 @@ class QDVRWidget(QtWidgets.QFrame):
     def record(self) -> None:
         '''Start recording, or stop if already recording.
 
-        Does nothing if ``source`` is ``None``, if playback is active,
-        or if the filename has an unsupported extension.  Warns, and does
-        not record, if the file cannot be written; asks before replacing
-        a file that exists.
+        Does nothing if ``source`` is ``None`` or if playback is active.
+        Warns, and does not record, if the extension of the file is not
+        supported or the file cannot be written; asks before replacing a
+        file that exists.
         '''
         if self.source is None or self.isPlaying():
             return
         if self.isRecording():
             self.stop()
             return
-        if not (self._accepts(formats.Writer) and self._mayRecord()):
+        if not (self._accepts(formats.writerClass) and self._mayRecord()):
             return
         logger.debug(f'Recording: {self.filename}')
         self._remember()
@@ -427,25 +432,28 @@ class QDVRWidget(QtWidgets.QFrame):
                             self.nskip.value(), overwrite=True)
         self._display(0, self.recorder.nframes, self.recorder.rate)
 
-    def _accepts(self, table: dict[str, type]) -> bool:
-        '''Return whether the file name has an extension of *table*.
+    def _accepts(self, classOf: Callable[[str], type]) -> bool:
+        '''Return whether *classOf* has a class for the file name.
 
-        Asks for a file name if there is none, and logs an extension that
-        the table does not have.
+        Asks for a file name if there is none, and warns if its extension
+        is missing or not supported.
         '''
         if not (self.filename or self.getFileName()):
             return False
-        suffix = Path(self.filename).suffix.lower()
-        if suffix not in table:
-            logger.error(f'Unsupported file format: {suffix!r}')
-        return suffix in table
+        try:
+            classOf(self.filename)
+        except ValueError as error:
+            self._warn(f'{error}.')
+            return False
+        return True
 
     @QtCore.Slot()
     def play(self) -> None:
         '''Start playback, or resume if paused.
 
         Does nothing if recording is active or playback is already
-        running.  Warns, and does not play, if the file does not exist.
+        running.  Warns, and does not play, if the file does not exist or
+        cannot be opened.
         A paused video that has reached its end starts over.
         '''
         if self.isPaused():
@@ -454,7 +462,7 @@ class QDVRWidget(QtWidgets.QFrame):
             return
         if self.isRecording() or self.isPlaying():
             return
-        if not self._accepts(formats.Reader):
+        if not self._accepts(formats.readerClass):
             return
         if not Path(self.filename).is_file():
             self._warn(f'There is no file {Path(self.filename).name} '
@@ -462,8 +470,10 @@ class QDVRWidget(QtWidgets.QFrame):
             return
         logger.debug(f'Starting Playback: {self.filename}')
         self._remember()
-        with contextlib.suppress(OSError):  # the reader has said why
+        try:
             self.playback.start(self.filename)
+        except OSError as error:
+            self._warn(f'{error}.')
 
     @QtCore.Slot()
     def pause(self) -> None:

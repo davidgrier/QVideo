@@ -51,8 +51,9 @@ if h5py_available:
 def _lookup(table: dict[str, type], filename: str) -> type:
     suffix = Path(filename).suffix.lower()
     if suffix not in table:
-        raise ValueError(f'Unsupported file format {suffix!r}: '
-                         f'use one of {", ".join(sorted(table))}')
+        problem = (f'Unsupported file format {suffix!r}' if suffix else
+                   f'{Path(filename).name!r} has no extension')
+        raise ValueError(f'{problem}: use one of {", ".join(sorted(table))}')
     return table[suffix]
 
 

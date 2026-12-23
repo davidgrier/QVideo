@@ -44,6 +44,9 @@ class QPlayer(QtCore.QObject):
         the index, plus one, of the frame that is shown.
     ended()
         Emitted when the video has been played to its end.
+    failed(str)
+        Emitted with the reason when a frame cannot be read, because the
+        file is damaged.  Playback has stopped by then.
 
     Examples
     --------
@@ -70,6 +73,8 @@ class QPlayer(QtCore.QObject):
     positionChanged = QtCore.Signal(int)
     #: Emitted when the video has been played to its end.
     ended = QtCore.Signal()
+    #: Emitted with the reason when playback stops at a damaged frame.
+    failed = QtCore.Signal(str)
 
     def __init__(self, parent: QtCore.QObject | None = None) -> None:
         super().__init__(parent)
@@ -131,6 +136,7 @@ class QPlayer(QtCore.QObject):
         self._source = QVideoSource(reader)
         self._source.newFrame.connect(self._follow)
         self._source.newFrame.connect(self.newFrame)
+        self._source.lost.connect(self._fail)
         self.playing.emit(True)
         self.positionChanged.emit(0)
         self._source.start()
@@ -149,6 +155,7 @@ class QPlayer(QtCore.QObject):
         try:
             source.newFrame.disconnect(self._follow)
             source.newFrame.disconnect(self.newFrame)
+            source.lost.disconnect(self._fail)
         except (RuntimeError, TypeError):
             logger.debug('Playback signals were already disconnected')
         source.stop()
@@ -204,3 +211,9 @@ class QPlayer(QtCore.QObject):
         if 0 < self._length <= done and not self.isPaused():
             self._source.pause()
             self.ended.emit()
+
+    @QtCore.Slot(str)
+    def _fail(self, reason: str) -> None:
+        '''Stop at a frame that cannot be read, and say why.'''
+        self.stop()
+        self.failed.emit(reason)

@@ -452,6 +452,15 @@ class TestQFilterRackDialogs(unittest.TestCase):
             self.assertEqual(Path(path).read_text(encoding='utf-8'),
                              rack.exportPipeline())
 
+    def test_an_export_that_fails_is_reported(self):
+        rack = make_rack()
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(QtWidgets.QFileDialog, 'getSaveFileName',
+                             return_value=(folder, '')), \
+                patch.object(QtWidgets.QMessageBox, 'warning') as warning:
+            rack._exportDialog()    # a folder cannot be written as a file
+        self.assertIn('not exported', warning.call_args.args[2])
+
     def test_cancelling_the_export_writes_nothing(self):
         rack = make_rack()
         with tempfile.TemporaryDirectory() as folder:

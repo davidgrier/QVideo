@@ -115,6 +115,13 @@ class TestTrackpyWorkerLocate(unittest.TestCase):
         args, _ = mock_tp.locate.call_args
         self.assertEqual(args[0].ndim, 2)
 
+    def test_deep_color_keeps_its_counts(self):
+        mock_tp.locate.return_value = _make_features()
+        self._worker.process(np.full((64, 64, 3), 3000, np.uint16))
+        args, _ = mock_tp.locate.call_args
+        self.assertEqual(args[0].dtype, np.uint16)
+        self.assertTrue((args[0] == 3000).all())
+
     def test_locate_passes_grayscale_unchanged(self):
         frame = _make_frame()
         mock_tp.locate.return_value = _make_features()

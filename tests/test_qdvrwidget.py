@@ -184,19 +184,20 @@ class TestQDVRWidgetRecord(WidgetCase):
         self.assertFalse(widget.isRecording())
 
     def test_an_extension_in_capitals_is_accepted(self):
-        from QVideo.dvr import formats
         widget, _ = self.withSource()
         widget.filename = 'RUN.MKV'
-        with self.assertNoLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
-            self.assertTrue(widget._accepts(formats.Writer))
-            self.assertTrue(widget._accepts(formats.Reader))
+        self.assertTrue(widget._accepts(formats.writerClass))
+        self.assertTrue(widget._accepts(formats.readerClass))
 
     def test_record_rejects_unsupported_extension(self):
         widget, _ = self.withSource()
-        widget.filename = 'test.xyz'
-        with self.assertLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
-            widget.record()
-        self.assertFalse(widget.isRecording())
+        for name in ('test.xyz', 'test'):
+            widget.filename = name
+            with self.subTest(name=name), patch.object(
+                    QtWidgets.QMessageBox, 'warning') as warning:
+                widget.record()
+                self.assertIn('.avi', warning.call_args.args[2])
+                self.assertFalse(widget.isRecording())
 
     def test_record_starts_recording(self):
         widget, source = self.withSource()
@@ -293,9 +294,30 @@ class TestQDVRWidgetPlay(FileCase):
     def test_play_rejects_unsupported_extension(self):
         self.path = self.dir / 'test.xyz'
         widget = self.widget()
-        with self.assertLogs('QVideo.dvr.qdvrwidget', level='ERROR'):
+        with patch.object(QtWidgets.QMessageBox, 'warning') as warning:
             widget.play()
+        self.assertIn('.xyz', warning.call_args.args[2])
         self.assertFalse(widget.isPlaying())
+
+    def test_play_warns_when_the_file_cannot_be_opened(self):
+        widget = self.widget()
+        with patch.object(QtWidgets.QMessageBox, 'warning') as warning, \
+                patch.object(FakeReader, 'opens', False), \
+                self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
+            widget.play()
+        self.assertIn('cannot open', warning.call_args.args[2])
+        self.assertFalse(widget.isPlaying())
+
+    def test_a_damaged_video_stops_and_the_user_is_told(self):
+        widget = self.widget()
+        with patch.object(QtWidgets.QMessageBox, 'warning') as warning, \
+                patch.object(FakeReader, 'damaged', 3), \
+                self.assertLogs('QVideo.lib.qvideoreader', 'ERROR'):
+            widget.play()
+            self.assertTrue(until(lambda: warning.called))
+        self.assertIn('frame 4', warning.call_args.args[2])
+        self.assertFalse(widget.isPlaying())
+        self.assertTrue(widget.playButton.isEnabled())
 
     def test_play_warns_when_the_file_does_not_exist(self):
         widget = self.widget(create=False)
@@ -342,13 +364,6 @@ class TestQDVRWidgetPlay(FileCase):
         first = widget.playback.source
         widget.play()
         self.assertIs(widget.playback.source, first)
-
-    def test_play_does_not_start_if_the_file_will_not_open(self):
-        widget = self.widget()
-        with patch.object(FakeReader, 'opens', False):
-            with self.assertLogs('QVideo.lib.qvideoreader', 'WARNING'):
-                widget.play()
-        self.assertFalse(widget.isPlaying())
 
     def test_the_end_of_the_video_pauses_and_shows_play(self):
         widget = self.widget()

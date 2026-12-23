@@ -72,6 +72,20 @@ class TestPlaying(PlayerCase):
         self.assertTrue(self.player.isPaused())
         self.assertTrue(self.player.isPlaying())
 
+    def test_a_damaged_frame_stops_it_and_says_so(self):
+        failed = record(self.player.failed)
+        frames = record(self.player.newFrame)
+        playing = record(self.player.playing)
+        with patch.object(FakeReader, 'damaged', 4), \
+                self.assertLogs('QVideo.lib.qvideoreader', 'ERROR'):
+            self.player.start('x.fake')
+            thread = self.player.source
+            self.assertTrue(until(lambda: failed))
+        self.assertEqual(failed, [('frame 5 could not be read (bad data)',)])
+        self.assertEqual(len(frames), 4)
+        self.assertEqual(playing, [(True,), (False,)])
+        self.assertFalse(thread.isRunning())
+
     def test_the_position_is_reported(self):
         positions = record(self.player.positionChanged)
         self.player.start('x.fake')

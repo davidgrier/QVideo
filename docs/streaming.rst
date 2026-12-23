@@ -102,8 +102,24 @@ Without a window, ``web.openPairing()`` and ``web.closePairing()`` do the
 same, ``web.pairingUrl`` is the address, ``web.viewers`` lists the paired
 browsers and ``web.revoke(id)`` removes one.
 ``python -m QVideo.screens.web -g`` opens pairing and prints the QR code
-in the terminal.  ``QWebScreen(access=False)`` turns pairing off, for a
-machine that only you can reach.
+in the terminal.
+
+Showing the video to a group
+----------------------------
+
+A class or a group of visitors would have to pair one phone after another.
+Turn pairing off instead::
+
+    web = QWebScreen(source, access=False, maxWidth=800, framerate=10)
+
+There is then one address, everyone scans the same code, and the window says
+how many are watching.  Everyone who can reach the computer can watch, and
+nobody can control the camera.  Each frame is encoded once for all of them,
+but it is sent to each, so the network carries the traffic of one phone
+times the number of phones: smaller and fewer frames, as here, take 2 to 7
+Mb/s for each, depending on how detailed the image is.
+
+Pairing off also suits a machine that only you can reach.
 
 A tablet that adds the page to its home screen may keep its cookies apart
 from the browser that scanned the code: scan from the home-screen page, or

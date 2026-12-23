@@ -16,6 +16,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from collections.abc import Iterable
 from typing import Any
 
 __all__ = ['Access', 'Viewer']
@@ -66,6 +67,7 @@ class Access:
         self._secret = secrets.token_urlsafe(16)
         self._pairing = False
         self._failures: dict[str, deque[float]] = {}
+        self._banned: set[str] = set()
 
     @property
     def secret(self) -> str:
@@ -91,6 +93,7 @@ class Access:
             self._pairing = state
             if not state:
                 self._secret = secrets.token_urlsafe(16)
+                self._banned.clear()    # the operator is done with them
         return changed
 
     def rotate(self) -> None:
@@ -134,6 +137,37 @@ class Access:
             else:
                 gone = [v for v in (self.sessions.pop(ident, None),) if v]
         return gone
+
+    def ban(self, addresses: Iterable[str]) -> None:
+        '''Turn *addresses* away until :meth:`unban`, or until the pairing
+        window closes.  This is for a screen that needs no pairing, where a
+        browser that is only disconnected could come back at once.'''
+        with self.lock:
+            self._banned.update(addresses)
+
+    def unban(self) -> bool:
+        '''Let the addresses that were banned in again.
+
+        Returns
+        -------
+        bool
+            Whether there were any.
+        '''
+        with self.lock:
+            changed = bool(self._banned)
+            self._banned.clear()
+        return changed
+
+    @property
+    def banned(self) -> list[str]:
+        '''The addresses that are turned away, in order.'''
+        with self.lock:
+            return sorted(self._banned)
+
+    def allows(self, address: str | None) -> bool:
+        '''Return whether *address* is not banned.'''
+        with self.lock:
+            return address not in self._banned
 
     def blocked(self, address: str) -> bool:
         '''Return whether *address* has failed too often lately.'''

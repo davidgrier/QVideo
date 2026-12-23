@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **`QWebShareDialog` suits a web screen without pairing** (`access=False`).
+  It shows the one code that everybody scans and how many are watching,
+  where it said that each code pairs one device.
+
 ## [4.35.0] — 2026-12-23
 
 ### Added

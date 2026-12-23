@@ -12,7 +12,7 @@ from qtpy import QtCore
 from QVideo.screens.web import _tailscale
 from QVideo.lib._qapp import stopAtQuit
 from QVideo.lib.framesink import FrameSink
-from QVideo.screens.web._access import Access
+from QVideo.screens.web._access import Access, deviceName
 from QVideo.screens.web._broker import Broker
 from QVideo.screens.web._frames import Encoder, Newest
 from QVideo.screens.web._server import Hub, Server
@@ -115,9 +115,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         The name must lead to this machine.  Default ``None``: the address.
     access : bool
         Require pairing.  Default ``True``.  ``False`` serves anyone who
-        can reach the port, with no cookie: for a machine that only you
-        can reach.  It is view only: with nobody to pair, nobody can ask
-        for control.
+        can reach the port, with no cookie: for a group that watches
+        together, or a machine that only you can reach.  It is view
+        only: with nobody to pair, nobody can ask for control.
     camera : QCamera, optional
         The camera whose properties the page may change.  Without one the
         page has no controls.
@@ -318,13 +318,54 @@ class QWebScreen(FrameSink, QtCore.QObject):
         device), ``address``, ``since`` (a time), ``watching`` (whether
         a page is open) and ``control`` (``'none'``, ``'requested'`` or
         ``'granted'``).'''
-        return self._access.viewers()
+        if self._access.required:
+            return self._access.viewers()
+        return self._connections()
+
+    def _connections(self) -> list[dict[str, Any]]:
+        '''Without pairing the browsers are known by their address: one
+        entry for each address that is connected, then the addresses that
+        were turned away (``blocked`` is true).'''
+        found: dict[str, dict[str, Any]] = {}
+        for client in list(self._hub.clients):
+            entry = found.setdefault(client.address, dict(
+                id=client.address, name=deviceName(client.agent),
+                address=client.address, since=client.since, watching=True,
+                control='none', blocked=False))
+            entry['since'] = min(entry['since'], client.since)
+        for address in self._access.banned:
+            found[address] = dict(
+                id=address, name='browser', address=address, since=0.,
+                watching=False, control='none', blocked=True)
+        return sorted(found.values(), key=lambda v: (v['blocked'], v['since']))
+
+    def unblock(self) -> None:
+        '''Let the addresses that :meth:`revoke` turned away come back (a
+        screen that needs no pairing only).  Closing the pairing window does
+        the same.'''
+        if self._access.unban():
+            self.viewersChanged.emit()
 
     def revoke(self, ident: str | None = None) -> None:
         '''Unpair a browser, or all of them if *ident* is ``None``.
 
         The browser is disconnected, and must pair again to see the video.
+
+        Without pairing (``access=False``) a browser is known by its address,
+        which is its *ident* in :attr:`viewers`.  Its pages are disconnected
+        and the address is turned away until :meth:`unblock` or until the
+        pairing window closes, since it could otherwise reconnect at once.
+        Browsers that share an address (behind one router) go together.
         '''
+        if not self._access.required:
+            current = {v['id'] for v in self._connections()
+                       if not v['blocked']}
+            addresses = current if ident is None else current & {ident}
+            if addresses:
+                self._access.ban(addresses)
+                self._server.dropAddresses(addresses)
+                self.viewersChanged.emit()
+            return
         gone = self._access.revoke(ident)
         self._server.drop(gone)
         if gone:

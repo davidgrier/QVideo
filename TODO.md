@@ -21,11 +21,12 @@ trapping instrument on their own phones and tablets, through the web screen.
 `QWebScreen(source, access=False)` serves a view-only page to a group with
 one address, and encodes each frame once for all of them.
 
-- [ ] Add the web screen to QHOT (work in QHOT, not here).
-- [ ] Rehearse with several phones.  Start from `maxWidth=800` and
-      `framerate=10`, and measure the traffic of each phone.  Check that
-      phones on the Wi-Fi can reach the computer: guest networks often
-      prevent it, and a router in the laboratory avoids that.
+QHOT has it (**File > Share Video**, with `maxWidth=800` and `framerate=10`).
+
+- [ ] Rehearse with several phones.  Expect 2 to 7 Mb/s for each, more for
+      speckle and finer detail.  Check that phones on the Wi-Fi can reach
+      the computer: guest networks often prevent it, and a router in the
+      laboratory avoids that.
 - [ ] Then decide whether the students need to see the traps ("Overlays and
       touch", [below](#web-screen)).
 

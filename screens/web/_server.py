@@ -21,6 +21,7 @@ import contextlib
 import json
 import logging
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
@@ -62,9 +63,13 @@ class Client:
     for the page) are not replaced: each is sent, before the next frame.
     '''
 
-    def __init__(self, ws: Any, viewer: Viewer | None = None) -> None:
+    def __init__(self, ws: Any, viewer: Viewer | None = None,
+                 address: str = '', agent: str = '') -> None:
         self.ws = ws
         self.viewer = viewer
+        self.address = address      # where it connected from
+        self.agent = agent          # what its browser says it is
+        self.since = time.time()
         self.message: bytes | None = None
         self.notes: deque[str] = deque()
         self.ready = asyncio.Event()
@@ -307,6 +312,19 @@ class Server:
         for client in list(viewer.clients):
             await client.ws.close(code=_REVOKED)
 
+    def dropAddresses(self, addresses: set[str]) -> None:
+        '''Disconnect every page that came from one of *addresses* (a screen
+        that needs no pairing has no browsers to name, only addresses).'''
+        loop = self.hub.loop
+        if loop is not None and not loop.is_closed():
+            asyncio.run_coroutine_threadsafe(
+                self._dropAddresses(set(addresses)), loop)
+
+    async def _dropAddresses(self, addresses: set[str]) -> None:
+        for client in list(self.hub.clients):
+            if client.address in addresses:
+                await client.ws.close(code=_REVOKED)
+
     # ------------------------------------------------------------------
     # The routes
     # ------------------------------------------------------------------
@@ -315,8 +333,9 @@ class Server:
         return self.access.viewerOf(request.cookies.get(_COOKIE))
 
     def _allowed(self, request) -> bool:
-        return (not self.access.required
-                or self._viewerOf(request) is not None)
+        if self.access.required:
+            return self._viewerOf(request) is not None
+        return self.access.allows(request.remote)
 
     def _page(self, text: str, status: int = 200):
         return self._web.Response(text=text, status=status,
@@ -356,7 +375,7 @@ class Server:
 
     async def _socket(self, request):
         viewer = self._viewerOf(request)
-        if self.access.required and viewer is None:
+        if not self._allowed(request):
             raise self._web.HTTPUnauthorized()
         origin = request.headers.get('Origin')
         if origin is not None and urlsplit(origin).netloc != request.host:
@@ -364,7 +383,8 @@ class Server:
         ws = self._web.WebSocketResponse(heartbeat=20.,
                                          max_msg_size=_MAX_MESSAGE)
         await ws.prepare(request)
-        client = Client(ws, viewer)
+        client = Client(ws, viewer, request.remote or '',
+                        request.headers.get('User-Agent', ''))
         self.hub.clients.add(client)
         if viewer is not None:
             viewer.clients.add(client)

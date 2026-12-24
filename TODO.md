@@ -128,14 +128,11 @@ It is provisional (`docs/stability.rst`).  Open:
       against a stand-in for the `tailscale` commands.
 - [ ] **Sessions that survive a restart** (opt in), so that a restart does
       not need a new scan.
-- [ ] **Overlays and touch.**  The `overlays` list in the header can carry
-      primitives (circle, cross, line, text) with an id, image coordinates
-      and a flag for "draggable", in the message of the frame that they
-      belong to; the page sends pointer events back.  This is for a touch
-      interface to the traps, which is only an idea so far; visitors who
-      watch see the traps without it.  The events move a laser, so they need
-      pairing and https.  The traps, their limits and the adapter that turns
-      them into primitives belong in QHOT.
+- [ ] **Marks in the message of their frame.**  The marks that the page draws
+      (`setMarks`) are sent apart from the frames, so they are ahead of a
+      slow video.  The `overlays` list in the header is reserved for marks
+      that must agree with the frame, such as detected particles; nobody has
+      asked for it.
 - [ ] **Bandwidth.**  JPEG at 1280 by 1024 takes about 31 Mb/s at 30 frames
       a second, and several times that for speckle, for each viewer.  Try
       smaller and fewer frames first.  H.264 would need less, and https.

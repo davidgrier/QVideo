@@ -27,9 +27,10 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from QVideo.screens.web import _controls
+from QVideo.screens.web import _controls, _touch
 from QVideo.screens.web._access import Access, Viewer
 from QVideo.screens.web._server import Client, Hub
+from QVideo.screens.web._touch import Touch
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,9 @@ class Broker:
         Called without arguments when a browser's control changed.
     onRequest : callable
         Called with the ``id`` of a browser that asks to control the camera.
+    onTouch : callable, optional
+        Called with the ``id`` of a browser and the
+        :class:`~QVideo.screens.web._touch.Touch` that it sent.
 
     Attributes
     ----------
@@ -72,21 +76,29 @@ class Broker:
         usual ones).
     overHttp : bool
         Allow control without encryption.
+    touch : str
+        What the fingers can do on the page, in words for the operator and
+        the page.  Empty: a page does not send touches.
     '''
 
     def __init__(self, access: Access, hub: Hub,
                  secure: Callable[[], bool],
                  onViewers: Callable[[], object],
-                 onRequest: Callable[[str], object]) -> None:
+                 onRequest: Callable[[str], object],
+                 onTouch: Callable[[str, Touch], object] = (
+                     lambda ident, touch: None)) -> None:
         self.access = access
         self.hub = hub
         self._secure = secure
         self._onViewers = onViewers
         self._onRequest = onRequest
+        self._onTouch = onTouch
         self.camera: Any = None
         self.lost: str | None = None
         self.properties: Sequence[str] | None = None
         self.overHttp = False
+        self.touch = ''
+        self._marks: str | None = None      # as they were sent last
         self._pool: ThreadPoolExecutor | None = None
         self._held: dict[str, Any] = {}
         self._timer: asyncio.TimerHandle | None = None
@@ -107,6 +119,7 @@ class Broker:
             self._pool = None
         self._timer = None
         self._held = {}
+        self._marks = None
 
     # ------------------------------------------------------------------
     # Policy
@@ -120,7 +133,7 @@ class Broker:
 
     def state(self) -> tuple[bool, str]:
         '''Return whether a page can control the camera, and if not, why.'''
-        if self.camera is None or not self.exposed():
+        if not self.touch and not self.exposed():
             return False, 'there is nothing to control'
         if self.lost is not None:
             return False, 'the camera was lost'
@@ -162,6 +175,7 @@ class Broker:
             viewer.control = 'granted'
         for other in changed:
             self.notify(other, 'revoked')
+            self._onTouch(other.ident, Touch('cancel'))
         self.notify(viewer, 'granted')
         self._onViewers()
         return True
@@ -191,6 +205,7 @@ class Broker:
                 viewer.control = 'none'
         for viewer in gone:
             self.notify(viewer, 'revoked')
+            self._onTouch(viewer.ident, Touch('cancel'))
         if gone:
             self._onViewers()
 
@@ -215,6 +230,8 @@ class Broker:
         '''A page gives control back, or closes.'''
         with self.access.lock:
             held, viewer.control = viewer.control, 'none'
+        if held == 'granted':
+            self._onTouch(viewer.ident, Touch('cancel'))
         if held != 'none':
             self.notify(viewer, 'none')
             self._onViewers()
@@ -273,6 +290,19 @@ class Broker:
                 client.tell(text)
 
     # ------------------------------------------------------------------
+    # The marks
+    # ------------------------------------------------------------------
+
+    def setMarks(self, marks: Sequence[dict]) -> None:
+        '''Send every page the marks to draw, if they have changed.'''
+        text = json.dumps(dict(type='marks', marks=list(marks)),
+                          default=_controls.plain)
+        if text != self._marks:
+            self._marks = text
+            self.hub.inLoop(lambda: [c.mark(text)
+                                     for c in list(self.hub.clients)])
+
+    # ------------------------------------------------------------------
     # A page speaks
     # ------------------------------------------------------------------
 
@@ -292,8 +322,11 @@ class Broker:
         client.tell(json.dumps(
             dict(type='hello', secure=self._secure(), available=available,
                  reason=reason, controls=entries, lost=self.lost,
+                 touch=self.touch,
                  state=viewer.control if viewer else 'none'),
             default=_controls.plain))
+        if self._marks is not None:
+            client.mark(self._marks)
 
     async def handle(self, client: Client, text: str) -> None:
         '''Act on a message from a page.  A page is not trusted: anything
@@ -313,6 +346,11 @@ class Broker:
         elif kind == 'set':
             await self._set(viewer, message.get('name'),
                             message.get('value'))
+        elif (kind == 'touch' and self.touch
+                and viewer.control == 'granted' and self.state()[0]):
+            touch = _touch.read(message)
+            if touch is not None:
+                self._onTouch(viewer.ident, touch)
 
     async def _set(self, viewer: Viewer, name: object,
                    value: object) -> None:

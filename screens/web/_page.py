@@ -13,6 +13,12 @@ allows that only on a secure page, https).
 When the server describes camera properties (a ``hello`` message) the page
 offers a Controls panel: a control for each property, which works once the
 operator has allowed it.  The server decides everything; the page only asks.
+
+Marks that the server sends are drawn on a canvas of their own over the video.
+If the page has control and the server wants touches, a finger drags the mark
+under it: the page shows at once, with a ring, where the finger wants it, and
+the mark itself is where the server says that it is.  A finger that begins
+beside the marks draws a box.
 '''
 
 __all__ = ['PAGE', 'DENIED', 'EXPIRED']
@@ -28,8 +34,11 @@ PAGE = r'''<!DOCTYPE html>
 <title>QVideo</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh;
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%;
            object-fit: contain; background: #000; }
+  #marks { background: none; touch-action: none;
+           -webkit-user-select: none; user-select: none;
+           -webkit-touch-callout: none; }
   #hud { position: fixed; left: 8px; top: 6px; padding: 2px 6px;
          font: 13px/1.4 -apple-system, system-ui, sans-serif; color: #ddd;
          background: rgba(0, 0, 0, .55); border-radius: 4px;
@@ -59,6 +68,7 @@ PAGE = r'''<!DOCTYPE html>
 </head>
 <body>
 <canvas id="view" width="16" height="16"></canvas>
+<canvas id="marks"></canvas>
 <div id="hud">connecting...</div>
 <button id="full" hidden>Full screen</button>
 <button id="gear" hidden>Controls</button>
@@ -113,6 +123,7 @@ function connect() {
   socket.onopen = () => { state = 'live'; readout(); };
   socket.onclose = (event) => {
     ctl = { state: 'none', available: false, reason: 'not connected' };
+    letGo();
     updatePanel();
     if (event.code === 4401) {          // the instrument unpaired this page
       state = 'disconnected: scan the code on the instrument again';
@@ -154,8 +165,11 @@ async function draw() {
       }
       ctx.drawImage(bitmap, 0, 0);
       bitmap.close();
+      const before = head;
       head = JSON.parse(text);
       shown += 1;
+      if (before === null || before.width !== head.width ||
+          before.height !== head.height) drawMarks();
     } catch (error) {
       // a frame that cannot be decoded is skipped
     }
@@ -197,6 +211,7 @@ function lost(reason) {
 function note(message) {
   if (message.type === 'hello') {
     controls = message.controls;
+    touch = message.touch || '';
     ctl = { state: message.state, available: message.available,
             reason: message.reason };
     buildPanel();
@@ -206,7 +221,12 @@ function note(message) {
   } else if (message.type === 'control') {
     ctl = { state: message.state, available: message.available,
             reason: message.reason };
+    if (ctl.state !== 'granted') letGo();
+    if (touch) panel.hidden = ctl.state === 'granted';
     updatePanel();
+  } else if (message.type === 'marks') {
+    marks = message.marks;
+    drawMarks();
   } else if (message.type === 'values') {
     for (const name in message.values) showValue(name, message.values[name]);
   }
@@ -334,7 +354,8 @@ function buildPanel() {
     widgets[entry.name] = { entry: entry, input: input, out: out };
     showValue(entry.name, entry.value);
   }
-  gear.hidden = controls.length === 0;
+  gear.hidden = controls.length === 0 && !touch;
+  if (touch) panel.hidden = ctl.state === 'granted';    // ask at once
   updatePanel();
 }
 
@@ -348,7 +369,7 @@ function showValue(name, value) {
 const STATUS = {
   none: 'View only.',
   requested: 'Waiting for the operator to allow it...',
-  granted: 'You are controlling the camera.',
+  granted: 'You have control.',
   denied: 'The operator said no.',
   revoked: 'The operator took control back.'
 };
@@ -360,6 +381,9 @@ function updatePanel() {
     ask.hidden = true;
   } else {
     statusText.textContent = STATUS[ctl.state] || STATUS.none;
+    if (touch && ctl.state === 'granted') {
+      statusText.textContent += '  You can ' + touch + '.';
+    }
     ask.hidden = false;
     ask.disabled = ctl.state === 'requested';
     ask.textContent = ctl.state === 'granted' ? 'Release control'
@@ -381,6 +405,240 @@ ask.addEventListener('click', () => {
   }
 });
 gear.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+
+// ---- Marks and touch ------------------------------------------------------
+// A mark is a circle at a place in the frame.  Its size is in pixels of the
+// page, so that a finger can find it.
+
+const layer = document.getElementById('marks');
+const pen = layer.getContext('2d');
+const REACH = 28;        // px: how far from a mark a finger still finds it
+const SLOP = 8;          // px that a finger moves before it drags
+const DOUBLE = 350;      // ms between the two taps of a double tap
+const HOLD = 600;        // ms that a finger rests on a mark to hold it
+const MOVE_EVERY = 33;   // ms between the places sent while a finger drags
+let touch = '';          // what the fingers can do, or nothing
+let marks = [];
+const fingers = new Map();      // pointer -> what that finger does
+let lastTap = null;
+
+function active() {
+  return Boolean(touch) && ctl.available && ctl.state === 'granted';
+}
+
+// Where the frame is on the canvas: it is as large as fits, in the middle.
+// The canvas is measured, because the size of the window is not that of the
+// page in a browser that lays the page out behind its toolbar (Safari).
+function place() {
+  const w = head ? head.width : 1, h = head ? head.height : 1;
+  const wide = layer.clientWidth, high = layer.clientHeight;
+  const scale = Math.min(wide / w, high / h);
+  return { scale: scale, x: (wide - w * scale) / 2,
+           y: (high - h * scale) / 2 };
+}
+
+// Where a finger is on the canvas.
+function spot(event) {
+  const box = layer.getBoundingClientRect();
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
+}
+
+function toFrame(event) {
+  const p = place(), at = spot(event);
+  return { x: (at.x - p.x) / p.scale, y: (at.y - p.y) / p.scale };
+}
+
+function ring(x, y, r) {
+  pen.beginPath();
+  pen.arc(x, y, r, 0, 2 * Math.PI);
+}
+
+function drawMarks() {
+  const dpr = devicePixelRatio || 1;
+  const w = Math.round(layer.clientWidth * dpr);
+  const h = Math.round(layer.clientHeight * dpr);
+  if (layer.width !== w || layer.height !== h) {
+    layer.width = w;
+    layer.height = h;
+  }
+  pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pen.clearRect(0, 0, layer.clientWidth, layer.clientHeight);
+  if (head === null) return;
+  const p = place();
+  pen.lineWidth = 2.5;
+  for (const m of marks) {
+    ring(p.x + m.x * p.scale, p.y + m.y * p.scale, m.r);
+    pen.strokeStyle = pen.fillStyle = m.color;
+    pen.globalAlpha = .2;
+    pen.fill();
+    pen.globalAlpha = 1;
+    pen.stroke();
+  }
+  pen.strokeStyle = '#fff';             // where the fingers want them
+  for (const f of fingers.values()) {
+    if (!f.holding || f.dragging) continue;
+    const m = marks.find((other) => other.id === f.mark.id);
+    if (!m) continue;
+    ring(p.x + m.x * p.scale, p.y + m.y * p.scale, 44);  // around the finger
+    pen.stroke();
+  }
+  pen.setLineDash([4, 4]);
+  for (const f of fingers.values()) {
+    if (!f.dragging) continue;
+    if (!f.mark) {
+      const box = boxOf(f);
+      pen.strokeRect(p.x + box.x0 * p.scale, p.y + box.y0 * p.scale,
+                     (box.x1 - box.x0) * p.scale,
+                     (box.y1 - box.y0) * p.scale);
+      for (const m of enclosed(box)) {
+        ring(p.x + m.x * p.scale, p.y + m.y * p.scale, m.r + 4);
+        pen.stroke();
+      }
+      continue;
+    }
+    for (const m of f.held) {
+      ring(p.x + (m.x + f.at.x - f.from.x) * p.scale,
+           p.y + (m.y + f.at.y - f.from.y) * p.scale, m.r + 4);
+      pen.stroke();
+    }
+  }
+  pen.setLineDash([]);
+}
+
+function boxOf(f) {
+  return { x0: Math.min(f.from.x, f.at.x), x1: Math.max(f.from.x, f.at.x),
+           y0: Math.min(f.from.y, f.at.y), y1: Math.max(f.from.y, f.at.y) };
+}
+
+// The marks in a box that can be dragged: a group is in it as a whole.
+function enclosed(box) {
+  const out = new Set(marks.filter(
+    (m) => m.fixed || m.x < box.x0 || m.x > box.x1 ||
+           m.y < box.y0 || m.y > box.y1).map((m) => m.group));
+  return marks.filter((m) => !out.has(m.group));
+}
+
+function together(mark) {
+  const now = marks.find((m) => m.id === mark.id) || mark;
+  return marks.filter((m) => m.group === now.group);
+}
+
+// The mark nearest to a finger, if one is within its reach.
+function markAt(event) {
+  const p = place(), at = spot(event);
+  let best = null, least = Infinity;
+  for (const m of marks) {
+    const d = Math.hypot(p.x + m.x * p.scale - at.x,
+                         p.y + m.y * p.scale - at.y);
+    if (d < least && d <= Math.max(REACH, m.r)) { best = m; least = d; }
+  }
+  return best;
+}
+
+function sendTouch(kind, finger, mark, at) {
+  send({ type: 'touch', kind: kind, finger: finger,
+         mark: mark ? mark.id : null, x: at.x, y: at.y });
+}
+
+function letGo() {
+  for (const f of fingers.values()) {
+    clearTimeout(f.timer);
+    clearTimeout(f.resting);
+  }
+  fingers.clear();
+  lastTap = null;
+  drawMarks();
+}
+
+function finger(event) {
+  // The page numbers its fingers: a browser may use any number.
+  let n = 0;
+  const used = new Set(Array.from(fingers.values(), (f) => f.number));
+  while (used.has(n)) n += 1;
+  const mark = markAt(event), at = toFrame(event);
+  return { number: n, mark: mark, from: at, at: at,
+           held: [], px: event.clientX, py: event.clientY,
+           moved: false, dragging: false, holding: false,
+           sent: 0, timer: null, resting: null };
+}
+
+function sendMove(f) {
+  f.timer = null;
+  f.sent = performance.now();
+  sendTouch('move', f.number, f.mark, f.at);
+}
+
+layer.addEventListener('pointerdown', (event) => {
+  if (!active() || event.button !== 0) return;
+  event.preventDefault();
+  layer.setPointerCapture(event.pointerId);
+  const f = finger(event);
+  fingers.set(event.pointerId, f);
+  if (f.mark && !f.mark.fixed && together(f.mark).length > 1) {
+    f.resting = setTimeout(() => {
+      f.holding = true;
+      sendTouch('hold', f.number, f.mark, f.at);
+      drawMarks();
+    }, HOLD);
+  }
+});
+
+// A finger that rests would select text or open a menu.
+layer.addEventListener('touchstart', (event) => {
+  if (active()) event.preventDefault();
+}, { passive: false });
+layer.addEventListener('contextmenu', (event) => event.preventDefault());
+
+layer.addEventListener('pointermove', (event) => {
+  const f = fingers.get(event.pointerId);
+  if (!f) return;
+  f.at = toFrame(event);
+  if (!f.moved && Math.hypot(event.clientX - f.px,
+                             event.clientY - f.py) > SLOP) {
+    f.moved = true;
+    clearTimeout(f.resting);
+    if (!f.mark || !f.mark.fixed) {
+      f.dragging = true;
+      if (f.mark) f.held = together(f.mark);
+      sendTouch('start', f.number, f.mark, f.from);
+    }
+  }
+  if (!f.dragging) return;
+  drawMarks();
+  const wait = MOVE_EVERY - (performance.now() - f.sent);
+  if (wait <= 0) {
+    clearTimeout(f.timer);
+    sendMove(f);
+  } else if (f.timer === null) {
+    f.timer = setTimeout(() => sendMove(f), wait);
+  }
+});
+
+function lift(event) {
+  const f = fingers.get(event.pointerId);
+  if (!f) return;
+  fingers.delete(event.pointerId);
+  clearTimeout(f.timer);
+  clearTimeout(f.resting);
+  if (f.dragging || f.holding) drawMarks();
+  if (f.dragging) {
+    // a box is not finished if the browser took the finger away
+    if (f.mark || event.type === 'pointerup') {
+      sendTouch('end', f.number, f.mark, f.at);
+    }
+  } else if (!f.moved && !f.holding && event.type === 'pointerup') {
+    const now = performance.now(), last = lastTap;
+    lastTap = { time: now, x: f.px, y: f.py };
+    if (last && now - last.time < DOUBLE &&
+        Math.hypot(f.px - last.x, f.py - last.y) < REACH) {
+      lastTap = null;
+      sendTouch('double', f.number, f.mark, f.from);
+    }
+  }
+}
+layer.addEventListener('pointerup', lift);
+layer.addEventListener('pointercancel', lift);
+addEventListener('resize', drawMarks);
 
 // ---- Full screen and wake lock -------------------------------------------
 // Both are requests that a browser may refuse; the page works without them.
@@ -423,7 +681,7 @@ async function keepAwake() {
 
 setInterval(() => { rate = shown; shown = 0; readout(); }, 1000);
 document.addEventListener('click', (event) => {
-  if (event.target.closest('#panel, #gear, #full')) return;
+  if (event.target.closest('#panel, #gear, #full') || active()) return;
   hud.style.display = hud.style.display === 'none' ? '' : 'none';
 });
 document.addEventListener('visibilitychange', () => {

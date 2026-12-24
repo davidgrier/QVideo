@@ -243,8 +243,6 @@ class TestControlPrompt(unittest.TestCase):
     def test_the_operator_can_take_control_back(self):
         self.viewer.control = 'granted'
         self.web.viewersChanged.emit()
-        self.assertFalse(self.dialog.takeBackButton.isEnabled())
-        self.dialog.viewers.setCurrentRow(0)
         self.assertTrue(self.dialog.takeBackButton.isEnabled())
         self.dialog.takeBackButton.click()
         self.assertEqual(self.viewer.control, 'none')
@@ -256,6 +254,22 @@ class TestControlPrompt(unittest.TestCase):
         self.addCleanup(other.deleteLater)
         self.assertIn('https', other.controlNote.text())
         self.assertIn('View only', other.controlNote.text())
+
+    def test_the_button_is_for_a_browser_that_has_control(self):
+        self.web.viewersChanged.emit()
+        self.assertFalse(self.dialog.takeBackButton.isEnabled())
+
+    def test_the_operator_reads_what_the_fingers_can_do(self):
+        web = QWebScreen(host='127.0.0.1', port=8099, touch='drag a trap',
+                         controlOverHttp=True)
+        web._access.add(Viewer('abc', '10.0.0.7', 'Mozilla (iPad)'))
+        dialog = QWebShareDialog(web)
+        self.addCleanup(dialog.deleteLater)
+        self.assertIn('drag a trap', dialog.controlNote.text())
+        web.controlRequested.emit('abc')
+        box = dialog._prompts['abc']
+        self.assertIn('able to drag a trap.', box.informativeText())
+        box.close()
 
     def test_without_a_camera_the_window_says_nothing_about_control(self):
         dialog = QWebShareDialog(QWebScreen(port=8099))

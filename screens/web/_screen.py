@@ -17,6 +17,7 @@ from QVideo.screens.web._broker import Broker
 from QVideo.screens.web._frames import Encoder, Newest
 from QVideo.screens.web._server import Hub, Server
 from QVideo.screens.web._tls import Certificate
+from QVideo.screens.web._touch import Touch
 from QVideo.lib.videotypes import FrameInfo, Image
 
 
@@ -86,6 +87,12 @@ class QWebScreen(FrameSink, QtCore.QObject):
     was read off the network must not move an instrument; a program that
     trusts its network can set ``controlOverHttp``.
 
+    **Touch.**  An application can have the page draw *marks* over the video
+    (:meth:`setMarks`), and with ``touch`` a browser that has control can drag
+    them, with several fingers, and double tap.  The page only says what the
+    fingers did (:attr:`touched`); the application moves what the marks stand
+    for, within limits of its own, and sends the marks again.
+
     Parameters
     ----------
     source : QVideoSource, optional
@@ -131,6 +138,10 @@ class QWebScreen(FrameSink, QtCore.QObject):
         who can read the network can then take the cookie of the browser
         that controls and set the properties with it: only for a network
         that you trust as you trust the instrument.
+    touch : str
+        What the fingers can do, in words that the operator and the page are
+        shown, such as ``'drag a trap to move it'``.  Default ``''``: a page
+        does not send touches.
     parent : QObject, optional
         Qt parent.
 
@@ -155,6 +166,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
         A paired browser asks to control the camera, with the ``id`` of the
         browser (see :attr:`viewers`): answer with :meth:`grantControl` or
         :meth:`denyControl`.
+    touched(Touch)
+        A finger did something on the page that has control: see
+        :class:`~QVideo.screens.web._touch.Touch`.
     '''
 
     #: Emitted with the number of browsers that watch, when it changes.
@@ -173,6 +187,12 @@ class QWebScreen(FrameSink, QtCore.QObject):
     #: Emitted with the ``id`` of a browser that asks to control the camera.
     controlRequested = QtCore.Signal(str)
 
+    #: Emitted with a ``Touch`` when a finger did something on the page.
+    touched = QtCore.Signal(object)
+
+    # From the thread of the server, with the ``id`` of the browser.
+    _touchCame = QtCore.Signal(str, object)
+
     def __init__(self,
                  source=None,
                  host: str = '0.0.0.0',
@@ -187,6 +207,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
                  camera=None,
                  properties: Sequence[str] | None = None,
                  controlOverHttp: bool = False,
+                 touch: str = '',
                  parent: QtCore.QObject | None = None) -> None:
         super().__init__(parent)
         self.certfile = certfile
@@ -198,7 +219,10 @@ class QWebScreen(FrameSink, QtCore.QObject):
         self._hub = Hub()
         self._broker = Broker(self._access, self._hub, lambda: self.secure,
                               self.viewersChanged.emit,
-                              self.controlRequested.emit)
+                              self.controlRequested.emit,
+                              self._touchCame.emit)
+        self._touchCame.connect(self._onTouch)
+        self._broker.touch = touch
         self._broker.properties = properties
         self._broker.overHttp = controlOverHttp
         self._encoder = Encoder(maxWidth, quality)
@@ -444,6 +468,36 @@ class QWebScreen(FrameSink, QtCore.QObject):
     def controlReason(self) -> str:
         '''Why :attr:`controlAvailable` is ``False`` (empty if it is not).'''
         return self._broker.state()[1]
+
+    @property
+    def touch(self) -> str:
+        '''What the fingers can do on the page, in words; empty if they
+        can do nothing.'''
+        return self._broker.touch
+
+    def setMarks(self, marks: Sequence[dict]) -> None:
+        '''Have the pages draw these marks over the video.
+
+        Call it as often as they may have changed: nothing is sent if they
+        have not, and a slow page skips to the newest.
+
+        Parameters
+        ----------
+        marks : sequence of dict
+            For each mark: ``id``, an integer that stays the same while the
+            mark exists; ``x`` and ``y``, its center in the pixels of the
+            frame; ``r``, its radius on the page; ``color``, as in CSS;
+            ``group``, an integer that is the same for marks that move
+            together; and ``fixed``, ``True`` if it cannot be dragged.
+        '''
+        self._broker.setMarks(marks)
+
+    @QtCore.Slot(str, object)
+    def _onTouch(self, ident: str, touch: Touch) -> None:
+        '''Pass a touch on, unless control was taken back while it waited
+        for this thread.'''
+        if touch.kind == 'cancel' or ident == self.controller:
+            self.touched.emit(touch)
 
     @property
     def controller(self) -> str | None:

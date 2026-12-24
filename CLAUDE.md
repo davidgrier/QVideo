@@ -318,8 +318,7 @@ server in a thread of its own, one WebSocket message per frame (a 4 byte
 header length, a JSON header, a JPEG), the newest frame only for a slow
 browser, no encoding while nobody watches.  It needs the `stream` extra
 (`aiohttp`, `segno`) and imports `aiohttp` only in `start()`.  The page is
-`screens/web/_page.py`.  View only for now; overlays and touch will ride in the
-header and in messages from the page.  It is a `FrameSink` like
+`screens/web/_page.py`.  It is a `FrameSink` like
 `QVideoScreen` (see `FrameSink` above), so both run on one source.  The old
 import path `QVideo.lib.QWebScreen` still works, with a `DeprecationWarning`.
 
@@ -354,6 +353,13 @@ exposed properties from `PropertySpec`, describes them for the page and
 (`Broker._pool`), never in the loop or
 the GUI thread, and a change re-emits `camera.propertiesChanged` so that the
 tree and the pages follow.
+
+Touch (`touch=`): the application gives the page marks to draw
+(`setMarks`), and the page that has control says what the fingers do
+(`touched`, a `Touch`; `_touch.read` is the gate).  The web screen does not
+know what a mark stands for: where it may go and how fast belong to the
+application (QHOT's `QTouchControl`), and `'cancel'` tells it that control has
+ended.
 
 ### DVR (`dvr/`)
 

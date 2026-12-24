@@ -276,6 +276,29 @@ for a number, ``NaN``) is ignored.
 ``controlOverHttp=True``, and pairing (``access=True``).  Otherwise the panel
 says "View only" and why, and so does the window of the instrument.
 
+Touching what is on the video
+-----------------------------
+
+An application can have the page draw *marks* over the video, and let the
+browser that has control touch them: drag them, with several fingers at once,
+draw a box around them, hold one, and double tap::
+
+    web = QWebScreen(source, touch='drag a circle')
+    web.setMarks([dict(id=1, x=320, y=240, r=16, color='#64ff64', group=1)])
+    web.touched.connect(onTouch)
+
+``touch`` says what the fingers can do, in words that the operator reads
+before allowing it.  The page changes nothing by itself: it reports each
+:class:`~QVideo.screens.web._touch.Touch`, the application decides where the
+thing may go and how fast, and :meth:`~QVideo.screens.web.QWebScreen.setMarks`
+tells the pages where it is now.  A dashed ring shows meanwhile where the
+finger wants it.  Stop everything that is moving when a touch of the kind
+``'cancel'`` arrives: control has ended.
+
+Touch follows the rules of the controls: pairing, the permission of the
+operator, one browser at a time, and https unless ``controlOverHttp=True``.
+QHOT uses it to move optical traps from a tablet.
+
 How it works
 ------------
 

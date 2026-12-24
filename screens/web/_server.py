@@ -59,7 +59,8 @@ class Client:
     '''One connection: the newest message that it has not been sent yet.
 
     A message that arrives before the previous one is sent replaces it, so a
-    slow tablet gets the newest frame and no one waits for it.  Notes (text
+    slow tablet gets the newest frame and no one waits for it, and so it is
+    with the marks that are drawn over the frame.  Notes (text
     for the page) are not replaced: each is sent, before the next frame.
     '''
 
@@ -71,11 +72,16 @@ class Client:
         self.agent = agent          # what its browser says it is
         self.since = time.time()
         self.message: bytes | None = None
+        self.marks: str | None = None
         self.notes: deque[str] = deque()
         self.ready = asyncio.Event()
 
     def put(self, message: bytes) -> None:
         self.message = message
+        self.ready.set()
+
+    def mark(self, marks: str) -> None:
+        self.marks = marks
         self.ready.set()
 
     def tell(self, note: str) -> None:
@@ -91,6 +97,9 @@ class Client:
                 self.ready.clear()
                 while self.notes:
                     await self.ws.send_str(self.notes.popleft())
+                marks, self.marks = self.marks, None
+                if marks is not None:
+                    await self.ws.send_str(marks)
                 message, self.message = self.message, None
                 if message is not None:
                     await self.ws.send_bytes(message)
@@ -394,7 +403,8 @@ class Server:
             client.put(self._last)
         sender = asyncio.create_task(client.run())
         try:
-            if self.broker.camera is not None:      # no camera, no controls
+            # with neither a camera nor touch there is nothing to control
+            if self.broker.camera is not None or self.broker.touch:
                 await self.broker.hello(client)
             async for message in ws:
                 if message.type == self._web.WSMsgType.TEXT:

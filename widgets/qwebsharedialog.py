@@ -19,9 +19,6 @@ _QUIET = 4
 #: The width of the code on the screen [pixels], about.
 _SIZE = 280
 
-#: Where an entry of the list keeps the control state of its browser.
-_CONTROL = QtCore.Qt.ItemDataRole.UserRole + 1
-
 
 class QWebShareDialog(QtWidgets.QDialog):
 
@@ -35,7 +32,8 @@ class QWebShareDialog(QtWidgets.QDialog):
     each code pairs one device, after which a new code appears.  Browsers
     that paired stay paired until they are disconnected here.
 
-    A paired browser can ask to control the camera (see
+    A paired browser can ask for control of the camera, or of what the
+    application lets it touch (see
     :class:`~QVideo.screens.web.QWebScreen`).  The dialog asks the
     operator, with a message box that appears whether or not the dialog is
     showing, and lists who controls.  **Take back control** ends it.
@@ -97,6 +95,11 @@ class QWebShareDialog(QtWidgets.QDialog):
         self.hint.setWordWrap(True)
         if self.web.secure:
             notice = QtWidgets.QLabel('Encrypted (https).')
+        elif self.web.controlAvailable:
+            notice = QtWidgets.QLabel(
+                'Not encrypted: someone else on this network could take '
+                'control.  Use it only on a network of your own.')
+            notice.setStyleSheet('color: #a15c00;')
         else:
             notice = QtWidgets.QLabel(
                 'Not encrypted: use this on a network that you trust.')
@@ -211,17 +214,22 @@ class QWebShareDialog(QtWidgets.QDialog):
         return image
 
     def _showControlNote(self) -> None:
-        '''Say what a paired browser can do about the camera.'''
-        if self.web.camera is None:
+        '''Say what a paired browser can do.'''
+        if self.web.camera is None and not self.web.touch:
             self.controlNote.hide()
             return
         if self.web.controlAvailable:
-            names = ', '.join(self.web.controlNames)
-            text = f'A tablet can ask to control: {names}.'
+            text = f'A tablet can ask for control, to {self._abilities()}.'
         else:
             text = f'View only: {self.web.controlReason}.'
         self.controlNote.setText(text)
         self.controlNote.show()
+
+    def _abilities(self) -> str:
+        '''What a browser that has control can do, in words.'''
+        names = self.web.controlNames
+        change = [f'change {", ".join(names)}'] if names else []
+        return '; '.join([self.web.touch] * bool(self.web.touch) + change)
 
     @QtCore.Slot(int)
     def _showCount(self, count: int) -> None:
@@ -242,7 +250,6 @@ class QWebShareDialog(QtWidgets.QDialog):
                 f"{viewer['name']}  {viewer['address']}  ({state})"
                 + wanted.get(viewer['control'], ''))
             item.setData(QtCore.Qt.ItemDataRole.UserRole, viewer['id'])
-            item.setData(_CONTROL, viewer['control'])
             if viewer.get('blocked'):       # nothing to disconnect
                 item.setFlags(item.flags()
                               & ~QtCore.Qt.ItemFlag.ItemIsSelectable)
@@ -252,6 +259,8 @@ class QWebShareDialog(QtWidgets.QDialog):
         blocked = sum(1 for v in viewers if v.get('blocked'))
         self.disconnectAllButton.setEnabled(len(viewers) > blocked)
         self.allowButton.setEnabled(blocked > 0)
+        self.takeBackButton.setEnabled(
+            any(v['control'] == 'granted' for v in viewers))
         self._enableDisconnect()
         asking = {v['id'] for v in viewers if v['control'] == 'requested'}
         for ident in list(self._prompts):
@@ -267,15 +276,11 @@ class QWebShareDialog(QtWidgets.QDialog):
     @QtCore.Slot()
     def _enableDisconnect(self) -> None:
         self.disconnectButton.setEnabled(self._selected() is not None)
-        items = self.viewers.selectedItems()
-        self.takeBackButton.setEnabled(
-            bool(items) and items[0].data(_CONTROL) == 'granted')
 
     @QtCore.Slot()
     def _takeBack(self) -> None:
-        ident = self._selected()
-        if ident is not None:
-            self.web.revokeControl(ident)
+        # only one browser has control, so there is nothing to select
+        self.web.revokeControl()
 
     # ------------------------------------------------------------------
     # The operator answers a request
@@ -284,7 +289,7 @@ class QWebShareDialog(QtWidgets.QDialog):
     @QtCore.Slot(str)
     def _askControl(self, ident: str) -> None:
         '''Ask the operator whether the browser *ident* may control the
-        camera.  Not modal: the instrument stays usable.'''
+        instrument.  Not modal: the instrument stays usable.'''
         if ident in self._prompts:
             return
         viewer = next((v for v in self.web.viewers if v['id'] == ident), None)
@@ -293,11 +298,9 @@ class QWebShareDialog(QtWidgets.QDialog):
         box = QtWidgets.QMessageBox(self)
         box.setIcon(QtWidgets.QMessageBox.Icon.Question)
         box.setWindowTitle('Allow control?')
-        box.setText(f"{viewer['name']} ({viewer['address']}) wants to "
-                    'control the camera.')
-        box.setInformativeText(
-            'It will be able to change: '
-            + ', '.join(self.web.controlNames) + '.')
+        box.setText(f"{viewer['name']} ({viewer['address']}) wants "
+                    'control.')
+        box.setInformativeText(f'It will be able to {self._abilities()}.')
         role = QtWidgets.QMessageBox.ButtonRole
         allow = box.addButton('Allow', role.YesRole)
         deny = box.addButton('Deny', role.NoRole)

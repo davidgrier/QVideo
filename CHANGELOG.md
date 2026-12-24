@@ -9,6 +9,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.37.0] — 2026-12-24
+
+### Added
+
+- **Touch on the web screen.**  An application can draw marks over the video
+  of `QWebScreen` (`setMarks`) and let the browser that has control drag them
+  with several fingers, draw a box, hold and double tap (`touch=`,
+  `touched`).  It has the rules of the camera controls: pairing, the
+  permission of the operator, and https unless `controlOverHttp`.
+
+### Changed
+
+- *Take back control* in the pairing window needs no selection in the list:
+  only one browser has control.
+
 ## [4.36.1] — 2026-12-23
 
 ### Fixed

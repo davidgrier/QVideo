@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.36.1] — 2026-12-23
+
 ### Fixed
 
 - A video that is played through a `QFilterPipeline` is shown whole when its

@@ -147,11 +147,12 @@ class TestDisconnectingWithoutPairing(ServerCase):
                 await ws.close()
         self.run_client(scenario)
 
-    def test_closing_the_pairing_window_allows_everybody_again(self):
+    def test_they_stay_blocked_until_they_are_allowed_again(self):
         self.web.openPairing()
         self.web._access.ban(['10.0.0.5'])
-        self.assertEqual(self.web.viewers[0]['address'], '10.0.0.5')
         self.web.closePairing()
+        self.assertEqual(self.web.viewers[0]['address'], '10.0.0.5')
+        self.web.unblock()
         self.assertEqual(self.web.viewers, [])
 
 

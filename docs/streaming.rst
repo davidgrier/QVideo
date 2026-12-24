@@ -127,6 +127,11 @@ The window lists who is connected, by address.  **Disconnect** turns an
 address away, with every device that shares it, until you choose **Allow
 blocked again** or close the window; the device then scans the code again.
 
+A program that has a place for it, such as a tab, can show the contents of the
+window there: :class:`~QVideo.widgets.qwebsharepanel.QWebSharePanel`.  Pairing
+then stops when another tab is in front, and blocked addresses stay blocked
+until the program calls ``web.unblock()``.
+
 Pairing off also suits a machine that only you can reach.
 
 .. _streaming-encryption:
@@ -281,7 +286,8 @@ Touching what is on the video
 
 An application can have the page draw *marks* over the video, and let the
 browser that has control touch them: drag them, with several fingers at once,
-draw a box around them, hold one, and double tap::
+draw a box around them, turn a group with two fingers, hold one, and double
+tap::
 
     web = QWebScreen(source, touch='drag a circle')
     web.setMarks([dict(id=1, x=320, y=240, r=16, color='#64ff64', group=1)])

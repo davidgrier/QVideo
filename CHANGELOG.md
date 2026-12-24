@@ -9,6 +9,21 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.38.0] — 2026-12-24
+
+### Added
+
+- `QWebSharePanel`: the contents of `QWebShareDialog` as a widget, for a
+  program that shows the QR code in a tab.  The dialog keeps it in `panel`.
+- Two fingers on the marks of a group turn it, on the page of `QWebScreen`.
+
+### Changed
+
+- `QWebScreen.closePairing()` leaves the addresses that were disconnected
+  blocked, so that they stay so while another tab is in front.  Closing a
+  `QWebShareDialog` still lets them back in, as `unblock()` does.
+- The parts of `QWebShareDialog`, such as `viewers`, are in its `panel`.
+
 ## [4.37.0] — 2026-12-24
 
 ### Added

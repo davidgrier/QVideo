@@ -76,3 +76,11 @@ code.  It needs the ``stream`` extra for ``segno``.
 
 .. automodule:: QVideo.widgets.qwebsharedialog
    :members:
+
+QWebSharePanel
+--------------
+
+What the window shows, for a program that has a place for it, such as a tab.
+
+.. automodule:: QVideo.widgets.qwebsharepanel
+   :members:

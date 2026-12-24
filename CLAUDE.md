@@ -332,7 +332,8 @@ between it and the pages), `Encoder` and `Newest` (`_frames.py`), `Certificate`
 application, the thread, the open connections).  A plain object cannot be the
 receiver of a camera's signal, so the screen has the `@Slot`s and forwards.
 
-A browser must pair: `widgets/qwebsharedialog` is a pairing window that
+A browser must pair: `widgets/qwebsharedialog` is a pairing window (a
+`QWebSharePanel`, which a program can also put in a tab) that
 shows a QR code of `web.pairingUrl` while it is open (`openPairing()`),
 and closing it changes the secret (`closePairing()`); `/join/<secret>`
 sets a session cookie.  Sessions and the secret are guarded by

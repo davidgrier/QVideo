@@ -321,8 +321,7 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     def closePairing(self) -> None:
         '''Stop pairing, and change the secret.  Browsers that are paired
-        stay paired, and addresses that were turned away may come back.'''
-        self.unblock()
+        stay paired.'''
         self._setPairing(False)
 
     def _setPairing(self, state: bool) -> None:
@@ -366,8 +365,9 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
     def unblock(self) -> None:
         '''Let the addresses that :meth:`revoke` turned away come back (a
-        screen that needs no pairing only).  Closing the pairing window does
-        the same.'''
+        screen that needs no pairing only).  Closing a
+        :class:`~QVideo.widgets.qwebsharedialog.QWebShareDialog` does the
+        same.'''
         if self._access.unban():
             self.viewersChanged.emit()
 
@@ -378,8 +378,8 @@ class QWebScreen(FrameSink, QtCore.QObject):
 
         Without pairing (``access=False``) a browser is known by its address,
         which is its *ident* in :attr:`viewers`.  Its pages are disconnected
-        and the address is turned away until :meth:`unblock` or until the
-        pairing window closes, since it could otherwise reconnect at once.
+        and the address is turned away until :meth:`unblock`, since it
+        could otherwise reconnect at once.
         Browsers that share an address (behind one router) go together.
         '''
         if not self._access.required:

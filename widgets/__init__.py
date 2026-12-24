@@ -15,6 +15,7 @@ QScrollPanel
 QCameraChooser
     A combo box of the cameras that work.
 QWebShareDialog
+QWebSharePanel
     The QR code that pairs a tablet with a ``QWebScreen``.
 QSliderSpinBox
     A slider and a spin box for one number, kept in step.
@@ -24,7 +25,9 @@ from .quniformitywidget import QUniformityWidget
 from .qscrollpanel import QScrollPanel
 from .qcamerachooser import QCameraChooser
 from .qwebsharedialog import QWebShareDialog
+from .qwebsharepanel import QWebSharePanel
 from .qsliderspinbox import QSliderSpinBox
 
 __all__ = ['QHistogramWidget', 'QUniformityWidget', 'QScrollPanel',
-           'QCameraChooser', 'QWebShareDialog', 'QSliderSpinBox']
+           'QCameraChooser', 'QWebShareDialog', 'QWebSharePanel',
+           'QSliderSpinBox']

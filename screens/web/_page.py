@@ -18,7 +18,7 @@ Marks that the server sends are drawn on a canvas of their own over the video.
 If the page has control and the server wants touches, a finger drags the mark
 under it: the page shows at once, with a ring, where the finger wants it, and
 the mark itself is where the server says that it is.  A finger that begins
-beside the marks draws a box.
+beside the marks draws a box, and two fingers on the marks of a group turn it.
 '''
 
 __all__ = ['PAGE', 'DENIED', 'EXPIRED']
@@ -485,6 +485,7 @@ function drawMarks() {
   pen.setLineDash([4, 4]);
   for (const f of fingers.values()) {
     if (!f.dragging) continue;
+    if (f.grip && f !== f.grip.fingers[0]) continue;    // drawn already
     if (!f.mark) {
       const box = boxOf(f);
       pen.strokeRect(p.x + box.x0 * p.scale, p.y + box.y0 * p.scale,
@@ -496,9 +497,8 @@ function drawMarks() {
       }
       continue;
     }
-    for (const m of f.held) {
-      ring(p.x + (m.x + f.at.x - f.from.x) * p.scale,
-           p.y + (m.y + f.at.y - f.from.y) * p.scale, m.r + 4);
+    for (const m of goals(f.grip)) {
+      ring(p.x + m.x * p.scale, p.y + m.y * p.scale, m.r + 4);
       pen.stroke();
     }
   }
@@ -516,6 +516,60 @@ function enclosed(box) {
     (m) => m.fixed || m.x < box.x0 || m.x > box.x1 ||
            m.y < box.y0 || m.y > box.y1).map((m) => m.group));
   return marks.filter((m) => !out.has(m.group));
+}
+
+// A grip is the marks of one group and the fingers, one or two, that drag
+// them.  The marks move with one finger, and move and turn with two.
+
+function middle(points) {
+  return { x: points.reduce((sum, q) => sum + q.x, 0) / points.length,
+           y: points.reduce((sum, q) => sum + q.y, 0) / points.length };
+}
+
+// Where the fingers want the marks of a grip.
+function goals(grip) {
+  const before = grip.fingers.map((f) => f.anchor);
+  const now = grip.fingers.map((f) => f.at);
+  let turn = 0;
+  if (now.length === 2) {
+    const a = { x: before[1].x - before[0].x, y: before[1].y - before[0].y };
+    const b = { x: now[1].x - now[0].x, y: now[1].y - now[0].y };
+    turn = Math.atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y);
+  }
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const from = middle(before), to = middle(now);
+  return grip.marks.map((m) => ({
+    x: to.x + c * (m.x - from.x) - s * (m.y - from.y),
+    y: to.y + s * (m.x - from.x) + c * (m.y - from.y), r: m.r }));
+}
+
+// Go on from here, when a finger joins or leaves.
+function regrip(grip) {
+  grip.marks = goals(grip);
+  for (const f of grip.fingers) f.anchor = f.at;
+}
+
+// The other finger that is on the group of a mark.
+function partner(f) {
+  const ids = new Set(together(f.mark).map((m) => m.id));
+  return Array.from(fingers.values()).find(
+    (g) => g !== f && g.mark && !g.holding && ids.has(g.mark.id));
+}
+
+function take(f) {
+  const other = partner(f), held = together(f.mark);
+  let grip = other && other.grip;
+  if (grip) {
+    if (held.length < 2 || grip.fingers.length > 1) return;
+    regrip(grip);
+  } else {
+    grip = { marks: held, fingers: [] };
+  }
+  f.anchor = f.from;
+  f.grip = grip;
+  f.dragging = true;
+  grip.fingers.push(f);
+  sendTouch('start', f.number, f.mark, f.from);
 }
 
 function together(mark) {
@@ -557,7 +611,7 @@ function finger(event) {
   while (used.has(n)) n += 1;
   const mark = markAt(event), at = toFrame(event);
   return { number: n, mark: mark, from: at, at: at,
-           held: [], px: event.clientX, py: event.clientY,
+           grip: null, anchor: at, px: event.clientX, py: event.clientY,
            moved: false, dragging: false, holding: false,
            sent: 0, timer: null, resting: null };
 }
@@ -574,7 +628,15 @@ layer.addEventListener('pointerdown', (event) => {
   layer.setPointerCapture(event.pointerId);
   const f = finger(event);
   fingers.set(event.pointerId, f);
-  if (f.mark && !f.mark.fixed && together(f.mark).length > 1) {
+  if (!f.mark || f.mark.fixed || together(f.mark).length < 2) return;
+  const other = partner(f);
+  if (other) {                  // two fingers on a group: both drag, at once
+    for (const g of [other, f]) {
+      clearTimeout(g.resting);
+      g.moved = true;
+      if (!g.dragging) take(g);
+    }
+  } else {
     f.resting = setTimeout(() => {
       f.holding = true;
       sendTouch('hold', f.number, f.mark, f.at);
@@ -597,10 +659,11 @@ layer.addEventListener('pointermove', (event) => {
                              event.clientY - f.py) > SLOP) {
     f.moved = true;
     clearTimeout(f.resting);
-    if (!f.mark || !f.mark.fixed) {
+    if (!f.mark) {
       f.dragging = true;
-      if (f.mark) f.held = together(f.mark);
-      sendTouch('start', f.number, f.mark, f.from);
+      sendTouch('start', f.number, null, f.from);
+    } else if (!f.mark.fixed) {
+      take(f);
     }
   }
   if (!f.dragging) return;
@@ -617,6 +680,10 @@ layer.addEventListener('pointermove', (event) => {
 function lift(event) {
   const f = fingers.get(event.pointerId);
   if (!f) return;
+  if (f.grip) {
+    regrip(f.grip);
+    f.grip.fingers = f.grip.fingers.filter((g) => g !== f);
+  }
   fingers.delete(event.pointerId);
   clearTimeout(f.timer);
   clearTimeout(f.resting);

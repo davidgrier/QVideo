@@ -25,7 +25,9 @@ class Touch:
     kind : str
         ``'start'`` when a finger begins to drag, ``'move'`` while it does and
         ``'end'`` when it lets go: a drag that begins on a mark moves it, and
-        one that begins beside the marks draws a box.  ``'double'`` is a
+        one that begins beside the marks draws a box.  Two fingers that drag
+        marks of one group turn it: the page shows the group where it stays
+        under both.  ``'double'`` is a
         double tap, on a mark or beside them, and ``'hold'`` a finger that
         rests on a mark of a group; it can go on to drag.  ``'cancel'`` is
         for all of the fingers: the page lost control, and whatever it was

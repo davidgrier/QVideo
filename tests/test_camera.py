@@ -21,6 +21,7 @@ from QVideo.cameras.OpenCV import QOpenCVCamera
 from QVideo.cameras.chooser import BACKENDS, discover, _probe
 from QVideo.lib import _qapp
 from QVideo.lib._qapp import ensure_qapp
+from QVideo.lib.qvideowriter import QVideoWriter
 from QVideo.interactive.camera import Camera, _CameraProxy
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -548,8 +549,12 @@ class TestCameraRecord(unittest.TestCase):
 
     def test_a_file_that_cannot_be_finished_is_an_error(self):
         proxy, _ = self.make()
-        with (patch('QVideo.lib.qvideowriter.QVideoWriter.finish',
-                    return_value='the disk is full'),
+        finish = QVideoWriter.finish
+
+        def fail(writer) -> str:
+            finish(writer)              # Windows cannot delete an open file
+            return 'the disk is full'
+        with (patch.object(QVideoWriter, 'finish', fail),
                 self.assertRaisesRegex(RuntimeError, 'disk is full')):
             proxy.record(self.folder / 'full.avi', n=2)
 

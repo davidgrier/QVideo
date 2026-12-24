@@ -21,7 +21,7 @@ trapping instrument on their own phones and tablets, through the web screen.
 `QWebScreen(source, access=False)` serves a view-only page to a group with
 one address, and encodes each frame once for all of them.
 
-QHOT has it (**File > Share Video**, with `maxWidth=800` and `framerate=10`),
+QHOT has it (the **Share** tab, with `maxWidth=800` and `framerate=10`),
 and it shows the traps, because QHOT serves pictures of its screen.
 
 - [ ] Rehearse with several phones.  Expect 2 to 7 Mb/s for each, more for

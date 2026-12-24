@@ -62,6 +62,8 @@ class FakeWriter(QtCore.QObject):
         if self.written == self.target:
             self.finished.emit('')
 
+    recorded = property(lambda self: self.written)
+
     def remedy(self):
         return 'lower the frame size or rate'
 

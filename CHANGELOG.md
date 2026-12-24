@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- A video that is played through a `QFilterPipeline` is shown whole when its
+  frames have another size than those of the camera, where a larger one was
+  cropped.  It is scaled in the window as it is.  The pipeline has a signal
+  for it, `upstreamChanged`.
+- `QRecorder.frameNumber` counts the last frames of a recording, and does so
+  before `recording(False)`.
+
 ## [4.36.0] — 2026-12-23
 
 ### Added

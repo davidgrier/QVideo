@@ -48,6 +48,7 @@ class FailsAt(VideoFilter):
 class ShapedSource(FakeSource):
     '''A source that a pipeline can filter.'''
     shapeChanged = QtCore.Signal(QtCore.QSize)
+    shape = QtCore.QSize(4, 4)
 
 
 class FolderCase(unittest.TestCase):

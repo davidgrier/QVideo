@@ -244,11 +244,18 @@ class QFilterPipeline(QVideoSource):
         A processed frame and the metadata of the frame it came from.
     shapeChanged(QSize)
         The source's frame shape changed.
+    upstreamChanged(QSize)
+        The pipeline filters another source, whose frames have this shape.
+        A screen scales them to the window as it is, where a camera whose
+        shape changes fits the window to it.
     framesDropped(int)
         Number of frames dropped since the previous report.
     filterFailed(object, object)
         A filter and the exception it raised.
     '''
+
+    #: Emitted when the pipeline filters another source, with its shape.
+    upstreamChanged = QtCore.Signal(QtCore.QSize)
 
     def __init__(self,
                  source: 'QVideoSource | None',
@@ -273,6 +280,8 @@ class QFilterPipeline(QVideoSource):
     @upstream.setter
     def upstream(self, source: 'QVideoSource | None') -> None:
         self._stage.upstream = source
+        if source is not None:
+            self.upstreamChanged.emit(source.shape)
 
     @property
     def rack(self) -> 'QFilterRack | None':

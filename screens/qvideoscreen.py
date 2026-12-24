@@ -8,6 +8,7 @@ import pyqtgraph as pg
 from pyqtgraph import GraphicsLayoutWidget, ImageItem
 
 from QVideo.lib.framesink import FrameSink
+from QVideo.lib.qfilterpipeline import QFilterPipeline
 from QVideo.lib.qvideosource import QVideoSource
 from QVideo.lib.qframerelay import QFrameRelay
 from QVideo.lib.videotypes import FrameInfo, Image
@@ -158,6 +159,8 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
 
     def _detach(self, source: QVideoSource) -> None:
         source.shapeChanged.disconnect(self.updateShape)
+        if isinstance(source, QFilterPipeline):
+            source.upstreamChanged.disconnect(self._scaleShape)
         self._relay = None
         self._fitTimer.stop()
 
@@ -166,6 +169,8 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         self._videoShape = None     # a new source fits the window at once
         self.updateShape(source.shape)
         source.shapeChanged.connect(self.updateShape)
+        if isinstance(source, QFilterPipeline):
+            source.upstreamChanged.connect(self._scaleShape)
         self._relay = QFrameRelay(source)
         self._relay.newFrame.connect(self.setImage)
 
@@ -496,11 +501,7 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
             return
         logger.debug(f'Resizing to {shape}')
         first = self._videoShape is None
-        self._videoShape = shape
-        self.updateGeometry()
-        widget = self
-        while (widget := widget.parentWidget()) is not None:
-            widget.updateGeometry()
+        self._setShape(shape)
         if first:
             self._fitToVideo()
             return
@@ -508,8 +509,29 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
         # at every step.  Resizing the window each time moves the controls
         # from under the pointer, so the video is scaled in the window as it
         # is, and the window is fitted when the changes have stopped.
-        self._showAll(shape.width(), shape.height())
         self._fitTimer.start()
+
+    @QtCore.Slot(QtCore.QSize)
+    def _scaleShape(self, shape: QtCore.QSize) -> None:
+        '''Show frames of another *shape* in the window as it is.
+
+        A pipeline that turns from the camera to a recording, and back,
+        leaves the window as the user has it.
+        '''
+        if self._videoShape is None:
+            self.updateShape(shape)
+        elif shape.width() > 0 and shape.height() > 0:
+            self._fitTimer.stop()   # a fit that waits is for the old source
+            self._setShape(shape)
+
+    def _setShape(self, shape: QtCore.QSize) -> None:
+        '''Take *shape* as that of the video, and show all of it.'''
+        self._videoShape = shape
+        self.updateGeometry()
+        widget = self
+        while (widget := widget.parentWidget()) is not None:
+            widget.updateGeometry()
+        self._showAll(shape.width(), shape.height())
 
     @QtCore.Slot()
     def _fitToVideo(self) -> None:

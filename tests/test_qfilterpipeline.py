@@ -16,6 +16,7 @@ from QVideo.lib.qfilterrack import QFilterRack
 from QVideo.lib.videofilter import VideoFilter
 from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import FrameInfo
+from QVideo.tests.signals import record
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -103,6 +104,18 @@ class PipelineTestCase(unittest.TestCase):
 
     def values(self):
         return [value for value, _ in self.out]
+
+
+class TestAnotherSource(PipelineTestCase):
+
+    def test_it_tells_the_shape_of_its_frames(self):
+        pipeline = self.make()
+        shapes = record(pipeline.upstreamChanged)
+        other = _Source()
+        other.shape = QtCore.QSize(8, 6)
+        pipeline.upstream = other
+        pipeline.upstream = None        # no frames, so no shape
+        self.assertEqual(shapes, [(QtCore.QSize(8, 6),)])
 
 
 class TestWithoutASource(unittest.TestCase):
@@ -574,6 +587,7 @@ from QVideo.lib import QFilterPipeline
 class Source(QtCore.QObject):
     newFrame = QtCore.Signal(np.ndarray, object)
     shapeChanged = QtCore.Signal(QtCore.QSize)
+    shape = QtCore.QSize(4, 4)
 
 
 def build():

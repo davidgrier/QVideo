@@ -105,6 +105,16 @@ class TestRecording(RecorderCase):
         self.recorder.stop()
         self.assertEqual(numbers, [(1,), (2,), (3,)])
 
+    def test_the_last_frames_are_counted_before_the_recording_ends(self):
+        said = []
+        self.recorder.frameNumber.connect(said.append)
+        self.recorder.recording.connect(said.append)
+        self.recorder.start('x.fake')
+        self.source.emit(5)
+        self.recorder.stop()        # before the event loop has run
+        QtTest.QTest.qWait(20)
+        self.assertEqual(said, [True, 5, False])
+
     def test_the_recording_ends_by_itself_with_the_last_frame(self):
         off = record(self.recorder.recording)
         self.recorder.start('x.fake', nframes=4)

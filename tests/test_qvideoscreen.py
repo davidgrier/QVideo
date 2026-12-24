@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtGui, QtWidgets
 from QVideo.tests.signals import record
 from QVideo.screens.qvideoscreen import QVideoScreen, _AUTO_EVERY
+from QVideo.lib.qfilterpipeline import QFilterPipeline
 from QVideo.lib.videotypes import FrameInfo
 
 
@@ -638,6 +639,69 @@ class TestFitToVideo(unittest.TestCase):
         min_w, min_h = mock_min.call_args[0]
         self.assertLessEqual(min_w, 640)
         self.assertLessEqual(min_h, 512)
+
+
+class _Source(QtCore.QObject):
+    '''Stands in for a QVideoSource.'''
+    newFrame = QtCore.Signal(np.ndarray, object)
+    shapeChanged = QtCore.Signal(QtCore.QSize)
+    fps = 30.
+
+
+class TestAPipelineThatTurnsToAnotherSource(unittest.TestCase):
+    '''The screen shows all of a recording that is larger or smaller than
+    the frames of the camera, and leaves the window alone.'''
+
+    def setUp(self):
+        self.camera = self.makeSource(64, 48)
+        self.pipeline = QFilterPipeline(self.camera)
+        self.addCleanup(self.pipeline.stop)
+        self.screen = make_screen()
+        self.addCleanup(self.screen.hide)
+        self.screen.source = self.pipeline
+        self.screen.resize(320, 240)
+        self.screen.show()
+
+    def makeSource(self, width, height):
+        source = _Source()
+        source.shape = QtCore.QSize(width, height)
+        return source
+
+    def assertShows(self, width, height):
+        x, y = self.screen.view.viewRange()
+        self.assertLessEqual(max(x[0], y[0]), 0.01)
+        self.assertGreaterEqual(x[1], width - 0.01)
+        self.assertGreaterEqual(y[1], height - 0.01)
+        self.assertTrue(abs(x[1] - x[0] - width) < 0.01
+                        or abs(y[1] - y[0] - height) < 0.01)
+
+    def test_the_whole_recording_is_shown_and_then_the_camera(self):
+        size = self.screen.size()
+        for source, shape in ((self.makeSource(200, 100), (200, 100)),
+                              (self.makeSource(20, 30), (20, 30)),
+                              (self.camera, (64, 48))):
+            self.pipeline.upstream = source
+            with self.subTest(shape=shape):
+                self.assertShows(*shape)
+                self.assertFalse(self.screen._fitTimer.isActive())
+                self.assertEqual(self.screen.size(), size)
+
+    def test_a_source_without_a_shape_changes_nothing(self):
+        self.pipeline.upstream = self.makeSource(0, 0)
+        self.assertShows(64, 48)
+
+    def test_the_first_shape_still_fits_the_window(self):
+        pipeline = QFilterPipeline(None)
+        self.addCleanup(pipeline.stop)
+        self.screen.source = pipeline
+        with patch.object(self.screen, '_fitToVideo') as fit:
+            pipeline.upstream = self.camera
+        fit.assert_called_once_with()
+
+    def test_a_screen_that_has_left_the_pipeline_is_not_told(self):
+        self.screen.source = self.camera
+        self.pipeline.upstream = self.makeSource(200, 100)
+        self.assertShows(64, 48)
 
 
 class TestUpdateShape(unittest.TestCase):

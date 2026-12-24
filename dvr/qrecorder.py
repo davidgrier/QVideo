@@ -126,6 +126,7 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._camera: QCamera | None = None
         self._notes: QChangeNotes | None = None
         self._nframes = 0
+        self._count = 0             # frames that were reported
         self._rate = 1.
         self._monitor = QBacklogMonitor(self)
         self._monitor.backlog.connect(self.backlog)
@@ -210,7 +211,8 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._writer = writer
         self._nframes, self._rate = writer.target, fps / nskip
         self._monitor.start(writer, fps, self.lagLimit, self.maxMemory)
-        writer.frameNumber.connect(self.frameNumber)
+        self._count = 0
+        writer.frameNumber.connect(self._counted)
         writer.finished.connect(self._writerFinished)
         self._pipelines, self._camera = trace(self._source)
         for pipeline in self._pipelines:    # before their filters are read
@@ -260,7 +262,7 @@ class QRecorder(FrameSink, QtCore.QObject):
         try:
             self._source.newFrame.disconnect(self._writer.write)
             self._source.newFrame.disconnect(self._monitor.check)
-            self._writer.frameNumber.disconnect(self.frameNumber)
+            self._writer.frameNumber.disconnect(self._counted)
             self._writer.finished.disconnect(self._writerFinished)
             lost = getattr(self._source, 'lost', None)
             if lost is not None:
@@ -275,6 +277,10 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._monitor.stop()
         self._shutdown.emit()  # queued behind the frames already captured
         self._thread.wait()
+        # What the writer said about the last frames is still in the queue
+        # of the event loop, and this is too late for it.
+        if self._writer.recorded > self._count:
+            self._counted(self._writer.recorded)
         self._thread = None
         failure = self._writer.failure
         if failure and failure != reason:
@@ -287,6 +293,13 @@ class QRecorder(FrameSink, QtCore.QObject):
         self._camera = None
         self._pipelines = []
         self.recording.emit(False)
+
+    @QtCore.Slot(int)
+    def _counted(self, number: int) -> None:
+        '''Report *number* frames, unless the recording has ended.'''
+        if self._thread is not None:
+            self._count = number
+            self.frameNumber.emit(number)
 
     @QtCore.Slot(str)
     def _writerFinished(self, reason: str) -> None:

@@ -21,14 +21,13 @@ trapping instrument on their own phones and tablets, through the web screen.
 `QWebScreen(source, access=False)` serves a view-only page to a group with
 one address, and encodes each frame once for all of them.
 
-QHOT has it (**File > Share Video**, with `maxWidth=800` and `framerate=10`).
+QHOT has it (**File > Share Video**, with `maxWidth=800` and `framerate=10`),
+and it shows the traps, because QHOT serves pictures of its screen.
 
 - [ ] Rehearse with several phones.  Expect 2 to 7 Mb/s for each, more for
       speckle and finer detail.  Check that phones on the Wi-Fi can reach
       the computer: guest networks often prevent it, and a router in the
       laboratory avoids that.
-- [ ] Then decide whether the students need to see the traps ("Overlays and
-      touch", [below](#web-screen)).
 
 ---
 
@@ -132,9 +131,9 @@ It is provisional (`docs/stability.rst`).  Open:
 - [ ] **Overlays and touch.**  The `overlays` list in the header can carry
       primitives (circle, cross, line, text) with an id, image coordinates
       and a flag for "draggable", in the message of the frame that they
-      belong to; the page sends pointer events back.  Showing the traps
-      serves the field trips; pointer events are for a touch interface to
-      the traps, which is only an idea so far.  They move a laser, so they need
+      belong to; the page sends pointer events back.  This is for a touch
+      interface to the traps, which is only an idea so far; visitors who
+      watch see the traps without it.  The events move a laser, so they need
       pairing and https.  The traps, their limits and the adapter that turns
       them into primitives belong in QHOT.
 - [ ] **Bandwidth.**  JPEG at 1280 by 1024 takes about 31 Mb/s at 30 frames

@@ -1,6 +1,6 @@
 '''Live video display widget with mouse-aware graphical overlay support.'''
 import logging
-from typing import Any, cast
+from typing import cast
 
 import numpy as np
 from qtpy import QtCore, QtGui, QtWidgets
@@ -420,11 +420,9 @@ class QVideoScreen(FrameSink, GraphicsLayoutWidget):
             return np.empty((0, 0, 3), dtype=np.uint8)
         qimage = pixmap.toImage().convertToFormat(
             ImageFormat.Format_RGBA8888)
-        w, h = qimage.width(), qimage.height()
-        ptr = cast(Any, qimage.bits())
-        if hasattr(ptr, 'setsize'):
-            ptr.setsize(h * w * 4)
-        scene = np.frombuffer(ptr, np.uint8).reshape(h, w, 4)
+        scene = cast(np.ndarray,
+                     pg.functions.ndarray_from_qimage(qimage))
+        h, w = scene.shape[:2]
         # H.264 cannot encode an odd number of pixels
         return scene[:h // 2 * 2, :w // 2 * 2, :3].copy()
 

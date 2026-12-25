@@ -157,4 +157,8 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
   bring frameworks with them.  Look again when an application needs code that
   works with any device, or when the same bug is fixed in both projects
   repeatedly.
+- **No `pyqtgraph.configfile`** (2026-12-25).  It passes each value in the
+  file to `eval()`, so reading a file can run code, it writes NumPy scalars,
+  `inf` and `nan` that it cannot read back, and it overwrites a file in place.
+  What an application remembers goes into `QSettings` (`lib/_settings.py`).
 - **`dnn.py` stays in `lib/`** until a second user suggests a better home.

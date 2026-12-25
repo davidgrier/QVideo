@@ -71,7 +71,7 @@ Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 | `picamera` | Raspberry Pi cameras |
 | `dvr` | HDF5 recording |
 | `av` | Faster lossless AVI and MKV recording, with 16 bit gray |
-| `trackpy`, `yolo` | The overlays (`overlays` installs both) |
+| `trackpy` | The particle-tracking overlay |
 | `jupyter` | Controls and live video in a notebook |
 | `stream` | Video in a web browser or on a tablet |
 
@@ -204,9 +204,9 @@ builds one without a window.
 
 ## Overlays
 
-Overlays render analysis results directly on the live `QVideoScreen`.  Each
-needs its own extra: `trackpy`, `yolo` (an ONNX model run by OpenCV, with no
-PyTorch), or `overlays` for both.
+Overlays render analysis results directly on the live `QVideoScreen`.
+Particle tracking needs the `trackpy` extra.  Object detection needs no extra,
+only an ONNX model, which OpenCV runs with no PyTorch.
 
 | Overlay | Class | Description |
 |---------|-------|-------------|

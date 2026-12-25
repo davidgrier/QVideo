@@ -24,11 +24,6 @@ from QVideo.lib.dnn import DNN, letterbox, prepare
 from QVideo.lib.videotypes import Image
 import numpy as np
 
-try:
-    import pandas as pd
-except ImportError:
-    pd = None
-
 
 __all__ = ['QYoloOverlay', 'QYoloWidget', 'decode', 'COCO_NAMES']
 
@@ -49,6 +44,13 @@ COCO_NAMES = (
     'laptop', 'mouse', 'remote', 'keyboard', 'cell phone', 'microwave',
     'oven', 'toaster', 'sink', 'refrigerator', 'book', 'clock', 'vase',
     'scissors', 'teddy bear', 'hair drier', 'toothbrush')
+
+
+#: The fields of a detection.
+_DETECTION = np.dtype([('x1', np.float32), ('y1', np.float32),
+                       ('x2', np.float32), ('y2', np.float32),
+                       ('confidence', np.float32), ('class', np.int64),
+                       ('label', object)])
 
 
 def decode(output: np.ndarray,
@@ -145,8 +147,6 @@ class _YoloWorker(QtCore.QObject):
 
     Raises
     ------
-    ImportError
-        If pandas is not installed.
     ValueError
         If *model_name* is a ``.pt`` file, which OpenCV cannot read.
     FileNotFoundError
@@ -155,9 +155,11 @@ class _YoloWorker(QtCore.QObject):
     Signals
     -------
     newData(object)
-        Emitted after each detection with a :class:`pandas.DataFrame`
-        containing columns ``x1``, ``y1``, ``x2``, ``y2``,
-        ``confidence``, ``class``, and ``label``.
+        Emitted after each detection with a structured
+        :class:`numpy.ndarray` that has an element for each object and
+        the fields ``x1``, ``y1``, ``x2``, ``y2``, ``confidence``,
+        ``class``, and ``label``: ``data['x1']`` is an array, and
+        ``pandas.DataFrame(data)`` makes a table.
         ``None`` when no objects are detected.
     '''
 
@@ -172,11 +174,6 @@ class _YoloWorker(QtCore.QObject):
                  imgsz: int = 640,
                  names: Sequence[str] | None = None) -> None:
         super().__init__()
-        if pd is None:
-            raise ImportError(
-                'pandas is required for QYoloWidget.'
-                '\n\tInstall it with: pip install pandas'
-                '\n\tor: pip install "QVideo[overlays]"')
         if str(model_name).lower().endswith('.pt'):
             raise ValueError(
                 f'{str(model_name)!r} is a PyTorch file, which OpenCV '
@@ -228,16 +225,15 @@ class _YoloWorker(QtCore.QObject):
 
     @staticmethod
     def _features(xyxy, conf, cls, labels):
-        '''Return the detections as a table.'''
-        return pd.DataFrame({
-            'x1': xyxy[:, 0],
-            'y1': xyxy[:, 1],
-            'x2': xyxy[:, 2],
-            'y2': xyxy[:, 3],
-            'confidence': conf,
-            'class': cls,
-            'label': labels,
-        })
+        '''Return the detections as a structured array.'''
+        features = np.empty(len(conf), _DETECTION)
+        for name, corner in zip(('x1', 'y1', 'x2', 'y2'), xyxy.T,
+                                strict=True):
+            features[name] = corner
+        features['confidence'] = conf
+        features['class'] = cls
+        features['label'] = labels
+        return features
 
 
 class QYoloOverlay(pg.GraphicsObject):
@@ -283,30 +279,32 @@ class QYoloOverlay(pg.GraphicsObject):
         if self._features is None or len(self._features) == 0:
             return
         painter.setPen(self._pen)
-        for _, row in self._features.iterrows():
-            painter.drawRect(QtCore.QRectF(
-                row['x1'], row['y1'],
-                row['x2'] - row['x1'],
-                row['y2'] - row['y1']))
+        boxes = [QtCore.QRectF(QtCore.QPointF(x1, y1),
+                               QtCore.QPointF(x2, y2))
+                 for x1, y1, x2, y2 in
+                 self._features[['x1', 'y1', 'x2', 'y2']].tolist()]
+        for box in boxes:
+            painter.drawRect(box)
         if self._labels:
-            for _, row in self._features.iterrows():
-                self._paintLabel(painter, row)
+            for box, label in zip(boxes, self._features['label'],
+                                  strict=True):
+                self._paintLabel(painter, box, str(label))
 
-    def _paintLabel(self, painter: QtGui.QPainter, row) -> None:
-        '''Draw the label of the box *row* above its upper left corner.
+    def _paintLabel(self, painter: QtGui.QPainter,
+                    box: QtCore.QRectF, text: str) -> None:
+        '''Draw the label *text* above the upper left corner of *box*.
 
         The text keeps its size on the screen as the video is zoomed, so the
         painter is scaled back to pixels of the screen.  The tab goes inside
         the box if there is no room above it.
         '''
-        text = str(row['label'])
         transform = painter.worldTransform()
         sx, sy = transform.m11(), transform.m22()
         if not (sx and sy):
             return
-        top = row['y1'] if sy > 0 else row['y2']   # the edge at the top
+        top = box.top() if sy > 0 else box.bottom()   # the edge at the top
         painter.save()
-        painter.translate(row['x1'], top)
+        painter.translate(box.left(), top)
         painter.scale(1 / sx, 1 / sy)       # pixels of the screen, y down
         font = painter.font()
         font.setPixelSize(self.labelSize)
@@ -315,7 +313,7 @@ class QYoloOverlay(pg.GraphicsObject):
         width = metrics.horizontalAdvance(text) + 6
         height = metrics.height() + 2
         y = -height
-        if transform.map(QtCore.QPointF(row['x1'], top)).y() < height:
+        if transform.map(QtCore.QPointF(box.left(), top)).y() < height:
             y = 0.                          # no room above: inside the box
         tab = QtCore.QRectF(0, y, width, height)
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
@@ -327,14 +325,14 @@ class QYoloOverlay(pg.GraphicsObject):
 
     @QtCore.Slot(object)
     def setFeatures(self, features) -> None:
-        '''Update bounding boxes from a YOLO detections DataFrame.
+        '''Update bounding boxes from the detections of a worker.
 
         Parameters
         ----------
-        features : pandas.DataFrame or None
-            DataFrame with ``x1``, ``y1``, ``x2``, ``y2`` and ``label``
-            columns returned by :class:`_YoloWorker`.  ``None`` or empty
-            clears the overlay.
+        features : numpy.ndarray or None
+            Structured array with the fields ``x1``, ``y1``, ``x2``,
+            ``y2`` and ``label``, as :class:`_YoloWorker` emits it.
+            ``None`` or empty clears the overlay.
         '''
         self._features = features
         self.update()

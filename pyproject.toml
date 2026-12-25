@@ -54,8 +54,7 @@ circletransform = ["dgimage>=0.2.0"]
 # numba is not imported by QVideo: trackpy uses it, and finds features
 # about five times faster with it
 trackpy  = ["trackpy", "pandas", "numba"]
-yolo     = ["pandas"]
-overlays = ["QVideo[trackpy,yolo]"]
+overlays = ["QVideo[trackpy]"]
 # GenICam cameras: viva-genicam, which needs no vendor SDK
 genicam  = ["QVideo[viva]"]
 viva     = ["viva-genicam"]
@@ -69,7 +68,7 @@ test     = ["QVideo[av,circletransform,dvr,jupyter,stream,trackpy,viva]", "pytes
 dev-pyqt5 = ["QVideo[test]", "PyQt5!=5.15.12", "PyQt5-sip"]
 dev-pyqt6 = ["QVideo[test]", "PyQt6"]
 dev-pyside6 = ["QVideo[test]", "PySide6>=6.7"]
-dev       = ["QVideo[test,yolo]", "PyQt5!=5.15.12", "PyQt5-sip"]
+dev       = ["QVideo[test]", "PyQt5!=5.15.12", "PyQt5-sip"]
 docs     = ["pydata-sphinx-theme", "sphinx", "sphinx-autodoc-typehints", "PyQt5!=5.15.12", "aiohttp", "segno"]
 
 [tool.setuptools]
@@ -185,7 +184,7 @@ omit = [
 
 [tool.coverage.report]
 # A floor under the measured 96%, to make a regression visible.  CI checks
-# it in one job (Python 3.12, PyQt6, with the YOLO extras); the other jobs
+# it in one job (Python 3.12, PyQt6); the other jobs
 # do not measure coverage.
 fail_under = 95
 exclude_lines = [

@@ -15,11 +15,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   is several times faster.  They round to the nearest count, where they
   truncated.  With `scale=False` they return the ratio as `float32`, as
   documented, where they returned `uint8`.
+- `QYoloWidget` no longer needs pandas, nor any extra.  `newData` emits a
+  NumPy structured array where it emitted a `DataFrame`: `data['x1']` and
+  `len(data)` work as before, `pandas.DataFrame(data)` gives the old table
+  back.  `QYoloOverlay.setFeatures` takes such an array.
 
 ### Removed
 
 - The `opencv` extra.  Nothing used the package that it installed: the names
   of USB cameras come from Qt.
+- The `yolo` extra, which installed only pandas.
 
 ### Fixed
 

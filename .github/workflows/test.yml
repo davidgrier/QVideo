@@ -38,7 +38,7 @@ jobs:
       - run: pyright
 
   test:
-    name: Python ${{ matrix.python-version }} / ${{ matrix.qt }}${{ matrix.extras }}
+    name: Python ${{ matrix.python-version }} / ${{ matrix.qt }}
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -50,10 +50,10 @@ jobs:
         python-version: ["3.11", "3.14"]
         qt: ["pyqt6"]
         include:
-          # One job also installs the YOLO extra and measures coverage.
+          # One job also measures coverage.
           - python-version: "3.12"
             qt: "pyqt6"
-            extras: ",yolo"
+            coverage: true
           # PyQt5 on the oldest supported Python.  The experimental
           # combinations (Python 3.15, PySide6, Windows) and the
           # intermediate Pythons run weekly in experimental.yml.
@@ -78,7 +78,7 @@ jobs:
             libxkbcommon0
 
       - name: Install package and test dependencies
-        run: pip install -e ".[dev-${{ matrix.qt }}${{ matrix.extras }}]"
+        run: pip install -e ".[dev-${{ matrix.qt }}]"
 
       # -X faulthandler prints the Python stack of a segfault, but the stack
       # of the crash of 2026-11-13 was "<invalid frame>" (3.13 with PyQt6, 26%
@@ -86,10 +86,10 @@ jobs:
       # 27%).  -v prints the name of each test before it runs, so that the log
       # ends with the test that crashed.
       - name: Run tests
-        if: matrix.extras != ',yolo'
+        if: ${{ !matrix.coverage }}
         run: python -X faulthandler -m pytest --tb=short -v
 
       # One job measures coverage; pyproject.toml sets the floor.
       - name: Run tests with coverage
-        if: matrix.extras == ',yolo'
+        if: matrix.coverage
         run: python -m pytest --tb=short -q --cov --cov-report=term

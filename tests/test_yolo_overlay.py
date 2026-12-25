@@ -4,14 +4,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 import numpy as np
-import pandas as pd
 from qtpy import QtCore, QtWidgets
 
 
 app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 from QVideo.tests.signals import record
-import QVideo.overlays.yolo as _mod
 from QVideo.overlays.yolo import (
     _YoloWorker, QYoloOverlay, QYoloWidget, decode, COCO_NAMES,
 )
@@ -26,16 +24,10 @@ def _make_frame() -> np.ndarray:
     return np.zeros((64, 64, 3), dtype=np.uint8)
 
 
-def _make_features(n: int = 2) -> pd.DataFrame:
-    return pd.DataFrame({
-        'x1': [10., 30.],
-        'y1': [10., 30.],
-        'x2': [20., 50.],
-        'y2': [20., 50.],
-        'confidence': [0.9, 0.7],
-        'class': [0, 1],
-        'label': ['cat', 'dog'],
-    })[:n]
+def _make_features(n: int = 2) -> np.ndarray:
+    return _YoloWorker._features(
+        np.array([[10., 10., 20., 20.], [30., 30., 50., 50.]])[:n],
+        [0.9, 0.7][:n], [0, 1][:n], ['cat', 'dog'][:n])
 
 
 class MockSource(QtCore.QObject):
@@ -68,11 +60,6 @@ class TestYoloWorkerInit(unittest.TestCase):
         self.assertIsInstance(worker.model, DNN)
         self.assertEqual(worker.model.size, (64, 64))
 
-    def test_raises_when_pandas_missing(self):
-        with patch.object(_mod, 'pd', None):
-            with self.assertRaises(ImportError):
-                _YoloWorker(model_name=_path, imgsz=64)
-
     def test_a_missing_file_raises_and_says_what_to_do(self):
         with self.assertRaises(FileNotFoundError) as caught:
             _YoloWorker(model_name='nothing.onnx')
@@ -88,15 +75,15 @@ class TestYoloWorkerInit(unittest.TestCase):
         with self.assertRaises(TypeError):
             _YoloWorker(model_name=_path, backend='opencv')
 
-    def test_importing_the_module_does_not_import_ultralytics(self):
+    def test_importing_the_module_needs_no_optional_package(self):
         import subprocess
         import sys
         code = ('import sys\n'
                 'import QVideo.overlays.yolo\n'
-                'print("ultralytics" in sys.modules)')
+                'print({"ultralytics", "pandas"} & set(sys.modules))')
         done = subprocess.run([sys.executable, '-c', code],
                               capture_output=True, text=True, timeout=120)
-        self.assertEqual(done.stdout.strip(), 'False', done.stderr)
+        self.assertEqual(done.stdout.strip(), 'set()', done.stderr)
 
 
 class TestYoloWorkerFailures(unittest.TestCase):
@@ -157,9 +144,8 @@ def _render(overlay, size=(200, 100), shape=(100, 200)):
 
 
 def _one_box():
-    return pd.DataFrame({'x1': [50.], 'y1': [50.], 'x2': [150.],
-                         'y2': [90.], 'confidence': [0.9], 'class': [0],
-                         'label': ['cat']})
+    return _YoloWorker._features(np.array([[50., 50., 150., 90.]]),
+                                 [0.9], [0], ['cat'])
 
 
 class TestQYoloOverlayLabels(unittest.TestCase):
@@ -190,12 +176,21 @@ class TestQYoloOverlayLabels(unittest.TestCase):
 
     def test_the_label_goes_inside_a_box_at_the_top_edge(self):
         box = _one_box()
-        box[['y1', 'y2']] = (2., 40.)
+        box['y1'], box['y2'] = 2., 40.
         overlay = QYoloOverlay()
         overlay.setFeatures(box)
         pixels = _render(overlay)
         inside = pixels[4:14, 52:58]
         self.assertTrue((inside[..., 1] > 0).any())
+
+    def test_every_box_is_drawn(self):
+        overlay = QYoloOverlay(labels=False)
+        overlay.setFeatures(_make_features(2))
+        pixels = _render(overlay)
+        for corner in (10, 20, 30, 50):
+            with self.subTest(corner=corner):
+                near = pixels[corner - 1:corner + 1, corner - 1:corner + 1]
+                self.assertTrue((near[..., 1] > 0).any())
 
     def test_painting_with_no_detections_is_harmless(self):
         overlay = QYoloOverlay()
@@ -327,12 +322,12 @@ class TestOpenCVWorker(unittest.TestCase):
         spy = record(worker.newData)
         with patch.object(DNN, 'forward', return_value=[out]):
             worker.process(image)
-        df = spy[0][0]
-        self.assertEqual(list(df.columns), ['x1', 'y1', 'x2', 'y2',
-                                            'confidence', 'class', 'label'])
-        self.assertEqual(df[['x1', 'y1', 'x2', 'y2']].values.tolist(),
-                         [[48., 16., 80., 48.]])
-        self.assertEqual(df['class'].tolist(), [0])
+        data = spy[0][0]
+        self.assertEqual(data.dtype.names, ('x1', 'y1', 'x2', 'y2',
+                                            'confidence', 'class', 'label'))
+        self.assertEqual(data[['x1', 'y1', 'x2', 'y2']].tolist(),
+                         [(48., 16., 80., 48.)])
+        self.assertEqual(data['class'].tolist(), [0])
 
     def test_no_detection_emits_none(self):
         worker = self._worker()

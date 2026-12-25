@@ -16,6 +16,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   truncated.  With `scale=False` they return the ratio as `float32`, as
   documented, where they returned `uint8`.
 
+### Removed
+
+- The `opencv` extra.  Nothing used the package that it installed: the names
+  of USB cameras come from Qt.
+
 ### Fixed
 
 - A pixel that `Normalize`, `SmoothNormalize` or `SampleHold` makes brighter

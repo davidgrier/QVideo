@@ -20,7 +20,7 @@ Which backend to use
      - ``QVideo[genicam]``
    * - USB webcam
      - ``-c``
-     - Nothing more.  ``QVideo[opencv]`` adds the names of the cameras.
+     - Nothing more
    * - Raspberry Pi camera module
      - ``-p``
      - ``QVideo[picamera]``; on Raspberry Pi OS ``picamera2`` is already

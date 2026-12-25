@@ -69,7 +69,6 @@ Replace `python3-pyqt6` with `python3-pyqt5` if you prefer PyQt5.
 | `genicam` | GenICam cameras (USB3 Vision and GigE Vision), with no vendor SDK |
 | `harvesters` | GenICam cameras through the driver of their vendor ([not available yet](https://qvideo.readthedocs.io/en/latest/compatibility.html)) |
 | `picamera` | Raspberry Pi cameras |
-| `opencv` | The names of USB cameras |
 | `dvr` | HDF5 recording |
 | `av` | Faster lossless AVI and MKV recording, with 16 bit gray |
 | `trackpy`, `yolo` | The overlays (`overlays` installs both) |

@@ -2,6 +2,7 @@
 from QVideo.filters.median import Median
 from QVideo.filters.momedian import MoMedian
 from QVideo.lib.videotypes import Image
+import cv2
 import numpy as np
 
 
@@ -23,14 +24,17 @@ class _NormalizeMixin:
         Positional arguments forwarded to the median base class.
     scale : bool
         If ``True`` the normalized result is multiplied by *mean* and
-        cast to ``uint8``.  If ``False`` the raw floating-point ratio
-        is returned.  Default: ``True``.
+        has the type of the frame; a pixel that would be brighter than
+        white is white.  If ``False`` the raw ratio is returned as
+        ``float32``.  Default: ``True``.
     mean : float
-        Target mean value used when *scale* is ``True``.
+        Target mean value used when *scale* is ``True``, on a scale
+        from 0 to 255 whatever the depth of the frame.
         Default: ``100.0``.
     darkcount : int
         Constant offset subtracted from each frame before processing,
-        representing the camera dark-count level.  Default: ``0``.
+        representing the camera dark-count level.  A pixel that is
+        darker than this becomes zero.  Default: ``0``.
     **kwargs :
         Keyword arguments forwarded to the median base class.
 
@@ -56,6 +60,11 @@ class _NormalizeMixin:
         self.darkcount = darkcount
         self._fg: Image | None = None
 
+    def _subtractDark(self, image: Image) -> Image:
+        '''Return a copy of *image* less *darkcount*, but not below 0.'''
+        # OpenCV applies a plain number to the first channel only
+        return cv2.subtract(image, (self.darkcount,) * 4)
+
     def add(self, image: Image) -> None:
         '''Incorporate a new frame into the background estimate.
 
@@ -69,7 +78,7 @@ class _NormalizeMixin:
         image : Image
             Input frame.
         '''
-        image = image - self.darkcount
+        image = self._subtractDark(image)
         super().add(image)
         self._fg = image
 
@@ -78,8 +87,8 @@ class _NormalizeMixin:
 
         Divides the stored foreground by the current median background
         estimate.  Pixels where the background is zero are set to zero.
-        If *scale* is ``True`` the result is multiplied by *mean* and
-        returned as ``uint8``.
+        If *scale* is ``True`` the result is multiplied by *mean*,
+        limited to white and returned in the type of the frame.
 
         Returns
         -------
@@ -94,16 +103,18 @@ class _NormalizeMixin:
         if self._fg is None:
             raise RuntimeError('get() called before add()')
         bg = super().get()
-        zero = bg == 0
-        result = np.divide(self._fg, bg + zero, dtype=np.float32)
-        result[zero] = 0
-        if self.scale:
-            result = self.mean * result
-            if self._fg.dtype == np.uint16:
-                white = self.bounds(self._fg)[1]
-                return np.clip(result * (white / 255.), 0, white).astype(
-                    np.uint16)
-        return result.astype(np.uint8)
+        if not self.scale:
+            zero = bg == 0
+            result = np.divide(self._fg, bg + zero, dtype=np.float32)
+            result[zero] = 0
+            return result
+        # cv2.divide of integers saturates, and gives 0 where bg is 0
+        if self._fg.dtype == np.uint16:
+            white = self.bounds(self._fg)[1]
+            result = cv2.divide(self._fg, bg, scale=self.mean * white / 255.,
+                                dtype=cv2.CV_16U)
+            return np.minimum(result, np.uint16(white))
+        return cv2.divide(self._fg, bg, scale=self.mean, dtype=cv2.CV_8U)
 
 
 class Normalize(_NormalizeMixin, Median):

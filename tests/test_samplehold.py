@@ -65,6 +65,18 @@ class TestSampleHold(unittest.TestCase):
         result = f.get()
         np.testing.assert_array_equal(result, _FRAME)
 
+    def test_a_dark_pixel_is_raw_during_accumulation(self):
+        f = make_filter(order=1, darkcount=10)
+        dim = np.full(_SHAPE, 5, dtype=np.uint8)
+        np.testing.assert_array_equal(f(dim), dim)
+
+    def test_out_of_range_pixels_saturate_in_the_hold(self):
+        f = make_filter(order=1, darkcount=10)
+        for _ in range(3):
+            f.add(np.full(_SHAPE, 60, dtype=np.uint8))
+        self.assertTrue((f(np.full(_SHAPE, 5, np.uint8)) == 0).all())
+        self.assertTrue((f(np.full(_SHAPE, 210, np.uint8)) == 255).all())
+
     def test_get_before_add_returns_none(self):
         f = make_filter(order=1)
         self.assertIsNone(f.get())

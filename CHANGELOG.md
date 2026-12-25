@@ -9,6 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `Normalize`, `SmoothNormalize` and `SampleHold` divide with OpenCV, which
+  is several times faster.  They round to the nearest count, where they
+  truncated.  With `scale=False` they return the ratio as `float32`, as
+  documented, where they returned `uint8`.
+
+### Fixed
+
+- A pixel that `Normalize`, `SmoothNormalize` or `SampleHold` makes brighter
+  than white is white in an 8 bit frame, where it wrapped around and was
+  dark.  A pixel below `darkcount` is black, where it was bright.
+
 ## [4.38.0] — 2026-12-24
 
 ### Added

@@ -4,7 +4,6 @@ from QVideo.filters.median import Median
 from QVideo.filters.normalize import Normalize
 from QVideo.lib.qvideofilter import QVideoFilter
 from QVideo.lib.videotypes import Image
-import numpy as np
 
 
 __all__ = ['SampleHold', 'QSampleHold']
@@ -57,7 +56,7 @@ class SampleHold(Normalize):
         '''Return the current filter output.
 
         While the background is still being accumulated, returns the
-        raw (dark-count-corrected) frame so the display stays live.
+        raw frame so the display stays live.
         Once accumulation is complete, returns the normalized frame.
 
         Returns
@@ -67,11 +66,7 @@ class SampleHold(Normalize):
             or ``None`` if called before the first :meth:`add`.
         '''
         if self._count > 0:
-            if self._fg is None:
-                return None
-            top = self.bounds(self._fg)[1]
-            return np.clip(self._fg + self.darkcount, 0, top).astype(
-                self._fg.dtype)
+            return self.data
         return super().get()
 
     def add(self, image: Image) -> None:
@@ -92,11 +87,12 @@ class SampleHold(Normalize):
         '''
         if image.shape != self.shape:
             self.reset()
+        self.data = image
         if self._count > 0:
             super().add(image)
             self._count -= 1
         else:
-            self._fg = image - self.darkcount
+            self._fg = self._subtractDark(image)
 
 
 class QSampleHold(QVideoFilter):

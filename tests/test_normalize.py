@@ -92,12 +92,12 @@ class TestNormalize(unittest.TestCase):
 
 
 def reference_normalize(fg, bg, scale, mean):
-    '''The original masked-divide implementation.'''
-    result = np.zeros_like(fg, dtype=np.float32)
+    '''A masked divide in floating point.'''
+    result = np.zeros(fg.shape)
     np.divide(fg, bg, out=result, where=(bg != 0))
     if scale:
-        result = mean * result
-    return result.astype(np.uint8)
+        return np.clip(np.rint(mean * result), 0, 255).astype(np.uint8)
+    return result.astype(np.float32)
 
 
 class TestNormalizeMatchesReference(unittest.TestCase):
@@ -124,8 +124,9 @@ class TestNormalizeMatchesReference(unittest.TestCase):
         f._fg = fg
         with unittest.mock.patch.object(Median, 'get', return_value=bg):
             result = f.get()
-        np.testing.assert_array_equal(
-            result, reference_normalize(fg, bg, False, 1.))
+        self.assertEqual(result.dtype, np.float32)
+        np.testing.assert_allclose(
+            result, reference_normalize(fg, bg, False, 1.), rtol=1e-6)
 
     def test_zero_background_gives_zero_output(self):
         fg = np.full((4, 4), 50, dtype=np.uint8)
@@ -142,6 +143,43 @@ class TestNormalizeMatchesReference(unittest.TestCase):
         f._fg = fg
         with unittest.mock.patch.object(Median, 'get', return_value=bg):
             self.assertTrue((f.get() == 2).all())
+
+
+class TestSaturation(unittest.TestCase):
+
+    '''A value out of range is limited; it does not wrap around.'''
+
+    def normalize(self, bg, fg, dtype=np.uint8, levels=None, **kwargs):
+        shape = (4, 6, 3)
+        f = make_normalize(**kwargs)
+        f.levels = levels
+        for _ in range(3):
+            f.add(np.full(shape, bg, dtype=dtype))
+        result = f(np.full(shape, fg, dtype=dtype))
+        self.assertEqual(result.dtype, dtype)
+        self.assertEqual(result.min(), result.max())
+        return int(result[0, 0, 0])
+
+    def test_a_bright_pixel_is_white(self):
+        for bg, fg in ((50, 130), (50, 200), (20, 255), (1, 255)):
+            with self.subTest(bg=bg, fg=fg):
+                self.assertEqual(self.normalize(bg, fg), 255)
+
+    def test_a_bright_16_bit_pixel_is_at_the_white_level(self):
+        for white in (4095, 65535):
+            with self.subTest(white=white):
+                self.assertEqual(
+                    self.normalize(10, 4000, np.uint16, (0., float(white))),
+                    white)
+
+    def test_a_pixel_below_the_dark_count_is_black(self):
+        for dtype in (np.uint8, np.uint16):
+            with self.subTest(dtype=dtype.__name__):
+                self.assertEqual(
+                    self.normalize(50, 5, dtype, darkcount=10), 0)
+
+    def test_the_dark_count_is_subtracted_from_every_channel(self):
+        self.assertEqual(self.normalize(50, 30, darkcount=10), 50)
 
 
 class TestSmoothNormalize(unittest.TestCase):

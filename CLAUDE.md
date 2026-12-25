@@ -61,8 +61,11 @@ metadata that `importlib.metadata` serves (version, dependencies) is a
 snapshot of `pyproject.toml`.  Run the command again in each development
 environment after changing the version, the dependencies or the package
 list; `pip uninstall` cannot remove an old install while a stale
-`QVideo.egg-info` is in the repository directory, so delete the old
-`qvideo-*.dist-info` entries from `site-packages` by hand.
+`QVideo.egg-info` is in the repository directory, so delete what the old
+versions left in `site-packages` by hand: `qvideo-*.dist-info`,
+`__editable__.qvideo-*.pth` and `__editable___qvideo_*_finder.py`.  Keep the
+three of the current version.  The last two run whenever Python starts, and
+can make a module that was moved or deleted seem to exist.
 
 Release steps:
 

@@ -1,7 +1,8 @@
 '''Graphical overlays for :class:`~QVideo.screens.qvideoscreen.QVideoScreen`.
 
-Each overlay depends on its own optional packages, so the submodules are
-imported on first use rather than when the package is imported.
+An overlay may depend on optional packages, as the trackpy overlay does, so
+the submodules are imported on first use rather than when the package is
+imported.
 '''
 from importlib import import_module
 

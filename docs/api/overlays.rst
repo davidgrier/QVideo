@@ -21,7 +21,9 @@ each video frame using the `trackpy <https://soft-matter.github.io/trackpy/>`_
 library, which implements the Crocker–Grier algorithm [CG96]_.  Detected
 positions are rendered in real time as a scatter-plot overlay by
 :class:`~QVideo.overlays.trackpy.QTrackpyOverlay`.  Particle diameter and
-minimum separation are adjustable from the widget.
+minimum separation are adjustable from the widget.  It needs the ``trackpy``
+extra, and ``newData`` emits the table that ``trackpy.locate`` returns, a
+``pandas.DataFrame``.
 
 .. [CG96] J.C. Crocker and D.G. Grier, "Methods of digital video microscopy
    for colloidal studies", *Journal of Colloid and Interface Science*,
@@ -49,6 +51,19 @@ QVideo: there is no ``torch`` and no ``ultralytics`` to install.  The
 ``.pt`` file is refused, with a message that says how to export it::
 
     widget = QYoloWidget(parent, model_name='yolo11n.onnx')
+
+*The results.*  ``newData`` emits a NumPy structured array with one element
+for each object, or ``None`` if there are none.  Its fields are the corners of
+the box in pixels of the frame, the confidence, and the number and name of the
+class::
+
+    @QtCore.Slot(object)
+    def report(self, data):
+        if data is not None:
+            for label, x1, y1 in data[['label', 'x1', 'y1']]:
+                print(f'{label} at {x1:.0f}, {y1:.0f}')
+
+If you have pandas, ``pandas.DataFrame(data)`` makes a table of it.
 
 *Preparing an ONNX file.*  QVideo does not ship a model.  Ultralytics
 licenses its pretrained weights, and files exported from them, under the

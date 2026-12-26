@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.40.0] — 2026-12-25
+
 ### Added
 
 - `Camera()` shows live video in a script or an IDE, as it does in a notebook:

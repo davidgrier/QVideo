@@ -17,6 +17,11 @@ browser.
 
 <img src="https://raw.githubusercontent.com/davidgrier/QVideo/main/docs/dvrdemo.png" width="75%" alt="QVideo interface demo">
 
+QVideo serves two kinds of work: building vision applications for research and
+engineering, and teaching and learning machine vision by trying out ideas with
+a few lines of Python.  Both use the same cameras and filters, so an idea that
+works can grow into an application.
+
 ## Features
 
 - **One interface for every camera.**  GenICam cameras of any vendor, webcams

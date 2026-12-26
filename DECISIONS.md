@@ -7,6 +7,23 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 
 ## Scope
 
+- **One framework, two ways in** (2026-12-25).  QVideo is for building vision
+  applications for research and engineering, and for learning machine vision
+  by trying out ideas.  Both use the same cameras, filters and threads.  These
+  principles keep them together:
+  - **The simple way in is thin.**  `Camera()` and `Filter()` give access to
+    what the framework does.  What a beginner needs and the framework lacks
+    goes into the framework, if it belongs there.
+  - **Nothing has to be unlearned.**  A function that works on live video
+    works in a filter, and the filter works in an application.
+  - **The simple way is not a lesser one.**  It gives the same frames, and it
+    reports a failure as plainly.
+  - **QVideo can be used to teach machine vision.**  What makes it good for
+    research makes it good for teaching: real cameras, live results and
+    filters that can be combined.
+  - **Science comes first.**  No feature is added for teaching at the expense
+    of scientific functionality: not its accuracy, its speed, or the clarity
+    of the interface that applications are built on.
 - **Imaging only.**  Instruments that are not cameras belong in QInstrument.
 - **Video first.**  A still image is an addition (hotkeys and an API), so the
   camcorder window has no button for it, and none for sharing with a tablet:

@@ -778,6 +778,16 @@ class TestRead(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIsNone(frame)
 
+    def test_a_format_that_harvesters_cannot_decode_is_named(self):
+        cam, _, device = make_camera()
+        buf = device.fetch.return_value.__enter__.return_value
+        buf.payload.components = [None]
+        with (patch.object(cam, 'get', return_value='YUV444Packed'),
+              self.assertLogs('QVideo.cameras.Genicam._camera',
+                              level='WARNING') as logs):
+            self.assertEqual(cam.read(), (False, None))
+        self.assertIn('YUV444Packed', logs.output[0])
+
     def test_returns_false_none_on_empty_payload(self):
         device = _make_device()
         buf = MagicMock()
@@ -944,6 +954,17 @@ class TestSet(unittest.TestCase):
         device.start.reset_mock()
         cam.set('Width', 640)
         device.stop.assert_called_once()
+        device.start.assert_called_once()
+
+    def test_a_refused_protected_feature_restarts_the_camera(self):
+        cam, _, device = make_camera()
+        cam._protected = {'PixelFormat'}
+        feature = _make_feature(_IInteger, name='PixelFormat')
+        device.start.reset_mock()
+        nodes = sys.modules['QVideo.cameras.Genicam._nodes']
+        with (patch.object(nodes, 'write', side_effect=RuntimeError),
+              self.assertRaises(RuntimeError)):
+            cam._makeSetter(feature, 'PixelFormat')('BayerGR8')
         device.start.assert_called_once()
 
     def test_set_warns_when_feature_becomes_readonly_at_runtime(self):

@@ -800,13 +800,13 @@ class RangedCamera(SlowCamera):
 
     def __init__(self):
         super().__init__()
-        self.state = dict(exposure=0.01, gain=3., offset=640, free=1.5,
-                          temperature=31.5, degenerate=2.)
+        self.held = dict(exposure=0.01, gain=3., offset=640, free=1.5,
+                         temperature=31.5, degenerate=2.)
         register = self.registerProperty
 
         def number(name, ptype, setter=True, **meta):
-            register(name, getter=lambda: self.state[name],
-                     setter=((lambda value: self.state.update({name: value}))
+            register(name, getter=lambda: self.held[name],
+                     setter=((lambda value: self.held.update({name: value}))
                              if setter else None),
                      ptype=ptype, **meta)
 
@@ -888,7 +888,7 @@ class TestQCameraTreeSliders(unittest.TestCase):
         gains = [value for key, value in self.camera.writes if key == 'gain']
         self.assertEqual(len(gains), 2)             # not one for each step
         self.assertAlmostEqual(gains[-1], 24 * 676 / 1000)
-        self.assertAlmostEqual(self.camera.state['gain'], gains[-1])
+        self.assertAlmostEqual(self.camera.held['gain'], gains[-1])
         self.assertAlmostEqual(self.control('gain').value(), gains[-1])
 
     def test_a_change_that_the_camera_reports_moves_the_slider_not_the_camera(
@@ -902,7 +902,7 @@ class TestQCameraTreeSliders(unittest.TestCase):
     def test_the_spin_box_writes_the_camera_too(self):
         self.control('gain').spin.setValue(18.)
         self.tree.flush()
-        self.assertEqual(self.camera.state['gain'], 18.)
+        self.assertEqual(self.camera.held['gain'], 18.)
         self.assertEqual(self.control('gain').slider.value(), 750)
 
     def test_the_step_of_a_spin_box_follows_the_value(self):

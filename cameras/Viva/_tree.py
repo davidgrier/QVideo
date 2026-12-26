@@ -86,7 +86,7 @@ class QVivaTree(QCameraTree):
                        for name, spec in camera.properties.items()
                        if name in controls]
         super().__init__(camera, description, *args, **kwargs)
-        camera.updateAccess()
+        camera.state(self._parameters)  # looks at what is writable now
         with self._syncIgnored():
             self._showAccess()
 

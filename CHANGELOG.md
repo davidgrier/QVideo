@@ -9,6 +9,26 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.41.1] — 2026-12-26
+
+### Fixed
+
+- The controls of a GenICam camera (`-g`) open for a camera in a process of its
+  own (`QRemoteCamera`).  The proxy now follows the camera when a setting locks
+  or unlocks another one or changes its range; it kept what it was told when
+  the camera opened.
+- A camera in a process of its own no longer raises `FileNotFoundError` now and
+  then when its frames become larger.
+- A Genicam camera (`-f`) keeps sending frames after it refuses a setting that
+  needs the acquisition stopped, such as a pixel format it does not have.
+- The controls of a Genicam camera follow a setting that locks others every
+  time.  They could read the camera before the setting reached it, and keep the
+  gamma unlocked, for example, after it was turned off.
+- The controls of a camera in a process of its own open in about a second for a
+  camera with many features; reading them one at a time took half a minute.
+- A pixel format that Harvesters cannot decode (`YUV444Packed`, `YCbCr8`) is
+  reported by name, not as `'NoneType' object has no attribute 'height'`.
+
 ## [4.41.0] — 2026-12-26
 
 ### Fixed

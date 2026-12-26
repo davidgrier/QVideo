@@ -95,13 +95,15 @@ class QCameraTree(ParameterTree):
 
         A read-only property is disabled, a hidden one is not visible and a
         string with choices is a list, and a number that has a range is a
-        slider with a spin box.
+        slider with a spin box.  The values are read in one request, because
+        each request can wait for a frame.
         '''
         entries = []
+        values = camera.state()
         for name, spec in camera.properties.items():
-            value = spec.getter()
-            if value is None:
+            if name not in values:
                 continue
+            value = values[name]
             entry = {'name': name,
                      'type': type(value).__name__,
                      'value': value,

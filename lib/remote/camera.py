@@ -120,6 +120,7 @@ class QRemoteCamera(QCamera):
         self._closing = False
         self._opened = False
         self._events = {'error': self._onError, 'changes': self._onChanges,
+                        'properties': self._registerProperties,
                         'shape': self._changed, 'lost': self._onLost}
         self._shapeLock = threading.Lock()
         self._ring: SharedMemory | None = None
@@ -179,7 +180,17 @@ class QRemoteCamera(QCamera):
         self._remoteName = description['name']
         self._modelName = description['modelName']
         self.aliases = description['aliases']
-        for name, spec in description['properties'].items():
+        self._registerProperties(description['properties'])
+        for name in description['methods']:
+            self.registerMethod(name, self._executor(name))
+
+    def _registerProperties(self, properties: dict[str, dict]) -> None:
+        '''Register *properties* as the worker describes them.
+
+        It describes all of them at first, and later, in an event, those that
+        another setting has locked, unlocked or given another range.
+        '''
+        for name, spec in properties.items():
             if self._only is not None and name not in self._only:
                 continue
             setter = (self._setter(name) if spec['writable'] else None)
@@ -188,8 +199,6 @@ class QRemoteCamera(QCamera):
                                   setter=setter,
                                   ptype=PTYPES[spec['ptype']],
                                   **spec['meta'])
-        for name in description['methods']:
-            self.registerMethod(name, self._executor(name))
 
     def _getter(self, name: str):
         return lambda: self._call('get', name)
@@ -373,6 +382,17 @@ class QRemoteCamera(QCamera):
         for name in settings:
             self.propertySet.emit(self._canonical(name))
 
+    @QtCore.Slot(str, object)
+    def set(self, key: str, value: QCamera.PropertyValue) -> None:
+        '''Set a property in the worker.
+
+        One that is locked is looked at again first: the camera may have
+        unlocked it on its own (an automatic exposure that ends).
+        '''
+        if self._isOpen and self._isLocked(key):
+            self.state([self._canonical(key)])
+        super().set(key, value)
+
     def nodeTree(self) -> dict:
         '''Return the node map of the camera as plain data.'''
         return self._call('nodeTree')
@@ -447,18 +467,22 @@ class QRemoteCamera(QCamera):
         '''Copy the frame that a notice announces out of the ring.
 
         Returns ``(False, None)`` if the worker has gone, or has
-        overwritten the frame before the copy was done.
+        overwritten the frame, or replaced the ring, before the copy was done.
         '''
         ring = self._ring
         if ring is None or generation != self._generation:
             try:
-                name, self._capacity, self._generation = self._call('ring')
+                name, capacity, current = self._call('ring')
+                attached = _attach(name)
             except CameraError as ex:      # the worker has gone
                 logger.warning(f'No ring for the frame: {ex}')
                 return False, None
+            except FileNotFoundError:   # replaced by a larger one already
+                return False, None
             if ring is not None:
                 ring.close()
-            ring = self._ring = _attach(name)
+            ring = self._ring = attached
+            self._capacity, self._generation = capacity, current
         shape = (h, w, channels) if channels else (h, w)
         start = slot * self._capacity
         header = np.ndarray(1, np.uint64, ring.buf, start)

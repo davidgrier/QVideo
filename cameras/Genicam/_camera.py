@@ -484,6 +484,11 @@ class QGenicamCamera(QCamera):
                     logger.warning('camera returned empty payload')
                     return False, None
                 image = components[0]
+                if image is None:       # a format that Harvesters lacks
+                    logger.warning(
+                        'Harvesters cannot decode the pixel format '
+                        f'{self.get("PixelFormat")}: choose another')
+                    return False, None
                 height = image.height
                 width = image.width
                 channels = int(image.num_components_per_pixel)
@@ -597,9 +602,11 @@ class QGenicamCamera(QCamera):
             restart = name in self._protected and self._device.is_acquiring()
             if restart:
                 self._device.stop()
-            _nodes.write(feature, value)
-            if restart:
-                self._device.start()
+            try:
+                _nodes.write(feature, value)
+            finally:                    # also if the camera refuses it
+                if restart:
+                    self._device.start()
         return setter
 
     # ------------------------------------------------------------------

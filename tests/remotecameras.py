@@ -12,7 +12,8 @@ from QVideo.cameras.Noise import QNoiseCamera
 from QVideo.lib.errors import DriverError
 
 __all__ = ('DeepCamera FailingCamera FloatCamera StatesCamera '
-           'ShrinkingCamera RefusingCamera ChangingCamera LosingCamera').split()
+           'ShrinkingCamera RefusingCamera ChangingCamera LosingCamera '
+           'AutomaticCamera').split()
 
 
 class RefusingCamera(QNoiseCamera):
@@ -96,3 +97,39 @@ class ChangingCamera(StatesCamera):
             return None
         self._told = True
         return {'fps': 7.}
+
+
+class AutomaticCamera(QNoiseCamera):
+
+    '''A camera that locks its gain while an automatic mode is on.
+
+    The mode also sets the range of the gain, and ``finish`` ends it as the
+    camera does on its own: the lock is seen when the state is read.
+    '''
+
+    def _initialize(self):
+        self._auto, self._gain = False, 1.
+        self.registerProperty('auto', setter=self._setAuto, ptype=bool)
+        self._describeGain()
+        self.registerMethod('finish', self._finish)
+        return super()._initialize()
+
+    def _setAuto(self, value):
+        self._auto = bool(value)
+        self._describeGain()
+
+    def _finish(self):
+        self._auto = False
+
+    def _setGain(self, value):
+        self._gain = float(value)
+
+    def _describeGain(self):
+        self.registerProperty('gain',
+                              setter=None if self._auto else self._setGain,
+                              ptype=float, minimum=0.,
+                              maximum=5. if self._auto else 10.)
+
+    def state(self, names=None):
+        self._describeGain()
+        return super().state(names)

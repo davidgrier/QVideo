@@ -71,6 +71,8 @@ class Worker:
         self.failures = 0
         self.reported = -ERROR_INTERVAL
         self.announced = self.shape()
+        self.described: dict | None = None  # what the proxy knows
+        self.describing = threading.Lock()
         self.writing = threading.Lock()
         self.thread = threading.Thread(target=self.capture, daemon=True)
         # Direct: the thread that serves has no event loop, so a queued
@@ -174,6 +176,7 @@ class Worker:
         The camera emits ``propertiesChanged`` in the thread that reads its
         frames, so the interface never waits for the camera to find out.
         '''
+        self.updateProperties()
         self.notify('changes', values)
 
     def lostCamera(self, reason: str) -> None:
@@ -204,16 +207,37 @@ class Worker:
     def describe(self) -> dict:
         '''Describe the camera for the proxy: its properties and methods.'''
         camera = self.camera
-        properties = {}
-        for name, spec in camera.properties.items():
-            properties[name] = dict(ptype=spec.ptype.__name__,
-                                    writable=spec.setter is not None,
-                                    meta=spec.meta)
+        with self.describing:
+            self.described = self.properties()
         return dict(name=camera.name,
                     modelName=camera.modelName,
-                    properties=properties,
+                    properties=self.described,
                     methods=camera.methods,
                     aliases=dict(camera.aliases))
+
+    def properties(self) -> dict[str, dict]:
+        '''Describe the properties as they are now, as plain data.'''
+        return {name: dict(ptype=spec.ptype.__name__,
+                           writable=spec.setter is not None,
+                           meta=spec.meta)
+                for name, spec in self.camera.properties.items()}
+
+    def updateProperties(self) -> None:
+        '''Tell the proxy which properties the camera describes anew.
+
+        A setting can lock another one or change its range.  The proxy hears
+        of it before the answer, or the event, that this call precedes.
+        '''
+        with self.describing:           # two threads: in the order of change
+            if self.described is None:
+                return
+            now = self.properties()
+            changed = {name: description
+                       for name, description in now.items()
+                       if self.described.get(name) != description}
+            if changed:
+                self.described = now
+                self.notify('properties', changed)
 
     def shape(self) -> tuple[int, int]:
         '''Return the shape of the frames as ``(width, height)``.'''
@@ -259,6 +283,7 @@ class Worker:
                     value = self.shape()
                 else:
                     value = handlers[op](*args)
+                self.updateProperties()
                 self.reply(True, value)
             except Exception as ex:
                 logger.exception(f'{op} failed')

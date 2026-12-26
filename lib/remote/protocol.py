@@ -31,7 +31,8 @@ The requests are
 ``describe``
     The name and model of the camera, the aliases, the methods, and for each
     property its type (``bool``, ``int``, ``float`` or ``str``), whether it can
-    be written, and its metadata (which must be picklable).
+    be written, and its metadata (which must be picklable).  A later change is
+    a ``properties`` event.
 ``get`` *name*, ``set`` *name* *value*
     A property.
 ``state`` *names*, ``apply`` *settings*
@@ -68,6 +69,12 @@ events from the answers.
 ``changes`` *dict*
     Watched properties that the camera changed itself (an automatic exposure
     that settled).  The proxy emits ``propertiesChanged``.
+``properties`` *dict*
+    Properties whose description is new, by name, as ``describe`` gives it: a
+    setting has locked or unlocked another one, or changed its range.  It is
+    sent ahead of the answer to the request that caused or found the change,
+    and ahead of the ``changes`` event that goes with it, so whoever acts on
+    either sees the properties as the camera has them.
 ``shape`` *(width, height)*
     The frames have a new shape.  It is sent ahead of the first frame of the
     new shape, whoever changed it, so a frame never arrives in a shape that
@@ -101,7 +108,9 @@ camera has none.
 **Reading a frame** (``read``). The proxy waits up to ``QRemoteCamera.TIMEOUT``
 for an announcement and, if one comes, takes every announcement that is waiting
 and uses the last. If its generation is not the one that the proxy knows, the
-proxy asks the worker where the ring is and attaches to it. It copies the slot
+proxy asks the worker where the ring is and attaches to it (if a larger one
+has replaced it by then, the read fails and the next one finds the new
+ring). It copies the slot
 out of the ring and then looks at the number in the header of the slot: if it
 is not the number that was announced, the worker has begun to overwrite the
 slot and the copy is thrown away.

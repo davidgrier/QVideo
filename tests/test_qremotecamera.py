@@ -1,4 +1,5 @@
 '''Unit tests for QRemoteCamera: a camera in a process of its own.'''
+import importlib.util
 import os
 import queue
 import signal
@@ -31,6 +32,8 @@ STATES = 'QVideo.tests.remotecameras:StatesCamera'
 CHANGING = 'QVideo.tests.remotecameras:ChangingCamera'
 LOSING = 'QVideo.tests.remotecameras:LosingCamera'
 SHRINKING = 'QVideo.tests.remotecameras:ShrinkingCamera'
+AUTOMATIC = 'QVideo.tests.remotecameras:AutomaticCamera'
+SWITCHED = 'QVideo.tests.test_qvivacamera:SwitchedCamera'
 
 # A camera in a process of its own needs file descriptors to pass to the
 # worker, which Windows does not have.
@@ -171,6 +174,12 @@ class TestRemoteCamera(unittest.TestCase):
                 break
         self.assertEqual(shape, (800, 1000))
 
+    def test_a_ring_that_was_replaced_meanwhile_is_a_failed_read(self):
+        module = sys.modules['QVideo.lib.remote.camera']
+        with patch.object(module, '_attach', side_effect=FileNotFoundError):
+            self.assertEqual(self.camera.saferead(), (False, None))
+        self.assertTrue(wait_for(lambda: self.camera.saferead()[0]))
+
     def test_it_opens_again_with_a_new_worker(self):
         first = self.camera._process.pid
         self.assertTrue(self.camera.saferead()[0])  # it has a ring to forget
@@ -283,6 +292,14 @@ class TestWithTheSourceAndTheTree(unittest.TestCase):
         frame, info = spy[0]
         self.assertEqual(frame.shape, (480, 640))
         self.assertEqual(info.index, 0)
+
+    def test_the_tree_does_not_ask_for_each_property(self):
+        camera = QRemoteCamera('noise')
+        self.addCleanup(camera.close)
+        with patch.object(camera, '_call', wraps=camera._call) as call:
+            tree = QCameraTree(camera)
+            self.addCleanup(tree.stop)
+        self.assertNotIn('get', [c.args[0] for c in call.call_args_list])
 
     def test_the_tree_builds_from_the_proxy(self):
         camera = QRemoteCamera('noise')
@@ -404,6 +421,77 @@ class TestChanges(unittest.TestCase):
         self.camera.watch(['fps'])
         self.assertTrue(wait_for(lambda: self.heard))
         self.assertEqual(self.heard[0], ({'fps': 7.},))
+
+
+@not_on_windows
+class TestTheDescriptionFollows(unittest.TestCase):
+
+    '''A setting that locks another one does so in the proxy too.'''
+
+    def setUp(self):
+        self.camera = QRemoteCamera(AUTOMATIC)
+        self.addCleanup(self.camera.close)
+
+    def gain(self):
+        spec = self.camera.properties['gain']
+        return spec.setter is not None, spec.maximum
+
+    def test_a_lock_and_a_range_are_known_when_set_returns(self):
+        self.assertEqual(self.gain(), (True, 10.))
+        self.camera.auto = True
+        self.assertEqual(self.gain(), (False, 5.))
+        self.assertNotIn('gain', self.camera.settings)
+        self.camera.auto = False
+        self.assertEqual(self.gain(), (True, 10.))
+
+    def test_one_that_the_camera_unlocked_itself_can_be_set(self):
+        self.camera.auto = True
+        self.camera.execute('finish')
+        self.assertEqual(self.gain(), (False, 5.))
+        self.camera.gain = 3.
+        self.assertEqual(self.camera.gain, 3.)
+
+    def test_one_that_is_locked_is_refused(self):
+        self.camera.auto = True
+        with self.assertLogs('QVideo.lib.qcamera', 'WARNING'):
+            self.camera.gain = 3.
+        self.assertEqual(self.camera.gain, 1.)
+
+    def test_only_what_changed_is_sent(self):
+        with patch.object(self.camera, 'registerProperty',
+                          wraps=self.camera.registerProperty) as register:
+            self.camera.auto = True
+            self.camera.auto = True
+        self.assertEqual([call.args[0] for call in register.call_args_list],
+                         ['gain'])
+
+    def test_a_property_that_was_not_asked_for_stays_out(self):
+        camera = QRemoteCamera(AUTOMATIC, only=['auto'])
+        self.addCleanup(camera.close)
+        camera.auto = True
+        self.assertEqual(list(camera.properties), ['auto'])
+
+
+@not_on_windows
+@unittest.skipUnless(importlib.util.find_spec('viva_genicam'),
+                     'viva-genicam is not installed')
+class TestTheVivaTree(unittest.TestCase):
+
+    '''The panel of a GenICam camera works on one in another process.'''
+
+    def test_a_feature_that_becomes_available_has_a_control(self):
+        from QVideo.cameras.Viva import QVivaTree
+        camera = QRemoteCamera(SWITCHED)
+        self.addCleanup(camera.close)
+        tree = QVivaTree(camera=camera)
+        self.addCleanup(tree.stop)
+        gamma = tree._parameters['Gamma']
+        self.assertFalse(gamma.opts['enabled'])
+        tree._parameters['GammaEnable'].setValue(True)
+        self.assertTrue(wait_for(lambda: gamma.opts['enabled']))
+        gamma.setValue(0.5)
+        self.assertTrue(tree.flush())
+        self.assertEqual(camera.get('Gamma'), 0.5)
 
 
 @not_on_windows

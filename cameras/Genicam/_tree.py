@@ -269,6 +269,12 @@ class QGenicamTree(QCameraTree):
             return
         logger.debug('Handling item changes')
         self._updateVisible()
+
+    def _show(self, values: dict, edits: dict[str, int]) -> None:
+        '''Show the answer to a write, then refresh the shown nodes: a
+        setting can lock others or change their limits, and only a read
+        that follows the write sees it.'''
+        super()._show(values, edits)
         self._refresh(values=False)
 
     def _updateVisible(self) -> None:

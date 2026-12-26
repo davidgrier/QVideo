@@ -1,5 +1,6 @@
 '''Unit tests for QGenicamTree.'''
 import sys
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 from qtpy import QtCore, QtWidgets
@@ -763,10 +764,32 @@ class TestShowChanges(unittest.TestCase):
     def test_a_change_of_a_property_reads_everything_at_once(self):
         tree, cam, _ = self.make()
         with patch.object(cam, 'nodeState', wraps=cam.nodeState) as states:
-            tree._handleItemChanges()
+            tree._parameters['F0'].setValue(2.0)
             tree.flush()
         self.assertEqual(states.call_count, 1)
         self.assertEqual(len(list(states.call_args[0][0])), 5)
+
+    def test_the_nodes_are_read_after_the_write(self):
+        # a read that comes first does not see what the setting locks
+        tree, cam, _ = self.make()
+        seen, node = [], cam.nodeState
+        write = tree._write
+
+        def slowWrite(batch):
+            time.sleep(0.05)
+            answer = write(batch)
+            seen.append('write')
+            return answer
+
+        def read(names):
+            seen.append('read')
+            return node(names)
+
+        with (patch.object(cam, 'nodeState', read),
+              patch.object(tree, '_write', slowWrite)):
+            tree._parameters['F0'].setValue(2.0)
+            tree.flush()
+        self.assertEqual(seen, ['write', 'read'])
 
     def test_no_timer_polls_the_camera(self):
         tree, _, _ = self.make()

@@ -126,6 +126,7 @@ class QCameraTree(ParameterTree):
                 # control hides the slider while it is disabled.
                 entry.update(type='sliderspin', int=type(value) is int,
                              limits=(spec.minimum, spec.maximum))
+                entry.pop('decimals', None)     # they follow the range
                 if type(value) is int and spec.step is not None:
                     entry['step'] = spec.step
             entries.append(entry)

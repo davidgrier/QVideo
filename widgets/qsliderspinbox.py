@@ -14,7 +14,7 @@ import math
 from typing import Any
 
 from qtpy import QtCore, QtWidgets
-from pyqtgraph import SpinBox
+from pyqtgraph import SpinBox, siScale
 
 from QVideo.lib._slider import horizontalSlider
 
@@ -27,6 +27,29 @@ _STEPS = 1000
 #: the caller says otherwise.
 _LOG_RATIO = 100.
 
+#: Significant digits on a logarithmic scale, where a step of the slider is
+#: about the same fraction of the value everywhere.
+_LOG_DIGITS = 4
+
+#: The fewest significant digits, for a value that is small in its range, and
+#: the most, unless the whole part has more.
+_MIN_DIGITS = 3
+_MAX_DIGITS = 6
+
+
+class _SpinBox(SpinBox):
+
+    '''A spin box that shows as many digits as its owner says.  It keeps
+    the whole number: only the text is rounded.'''
+
+    def __init__(self, owner: QSliderSpinBox) -> None:
+        self._owner = owner
+        super().__init__()
+
+    def formatText(self) -> str:
+        self.opts['decimals'] = self._owner._digits(
+            float(self.value()), self.opts)
+        return super().formatText()
 
 
 class QSliderSpinBox(QtWidgets.QWidget):
@@ -52,7 +75,9 @@ class QSliderSpinBox(QtWidgets.QWidget):
         range of whole numbers is linear.
     **spin :
         Options for the spin box: ``suffix``, ``siPrefix``, ``dec``,
-        ``decimals``, ``minStep``.
+        ``decimals``, ``minStep``.  Without ``decimals``, the number of
+        significant digits follows the range: a thousandth of a linear range
+        is visible, and so is ``step``.
 
     Signals
     -------
@@ -81,7 +106,8 @@ class QSliderSpinBox(QtWidgets.QWidget):
         self._log = log
         self._minimum = float(minimum)
         self._maximum = float(maximum)
-        self.spin = SpinBox()
+        self._decimals = spin.pop('decimals', None)
+        self.spin = _SpinBox(self)
         self.spin.setOpts(int=self._integer, step=self._step,
                           bounds=(self._minimum, self._maximum), **spin)
         if self._integer:
@@ -150,6 +176,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
         self._log = log
         self._busy = True
         try:
+            self.spin.updateText()
             self.slider.setValue(self._position(self.spin.value()))
         finally:
             self._busy = False
@@ -208,6 +235,28 @@ class QSliderSpinBox(QtWidgets.QWidget):
             value = round(value)
         return min(max(value, self._minimum), self._maximum)
 
+    def _digits(self, value: float, opts: dict[str, Any]) -> int:
+        '''Return how many significant digits of *value* to show.'''
+        if self._decimals is not None:
+            return self._decimals
+        value = abs(value)
+        if value == 0. or not math.isfinite(value):
+            return _LOG_DIGITS
+        first = math.floor(math.log10(value))
+        if self.isLogarithmic():
+            digits = _LOG_DIGITS
+        else:
+            finest = (self._maximum - self._minimum) / _STEPS
+            digits = (first - math.floor(math.log10(finest)) + 1
+                      if 0. < finest < math.inf else _MAX_DIGITS)
+        step = float(opts['step'])
+        if step > 0.:                       # an arrow changes the text
+            digits = max(digits, first - math.floor(math.log10(step)) + 1)
+        # Fewer digits than the whole part has would be shown as 1e+03.
+        shown = value * siScale(value)[0] if opts['siPrefix'] else value
+        return max(_MIN_DIGITS, min(digits, _MAX_DIGITS),
+                   len(str(round(shown))))
+
     # ------------------------------------------------------------------
     # The user
     # ------------------------------------------------------------------
@@ -244,6 +293,8 @@ class QSliderSpinBox(QtWidgets.QWidget):
         '''Pass options on to the spin box.'''
         if 'step' in opts:
             self._step = float(opts['step'])
+        if 'decimals' in opts:
+            self._decimals = opts.pop('decimals')
         self.spin.setOpts(**opts)
         self._setSlider()
 

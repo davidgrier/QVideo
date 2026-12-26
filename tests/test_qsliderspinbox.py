@@ -129,6 +129,60 @@ class TestWholeNumbers(unittest.TestCase):
         self.assertEqual(w.value(), 3162)                # 10 * 1e5 ** 0.5
 
 
+class TestDigits(unittest.TestCase):
+
+    def text(self, value, minimum, maximum, step=1., **kwargs):
+        return QSliderSpinBox(value=value, minimum=minimum, maximum=maximum,
+                              step=step, **kwargs).spin.text()
+
+    def test_a_thousandth_of_a_linear_range_is_visible(self):
+        self.assertEqual(self.text(3.14159, 0., 48.), '3.14')
+        self.assertEqual(self.text(-3.14159, -5., 10.), '-3.14')
+        self.assertEqual(self.text(170.2074, 0., 200.), '170.2')
+
+    def test_a_logarithmic_range_has_four_digits(self):
+        self.assertEqual(self.text(0.0089994, 1e-5, 30., 1e-3, suffix='s',
+                                   siPrefix=True), '8.999 ms')
+
+    def test_the_whole_part_is_never_an_exponent(self):
+        self.assertEqual(self.text(14443., 11., 3e7, 1000.), '14443')
+        self.assertEqual(self.text(1234567., 0., 1e7, 1e5), '1234567')
+        self.assertEqual(self.text(99.97, 0., 5000.), '100')
+        self.assertEqual(self.text(999.97, 0., 1e5, 100., suffix='s',
+                                   siPrefix=True), '1000 s')
+
+    def test_a_step_of_the_arrows_is_visible(self):
+        self.assertEqual(self.text(40.0123, 0., 48., 0.001), '40.012')
+
+    def test_a_small_value_has_three_digits(self):
+        self.assertEqual(self.text(0.012345, 0., 48.), '0.0123')
+
+    def test_a_range_too_large_for_a_difference(self):
+        # As a feature of the Blackfly: the limits are those of a double.
+        self.assertEqual(self.text(3.25, -1.7e308, 1.7e308), '3.25')
+
+    def test_the_caller_may_choose(self):
+        self.assertEqual(self.text(3.14159, 0., 48., decimals=5), '3.1416')
+        w = QSliderSpinBox(value=3.14159, maximum=48.)
+        w.setOpts(decimals=5)
+        self.assertEqual(w.spin.text(), '3.1416')
+
+    def test_only_the_text_is_rounded(self):
+        w = QSliderSpinBox(value=3.14159, maximum=48.)
+        heard = record(w.valueChanged)
+        w.spin.editingFinishedEvent()       # Enter, with nothing typed
+        self.assertEqual(w.value(), 3.14159)
+        self.assertEqual(heard, [])
+
+    def test_the_digits_follow_the_range(self):
+        w = QSliderSpinBox(value=3.14159, maximum=48., step=0.1)
+        w.setRange(0., 4.)
+        self.assertEqual(w.spin.text(), '3.142')
+
+    def test_a_range_of_one_point(self):
+        self.assertEqual(self.text(5., 5., 5.), '5')
+
+
 class TestSignals(unittest.TestCase):
 
     def setUp(self):

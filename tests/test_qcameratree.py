@@ -915,6 +915,13 @@ class TestQCameraTreeSliders(unittest.TestCase):
         self.tree.set('offset', 800)
         self.assertEqual(self.param('offset').opts['step'], 16)
 
+    def test_the_digits_of_a_slider_follow_its_range(self):
+        for name in self.camera.properties:
+            param = self.tree._parameters.get(name)
+            if param is not None and param.opts['type'] == 'sliderspin':
+                with self.subTest(name=name):
+                    self.assertNotIn('decimals', param.opts)
+
 
 class TestQCameraTreeNotThreaded(unittest.TestCase):
 

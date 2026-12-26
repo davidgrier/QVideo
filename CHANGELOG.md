@@ -18,6 +18,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `live_view()` and `controls()`.  The window turns on
   `AcquisitionFrameRateEnable`, which stays on.
 
+### Changed
+
+- A slider's number has as many digits as its range calls for: a gain of
+  3.00369 dB in a range of 48 dB reads 3 dB, and an exposure time has four
+  digits.  It was six for all of them, which did not fit in the box.  The
+  value keeps its precision: only the text is rounded.
+
 ## [4.40.1] — 2026-12-25
 
 ### Fixed

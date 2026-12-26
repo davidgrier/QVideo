@@ -183,6 +183,56 @@ class TestLiveWindow(unittest.TestCase):
         self.assertEqual(camera.blacklevel, 10)
         self.assertEqual(tree._parameters['blacklevel'].value(), 10)
 
+    def test_a_setting_that_another_one_locks_is_kept_too(self):
+        # As the gamma of a Blackfly, which GammaEnable locks.
+        cls = chooser.tree_class('noise')
+        camera = self.camera._camera
+        values = {'gamma': 0.8, 'gammaenable': True}
+
+        def setGamma(value):
+            if values['gammaenable']:
+                values['gamma'] = value
+
+        camera.registerProperty('gamma', getter=lambda: values['gamma'],
+                                setter=setGamma, ptype=float)
+        camera.registerProperty(
+            'gammaenable', getter=lambda: values['gammaenable'],
+            setter=lambda value: values.update(gammaenable=value),
+            ptype=bool)
+
+        class Eager(cls):
+            _DEFAULT_SETTINGS = {'gamma': 1., 'gammaenable': False}
+
+            def __init__(self, camera):
+                camera.settings = self._DEFAULT_SETTINGS
+                super().__init__(camera=camera)
+
+        with patch.object(chooser, 'tree_class', return_value=Eager):
+            tree = windows._makeTree('noise', camera)
+        self.addCleanup(tree.stop)
+        self.assertEqual(values, {'gamma': 0.8, 'gammaenable': True})
+        self.assertEqual(tree._parameters['gamma'].value(), 0.8)
+
+    def test_the_frame_rate_can_be_controlled(self):
+        cls = chooser.tree_class('noise')
+        camera = self.camera._camera
+        values = {'enable': False}
+        camera.registerProperty(
+            'AcquisitionFrameRateEnable', getter=lambda: values['enable'],
+            setter=lambda value: values.update(enable=value), ptype=bool)
+
+        class Eager(cls):
+            _DEFAULT_SETTINGS = {'AcquisitionFrameRateEnable': True}
+
+            def __init__(self, camera):
+                camera.settings = self._DEFAULT_SETTINGS
+                super().__init__(camera=camera)
+
+        with patch.object(chooser, 'tree_class', return_value=Eager):
+            tree = windows._makeTree('noise', camera)
+        self.addCleanup(tree.stop)
+        self.assertTrue(values['enable'])
+
 
 class TestShow(unittest.TestCase):
 

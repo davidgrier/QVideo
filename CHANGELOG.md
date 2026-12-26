@@ -9,6 +9,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `live_view()` and `controls()` in a script keep the gamma of a GenICam
+  camera.  They set it to 1 if it was on, and the controls showed the old
+  value.
+- The frame rate of a GenICam camera can be changed in the window of
+  `live_view()` and `controls()`.  The window turns on
+  `AcquisitionFrameRateEnable`, which stays on.
+
 ## [4.40.1] — 2026-12-25
 
 ### Fixed

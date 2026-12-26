@@ -41,6 +41,10 @@ _WAKE_MS = 200
 #: 0.1 s was too short and 0.3 s was enough [s].
 _CLOSING = 0.5
 
+#: Settings of a tree that stay, whatever the script had.  Without this one a
+#: GenICam camera locks its frame rate, and the controls could not change it.
+_TREE_DECIDES = ('AcquisitionFrameRateEnable',)
+
 
 def _settle() -> None:
     '''Let the display take a closed window away.
@@ -170,17 +174,22 @@ def _makeTree(key: str, camera: 'QCamera') -> 'QCameraTree':
     '''Return the controls of *camera*, with the settings that it has.
 
     Some trees start by applying settings of their own.  They suit a new
-    application, but a script has perhaps chosen others.
+    application, but a script has perhaps chosen others.  Those of
+    :data:`_TREE_DECIDES` stay, because the controls need them.
     '''
     names = getattr(chooser.tree_class(key), '_DEFAULT_SETTINGS', ())
     before = camera.state(names)
     tree = chooser.make_tree(key, camera)
     after = camera.state(before)
-    changed = {name: value for name, value in before.items()
-               if after.get(name) != value}
+    # Backwards, to undo what the tree did: it sets the gamma and then turns
+    # it off, and while it is off the camera refuses to change it.
+    changed = {name: before[name] for name in reversed(before)
+               if after.get(name) != before[name]
+               and name not in _TREE_DECIDES}
     if changed:
         camera.settings = changed
-        camera.propertiesChanged.emit(changed)      # the tree shows them
+        # The tree shows what the camera has, even if it refused a value.
+        camera.propertiesChanged.emit(camera.state(changed))
     return tree
 
 

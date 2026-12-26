@@ -122,6 +122,13 @@ Python 3.11 with PyQt5 has also failed intermittently.
       measured.
 - [ ] **A set of tests for real cameras**, skipped when there is none
       (`QVIDEO_TEST_HARDWARE` in `tests/test_qremotecamera.py` is a start).
+- [ ] **Reports of cameras that work**, from the people who use them.  Start
+      with an issue form on GitHub ("Camera report": backend, model, system,
+      versions, and whether the picture looks right), with a link from
+      `docs/compatibility.rst`.  If people use it, add
+      `python -m QVideo --report`, which fills in the form in the browser for
+      the user to read and submit.  QVideo sends nothing by itself, and the
+      report leaves out serial numbers, names, paths and addresses.
 
 ---
 

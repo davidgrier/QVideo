@@ -187,13 +187,17 @@ default is `{}`).
 
 **`Camera()`** (`interactive/camera.py`) is the headless front door: it
 discovers a backend, creates a `QApplication` if there is none (and keeps
-it alive), and returns a proxy that reads frames without any window.  The
+it alive), and returns a proxy that reads frames.  The
 proxy's `filters` list is applied by `read()` and `live_view()`, and
 **`Filter()`** (`interactive/filter.py`) lists the filters and builds them
 by name.  The notebook features (the chooser that `await Camera()` shows,
 `live_view` and `controls`) are in `interactive/widgets.py`, the only module
 that imports `ipywidgets`; `camera.py` reaches it through `_notebook()`,
-which imports it on first use, so `Camera()` needs no `ipywidgets`.  The
+which imports it on first use, so `Camera()` needs no `ipywidgets`.  Outside a
+notebook (`_in_notebook()`), `live_view`, `controls` and `show` open a window
+instead (`interactive/windows.py`), run an event loop until it is closed, and
+leave the camera open (`QVideoSource.keepOpen`); a user must not have to know
+which front end runs.  The
 table of backends that `Camera()` and the command-line chooser share is
 in `cameras/chooser.py`.
 

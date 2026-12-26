@@ -9,6 +9,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `Camera()` shows live video in a script or an IDE, as it does in a notebook:
+  `live_view()` and `controls()` open a window with the video and the controls
+  of the camera, and `show()` one with an image.  The call returns when the
+  window is closed, and the camera stays open.  They needed a notebook before.
+- "Trying out an idea" (`docs/scripts.rst`), the first page for a beginner.
+- `QVideoSource.keepOpen` leaves the camera open when the thread ends.
+
+### Changed
+
+- A filter of `camera.filters` that fails is reported with the traceback.
+- The notebook shows a mask of `bool`, with `True` as white.
+
+### Fixed
+
+- A filter that returns something other than an image is reported and removed.
+  It ended the thread of the pipeline, and the video froze.
+
 ## [4.39.0] — 2026-12-25
 
 ### Changed

@@ -92,6 +92,11 @@ class QVideoSource(QtCore.QThread):
     :meth:`resume`, :meth:`seek` and :meth:`stop` wake it.
     '''
 
+    #: Leave the camera open when the capture thread ends, and hand it back
+    #: to the thread that made this object, for a script that goes on
+    #: reading it.  Set it before :meth:`start`.
+    keepOpen: bool = False
+
     #: Emitted when a new video frame is available.
     newFrame = QtCore.Signal(np.ndarray, object)
     #: Emitted, with the reason, when the camera has been lost.
@@ -150,24 +155,34 @@ class QVideoSource(QtCore.QThread):
         '''
         logger.debug('streaming started')
         self._frames = 0
-        with self.source:
-            while True:
-                with self._cond:
-                    while self._paused and self._seek is None:
-                        self._cond.wait()
-                    if not self._running:
-                        break
-                    target, self._seek = self._seek, None
-                if target is not None:
-                    cast(QVideoReader, self.source).seek(target)
-                ok, frame = self._read()
-                if ok:
-                    info = self._frameInfo()
-                    self._frames += 1
-                    self.newFrame.emit(frame, info)
-                elif not self.source.isOpen():
-                    self._waitClosed()
+        if self.keepOpen:
+            self.source.__enter__()
+            self._capture()
+            # Only the thread that an object lives in can move it.
+            self.source.moveToThread(self.thread())
+        else:
+            with self.source:
+                self._capture()
         logger.debug('streaming finished')
+
+    def _capture(self) -> None:
+        '''Read frames and emit them until :meth:`stop`.'''
+        while True:
+            with self._cond:
+                while self._paused and self._seek is None:
+                    self._cond.wait()
+                if not self._running:
+                    break
+                target, self._seek = self._seek, None
+            if target is not None:
+                cast(QVideoReader, self.source).seek(target)
+            ok, frame = self._read()
+            if ok:
+                info = self._frameInfo()
+                self._frames += 1
+                self.newFrame.emit(frame, info)
+            elif not self.source.isOpen():
+                self._waitClosed()
 
     def _read(self) -> tuple[bool, Image | None]:
         '''Read a frame; a camera that raises is lost.

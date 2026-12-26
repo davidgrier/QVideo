@@ -346,6 +346,20 @@ class TestFailure(PipelineTestCase):
         self.assertIn('_Boom', cm.output[0])
 
 
+class TestNoImage(PipelineTestCase):
+
+    def test_a_filter_that_returns_no_image_is_removed(self):
+        stage = QFilterPipeline(None, [lambda frame: 3])
+        self.addCleanup(stage.stop)
+        frame = np.zeros((4, 4), np.uint8)
+        with self.assertLogs('QVideo.lib.qfilterpipeline', 'ERROR') as logs:
+            result, _ = stage._stage._apply(frame, None)
+        self.assertIs(result, frame)
+        self.assertIn('<lambda> failed', logs.output[0])
+        self.assertIn('not int', logs.output[0])
+        self.assertEqual(stage.filters, ())
+
+
 @unittest.skipIf(qtpy.PYSIDE6, 'PySide6 crashes when a pipeline is dropped '
                  'while its source emits (TODO.md, "Flaky CI jobs")')
 class TestWhileFramesArrive(PipelineTestCase):

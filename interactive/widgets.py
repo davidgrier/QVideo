@@ -14,7 +14,8 @@ import ipywidgets as widgets
 import numpy as np
 from IPython.display import display as _display, Image as _PNG
 
-from QVideo.lib.imageops import AutoLevels, to8bit
+from QVideo.interactive._display import eightBits
+from QVideo.lib.imageops import AutoLevels
 from QVideo.lib.qcamera import PropertySpec
 
 if TYPE_CHECKING:
@@ -30,33 +31,6 @@ __all__ = ['CameraControls', 'LiveView', 'choose', 'live_view', 'show']
 CONTRASTS = (('Camera range', 'camera'),
              ('Auto contrast', 'auto'),
              ('Full 16 bits', 'full'))
-
-
-def _eight(frame: 'Image', contrast: 'str | tuple[float, float]',
-           levels: 'tuple[float, float] | None',
-           auto: AutoLevels) -> 'Image':
-    """Return *frame* as the 8 bits that a browser shows.
-
-    A frame of 8 bits is returned as it is.  A deeper frame is scaled
-    between the levels that *contrast* names: ``'camera'`` (*levels*, the
-    range of the camera), ``'auto'`` (the percentiles that *auto* finds),
-    ``'full'`` (0 to 65535), or a tuple of black and white.
-    """
-    if frame.dtype != np.uint16:
-        return frame
-    if isinstance(contrast, tuple):
-        black_white = contrast
-    elif contrast == 'auto':
-        black_white = auto(frame)
-    elif contrast == 'full':
-        black_white = (0, 65535)
-    elif contrast == 'camera':
-        black_white = levels
-    else:
-        raise ValueError(
-            f"contrast must be 'camera', 'auto', 'full' or (black, white), "
-            f"not {contrast!r}")
-    return to8bit(frame, black_white)
 
 
 def _encode(frame: 'Image', ext: str) -> bytes:
@@ -180,7 +154,7 @@ def live_view(read: Callable[[], 'Image'], fps: float = 30.0,
 
     def _show(f):
         mode = contrast.value if contrast is not None else 'camera'
-        return _encode(_eight(f, mode, levels() if levels else None, auto),
+        return _encode(eightBits(f, mode, levels() if levels else None, auto),
                        '.jpg')
 
     widget = widgets.Image(
@@ -228,7 +202,7 @@ def show(frame: 'Image', contrast: 'str | tuple[float, float]' = 'auto',
     ValueError
         If *contrast* is not one of these.
     '''
-    picture = _eight(frame, contrast, levels, AutoLevels((1., 99.)))
+    picture = eightBits(frame, contrast, levels, AutoLevels((1., 99.)))
     _display(_PNG(data=_encode(picture, '.png'), format='png'))
 
 

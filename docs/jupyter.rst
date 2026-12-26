@@ -1,6 +1,9 @@
 Using QVideo in Jupyter
 =======================
 
+The same code runs in a script or an IDE, where the video has a window
+(:doc:`scripts`).
+
 Installation
 ------------
 

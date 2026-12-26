@@ -6,9 +6,10 @@ immediately (``camera.read()``, property access) and is also awaitable —
 ``await Camera()`` in Jupyter probes all backends, prints which cameras
 were found, and opens the first working one.
 
-This module needs neither Jupyter nor ``ipywidgets``.  The notebook
-features (the chooser, ``live_view`` and ``controls``) are in
-:mod:`QVideo.interactive.widgets`, which is imported only when one of them
+This module needs neither Jupyter nor ``ipywidgets``.  What a camera shows
+(``live_view``, ``show`` and ``controls``) appears in the cell of a notebook
+(:mod:`QVideo.interactive.widgets`) and in a window anywhere else
+(:mod:`QVideo.interactive.windows`).  Each front end is imported only when it
 is used.
 '''
 import importlib
@@ -30,6 +31,7 @@ from QVideo.lib.videotypes import FrameInfo
 
 if TYPE_CHECKING:
     from QVideo.interactive.widgets import LiveView
+    from QVideo.interactive.windows import LiveWindow
     from QVideo.lib.videotypes import Image
 
 logger = logging.getLogger(__name__)
@@ -97,6 +99,20 @@ def _in_ipython() -> bool:
     return get_ipython() is not None
 
 
+def _in_notebook() -> bool:
+    '''Return True if the program runs in a notebook, which has cells.
+
+    A notebook runs Python in a kernel.  IPython in a terminal has none,
+    and Spyder's console has one but cannot draw the widgets.
+    '''
+    if not _in_ipython():
+        return False
+    from IPython import get_ipython
+    shell = get_ipython()
+    return (getattr(shell, 'kernel', None) is not None
+            and not type(shell).__module__.startswith('spyder'))
+
+
 def _notebook(feature: str) -> ModuleType:
     '''Return the Jupyter front end, which needs ipywidgets.'''
     try:
@@ -121,16 +137,20 @@ def _apply(filters: list, frame: 'Image',
     for video_filter in list(filters):
         try:
             frame, levels = prepare(video_filter, frame, levels)
-            frame = video_filter(frame)
+            result = video_filter(frame)
+            if not (result is None or isinstance(result, np.ndarray)):
+                raise TypeError('a filter returns an image, not '
+                                f'{type(result).__name__}')
         except Exception as ex:
             name = getattr(video_filter, '__name__',
                            type(video_filter).__name__)
             logger.warning(f'{name} failed and was removed from '
-                           f'camera.filters: {ex}')
+                           f'camera.filters: {ex}', exc_info=True)
             filters.remove(video_filter)
             continue
-        if frame is None:
+        if result is None:
             return None
+        frame = result
     return frame
 
 
@@ -427,12 +447,14 @@ class _CameraProxy:
         label = BACKENDS[key].label if key else 'uninitialized'
         return f'<Camera: {label}>'
 
-    def live_view(self, fps: float = 30.0) -> 'LiveView':
-        '''Display a live video feed in a Jupyter cell.
+    def live_view(self, fps: float = 30.0) -> 'LiveView | LiveWindow':
+        '''Show live video, with :attr:`filters` applied.
 
-        Encodes each frame as JPEG and streams it into an
-        :mod:`ipywidgets` ``Image`` widget via an ``asyncio`` background
-        loop.  No matplotlib backend switching required.
+        In a notebook the video plays in the cell, and other cells can run
+        meanwhile.  In a script, or an IDE, it plays in a window beside the
+        controls of the camera, and the call returns when the window is
+        closed.  The camera stays open, with the settings that it was
+        given.
 
         Parameters
         ----------
@@ -441,20 +463,21 @@ class _CameraProxy:
 
         Returns
         -------
-        LiveView
-            Handle for the running feed.  Call ``LiveView.stop``
-            to end it.
+        LiveView or LiveWindow
+            Handle for the feed.  Its ``stop()`` ends the feed in a
+            notebook.
 
         Raises
         ------
         ImportError
-            If :mod:`ipywidgets` is not installed.
+            In a notebook, if :mod:`ipywidgets` is not installed.
 
         Notes
         -----
-        A camera of more than 8 bits gets a drop-down under the picture
-        that scales its counts for the browser: the range of the camera,
-        auto contrast or the full 16 bits.
+        In a notebook, a camera of more than 8 bits gets a drop-down under
+        the picture that scales its counts for the browser: the range of the
+        camera, auto contrast or the full 16 bits.  A window shows the range
+        of the camera.
 
         The proxy keeps an internal reference to the handle, so you can
         stop the feed from any cell via :meth:`stop_live_view`::
@@ -469,6 +492,8 @@ class _CameraProxy:
             live = camera.live_view()
             live.stop()
         '''
+        if not _in_notebook():
+            return self._live_window(fps)
         jupyter = _notebook('live_view()')
         self._ensure_open()
         lv = jupyter.live_view(
@@ -477,9 +502,20 @@ class _CameraProxy:
         object.__setattr__(self, '_live_view', lv)
         return lv
 
+    def _live_window(self, fps: float = 30.0) -> 'LiveWindow':
+        '''Show the live view in a window, and wait until it is closed.'''
+        from QVideo.interactive import windows
+        self._ensure_open()
+        # In place: the script may hold the list.
+        self.filters[:] = windows.live_view(
+            self._selected_key, self._camera, self.filters, fps)
+        return windows.LiveWindow()
+
     def show(self, image: 'Image | None' = None,
              contrast: 'str | tuple[float, float]' = 'auto') -> None:
-        '''Show one frame in the cell.
+        '''Show one frame, in the cell of a notebook or in a window.
+
+        In a script, the call returns when the window is closed.
 
         Parameters
         ----------
@@ -495,15 +531,17 @@ class _CameraProxy:
         Raises
         ------
         ImportError
-            If :mod:`ipywidgets` is not installed.
+            In a notebook, if :mod:`ipywidgets` is not installed.
         ValueError
             If *contrast* is not one of these.
         '''
-        jupyter = _notebook('show()')
+        if _in_notebook():
+            front = _notebook('show()')
+        else:
+            from QVideo.interactive import windows as front
         if image is None:
             image = self.read()
-        jupyter.show(image, contrast,
-                     getattr(self._camera, 'levels', None))
+        front.show(image, contrast, getattr(self._camera, 'levels', None))
 
     def stop_live_view(self) -> None:
         '''Stop the live video feed started by :meth:`live_view`.
@@ -526,9 +564,12 @@ class _CameraProxy:
             object.__setattr__(self, '_live_view', None)
 
     def controls(self):
-        '''Return an interactive property panel for use in Jupyter.
+        '''Show the settings of the camera, to change them.
 
-        Creates a ``CameraControls``
+        In a script, this is :meth:`live_view`: the controls are beside the
+        video, and the call returns ``None`` when the window is closed.
+
+        In a notebook, creates a ``CameraControls``
         widget that exposes all registered camera properties as editable
         inputs.
         Read-only properties are shown but disabled.  A **Refresh** button
@@ -536,7 +577,7 @@ class _CameraProxy:
 
         Returns
         -------
-        CameraControls
+        CameraControls or None
             An :mod:`ipywidgets`-based panel.  In a Jupyter cell, assign
             it to the last expression or call
             :func:`IPython.display.display` on it to render it.
@@ -544,15 +585,18 @@ class _CameraProxy:
         Raises
         ------
         ImportError
-            If :mod:`ipywidgets` is not installed.
+            In a notebook, if :mod:`ipywidgets` is not installed.
 
         Examples
         --------
         ::
 
-            camera = await Camera()
+            camera = Camera()
             camera.controls()
         '''
+        if not _in_notebook():
+            self._live_window()
+            return None
         self._ensure_open()
         controls = _notebook('camera.controls()').CameraControls
         return controls(self._camera)

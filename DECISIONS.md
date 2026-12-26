@@ -121,6 +121,11 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 - **No placard on the screen when a camera is lost**: it could cover
   something important.  An application can draw one from the signal `lost`.
 - **`launch()` does not quit when a camera is lost.**  Nobody has asked.
+- **`Camera()` is the same in a script as in a notebook** (2026-12-25), for a
+  student who tries an idea on the camera of a laptop.  The program finds out
+  where it runs, and there is no option to choose.  A window has the video and
+  the controls of the camera and no more: a recorder or a rack is
+  `python -m QVideo`, and a program with a design of its own uses `launch()`.
 - **No `Screen()` beside `Camera()` and `Filter()`**, and no operators to join
   them.  `QWebScreen` shows any source in a browser, and
   `QFilterPipeline(source, filters)` is already one line.

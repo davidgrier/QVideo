@@ -268,7 +268,9 @@ class TestCameraControls(unittest.TestCase):
         cam.name = 'Noise'
         with patch('QVideo.cameras.chooser.create_camera', return_value=cam):
             proxy = Camera('noise')
-            ctrl = proxy.controls()
+            with patch('QVideo.interactive.camera._in_notebook',
+                       return_value=True):
+                ctrl = proxy.controls()
         self.assertIsInstance(ctrl, CameraControls)
 
     def test_proxy_controls_raises_without_ipywidgets(self):
@@ -278,7 +280,10 @@ class TestCameraControls(unittest.TestCase):
         cam.properties = {}
         with patch('QVideo.cameras.chooser.create_camera', return_value=cam):
             proxy = Camera('noise')
-        with patch.dict('sys.modules', {'QVideo.interactive.widgets': None}):
+        with patch.dict('sys.modules',
+                        {'QVideo.interactive.widgets': None}), \
+             patch('QVideo.interactive.camera._in_notebook',
+                   return_value=True):
             with self.assertRaises(ImportError):
                 proxy.controls()
 

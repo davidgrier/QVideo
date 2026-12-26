@@ -167,5 +167,6 @@ Where to go next
 - :doc:`applications`: turn this into an application of your own, starting
   from the demo that is closest to it.
 - :doc:`recording`: formats, scripts, and how to read a recording.
+- :doc:`scripts`: a function of your own on live video, in a few lines.
 - :doc:`jupyter`: the same camera in a notebook, with no window.
 - :doc:`extending`: write a filter, or draw your own analysis on the video.

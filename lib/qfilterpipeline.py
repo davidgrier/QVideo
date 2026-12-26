@@ -154,8 +154,13 @@ class _FilterStage(QtCore.QObject):
             frame, levels = prepare(video_filter, frame, levels)
             try:
                 result = video_filter(frame)
+                if not (result is None or isinstance(result, np.ndarray)):
+                    raise TypeError('a filter returns an image, not '
+                                    f'{type(result).__name__}')
             except Exception as error:
-                logger.exception(f'{type(video_filter).__name__} failed '
+                name = getattr(video_filter, '__name__',
+                               type(video_filter).__name__)
+                logger.exception(f'{name} failed '
                                  'and was removed from the filter pipeline')
                 self.filters = [f for f in self._filters
                                 if f is not video_filter]

@@ -101,6 +101,25 @@ Replace `QNoiseCamera` with `QOpenCVCamera` (from `QVideo.cameras.OpenCV`),
 stays as it is.  The [quickstart](https://qvideo.readthedocs.io/en/latest/quickstart.html)
 adds controls, filters and a recorder to this program.
 
+## Try an idea
+
+Run a function of your own on live video, in a script or an IDE:
+
+```python
+from QVideo import Camera
+import cv2
+
+def edges(frame):
+    return cv2.Canny(frame, 50, 150)
+
+camera = Camera()           # the first camera that it finds
+camera.filters = [edges]
+camera.live_view()          # a window, with the controls of the camera
+frame = camera.read()       # after you close it: a (filtered) NumPy array
+```
+
+See [Trying out an idea](https://qvideo.readthedocs.io/en/latest/scripts.html).
+
 ## In a Jupyter notebook
 
 QVideo needs no window in a notebook.  Install it into the notebook's own

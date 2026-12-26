@@ -302,6 +302,25 @@ class TestCameraFilters(unittest.TestCase):
         self.assertEqual(proxy.filters, [good])
         self.assertTrue((frame == 1).all())
 
+    def test_the_report_has_the_line_that_failed(self):
+        def broken(frame):
+            return frame.nonsense
+
+        proxy, _ = self._make_proxy()
+        proxy.filters = [broken]
+        with self.assertLogs('QVideo.interactive.camera', 'WARNING') as logs:
+            proxy.read()
+        self.assertIn('return frame.nonsense', logs.output[0])
+
+    def test_a_filter_that_returns_no_image_is_reported_and_removed(self):
+        proxy, _ = self._make_proxy()
+        proxy.filters = [lambda frame: 3]
+        with self.assertLogs('QVideo.interactive.camera', 'WARNING') as logs:
+            frame = proxy.read()
+        self.assertIn('not int', logs.output[0])
+        self.assertEqual(proxy.filters, [])
+        np.testing.assert_array_equal(frame, _FRAME)
+
     def test_a_filter_without_a_result_asks_for_another_frame(self):
         frames = [np.full((2, 2), n, np.uint8) for n in range(3)]
         seen = []
@@ -335,7 +354,8 @@ class TestCameraFilters(unittest.TestCase):
         shown = []
         fake = MagicMock(
             side_effect=lambda read, fps, levels=None: shown.append(read()))
-        with patch.object(_jupyter(), 'live_view', fake):
+        with patch.object(_jupyter(), 'live_view', fake), \
+             patch.object(camera_module, '_in_notebook', return_value=True):
             proxy.live_view()
         self.assertTrue((shown[0] == 7).all())
 
@@ -372,9 +392,12 @@ class TestCameraFramesAndSave(unittest.TestCase):
 
     def test_frames_takes_another_frame_for_a_filter_with_no_result(self):
         proxy, cam = self.make(self.counted(4))
-        results = iter([None, 'a', None, 'b'])
+        first, second = np.zeros((2, 2)), np.ones((2, 2))
+        results = iter([None, first, None, second])
         proxy.filters = [lambda f: next(results)]
-        self.assertEqual(proxy.frames(2), ['a', 'b'])
+        frames = proxy.frames(2)
+        self.assertIs(frames[0], first)
+        self.assertIs(frames[1], second)
         self.assertEqual(cam.saferead.call_count, 4)
 
     def test_n_must_be_at_least_one(self):
@@ -720,6 +743,12 @@ class TestCameraRecord(unittest.TestCase):
 
 class TestShowAndLevels(unittest.TestCase):
 
+    def setUp(self):
+        notebook = patch.object(camera_module, '_in_notebook',
+                                return_value=True)
+        notebook.start()
+        self.addCleanup(notebook.stop)
+
     def png(self, call):
         shown = []
         with patch('QVideo.interactive.widgets._display', shown.append):
@@ -1001,6 +1030,12 @@ class TestCameraFactory(unittest.TestCase):
 
 
 class TestLiveView(unittest.TestCase):
+
+    def setUp(self):
+        notebook = patch.object(camera_module, '_in_notebook',
+                                return_value=True)
+        notebook.start()
+        self.addCleanup(notebook.stop)
 
     def _make_proxy(self):
         cam = make_mock_noise_camera()
@@ -1556,6 +1591,28 @@ class TestInIPython(unittest.TestCase):
     def test_false_when_ipython_is_not_installed(self):
         with patch.dict('sys.modules', {'IPython': None}):
             self.assertFalse(camera_module._in_ipython())
+
+
+class TestInNotebook(unittest.TestCase):
+
+    def inside(self, shell):
+        with patch('IPython.get_ipython', return_value=shell):
+            return camera_module._in_notebook()
+
+    def test_a_script_is_not_a_notebook(self):
+        self.assertFalse(self.inside(None))
+
+    def test_ipython_in_a_terminal_is_not_a_notebook(self):
+        self.assertFalse(self.inside(object()))
+
+    def test_a_kernel_is_a_notebook(self):
+        self.assertTrue(self.inside(types.SimpleNamespace(kernel=object())))
+
+    def test_the_console_of_spyder_is_not_a_notebook(self):
+        shell = type('SpyderShell', (), {
+            'kernel': object(),
+            '__module__': 'spyder_kernels.console.shell'})
+        self.assertFalse(self.inside(shell()))
 
 
 if __name__ == '__main__':  # pragma: no cover

@@ -13,13 +13,15 @@ To see it, with a simulated camera and no hardware:
    pip install "QVideo[pyqt6]"
    python -m QVideo
 
-:doc:`quickstart` builds a program like that in four steps.  In a notebook,
-start with :doc:`jupyter`.
+To try an idea of your own on live video, in a few lines, start with
+:doc:`scripts`.  :doc:`quickstart` builds a program like the one above in
+four steps.  In a notebook, start with :doc:`jupyter`.
 
 .. toctree::
    :maxdepth: 1
    :caption: Start
 
+   scripts
    quickstart
    compatibility
    jupyter

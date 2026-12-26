@@ -15,6 +15,7 @@ from typing import Any
 
 from qtpy import QtCore, QtWidgets
 from pyqtgraph import SpinBox, siScale
+from pyqtgraph.functions import siApply, siParse
 
 from QVideo.lib._slider import horizontalSlider
 
@@ -40,7 +41,8 @@ _MAX_DIGITS = 6
 class _SpinBox(SpinBox):
 
     '''A spin box that shows as many digits as its owner says.  It keeps
-    the whole number: only the text is rounded.'''
+    the whole number: only the text is rounded.  A number that is typed
+    without a unit has the unit that was shown.'''
 
     def __init__(self, owner: QSliderSpinBox) -> None:
         self._owner = owner
@@ -50,6 +52,29 @@ class _SpinBox(SpinBox):
         self.opts['decimals'] = self._owner._digits(
             float(self.value()), self.opts)
         return super().formatText()
+
+    def interpret(self) -> Any:
+        '''Return the value of the text, or ``False`` if it has none.
+
+        pyqtgraph refuses a number without its unit, and says nothing.
+        '''
+        value = super().interpret()
+        suffix, regex = self.opts['suffix'], self.opts['regex']
+        if value is not False or not suffix:
+            return value
+        text = self.lineEdit().text().strip()
+        match = regex.match(text)
+        if match is None or match.group('number') != text:
+            return False
+        try:
+            prefix = siParse(self.lastText, regex, suffix=suffix)[1]
+            value = siApply(self.opts['evalFunc'](text.replace(',', '.')),
+                            prefix)
+        except (ValueError, ArithmeticError):
+            return False
+        if not math.isfinite(value):
+            return False
+        return int(value) if self.opts['int'] else value
 
 
 class QSliderSpinBox(QtWidgets.QWidget):

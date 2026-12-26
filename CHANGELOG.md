@@ -19,6 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The frame rate of a GenICam camera can be changed in the window of
   `live_view()` and `controls()`.  The window turns on
   `AcquisitionFrameRateEnable`, which stays on.
+- A number that is typed beside a slider without its unit is accepted, with
+  the unit that was shown.  It was ignored: only `50 Hz` worked, not `50`.
 
 ### Changed
 

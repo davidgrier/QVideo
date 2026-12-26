@@ -2,7 +2,7 @@
 import math
 import unittest
 
-from qtpy import QtWidgets
+from qtpy import QtCore, QtTest, QtWidgets
 
 from QVideo.tests.signals import record
 from QVideo.widgets.qsliderspinbox import QSliderSpinBox
@@ -181,6 +181,49 @@ class TestDigits(unittest.TestCase):
 
     def test_a_range_of_one_point(self):
         self.assertEqual(self.text(5., 5., 5.), '5')
+
+
+class TestTyping(unittest.TestCase):
+
+    def typed(self, text, **kwargs):
+        '''Replace everything in the box by *text*, and press Enter.'''
+        w = QSliderSpinBox(**{'maximum': 200., 'value': 170.2,
+                              'suffix': 'Hz', **kwargs})
+        heard = record(w.valueChanged)
+        edit = w.lineEdit()
+        edit.selectAll()
+        QtTest.QTest.keyClicks(edit, text)
+        QtTest.QTest.keyClick(edit, QtCore.Qt.Key.Key_Return)
+        self.assertEqual(len(heard), int(w.value() != kwargs.get(
+            'value', 170.2)))
+        return w
+
+    def test_a_number_with_its_unit(self):
+        self.assertEqual(self.typed('50 Hz').value(), 50.)
+
+    def test_a_number_without_its_unit(self):
+        w = self.typed('50')
+        self.assertEqual(w.value(), 50.)
+        self.assertEqual(w.spin.text(), '50 Hz')
+        self.assertEqual(w.slider.value(), 250)
+
+    def test_a_number_without_its_unit_has_the_one_that_was_shown(self):
+        kwargs = {'minimum': 1e-5, 'maximum': 30., 'value': 0.006,
+                  'suffix': 's', 'siPrefix': True}
+        self.assertAlmostEqual(self.typed('5', **kwargs).value(), 0.005)
+        self.assertAlmostEqual(self.typed('5 us', **kwargs | {
+            'minimum': 1e-6}).value(), 5e-6)
+        self.assertAlmostEqual(self.typed('2 s', **kwargs).value(), 2.)
+
+    def test_a_whole_number_without_its_unit(self):
+        w = self.typed('50', integer=True, value=100)
+        self.assertEqual(w.value(), 50)
+        self.assertIs(type(w.value()), int)
+
+    def test_what_is_not_a_number_changes_nothing(self):
+        for text in ('fast', '50 m', 'nan', 'inf', '-', ''):
+            with self.subTest(text=text):
+                self.assertEqual(self.typed(text).value(), 170.2)
 
 
 class TestSignals(unittest.TestCase):

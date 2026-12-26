@@ -580,9 +580,9 @@ type error fails the workflow, with the version of pyright pinned in
 below the measured value: it makes a regression visible and is no target.
 
 Run `pyright` in an environment with PyQt6 and no other Qt binding, as CI does
-(`pip install -e ".[dev-pyqt6]" PyQt6==6.12.0 pyright==1.1.414` in a new
-virtual environment; the stubs of PyQt6 6.12.1 report errors that 6.12.0 does
-not, so CI pins it): with PyQt5 installed beside it, pyright reads the PyQt5
+(`pip install -e ".[dev-pyqt6]" PyQt6==6.12.2 pyright==1.1.414` in a new
+virtual environment; CI pins PyQt6 because a release can have wrong stubs, as
+6.12.1 did): with PyQt5 installed beside it, pyright reads the PyQt5
 stubs and reports errors that CI does not. The Qt stubs, `pyqtgraph` and OpenCV
 are loosely typed, so a line that is right at run time sometimes carries a `#
 pyright: ignore[rule]`; use the narrowest rule that names the problem, and

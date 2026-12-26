@@ -118,6 +118,11 @@ Viva was tested with FLIR Blackfly S cameras on USB 3.  On macOS 26.7.1, the
 OpenCV backend was tested with OpenCV 5.0.0 and the Flir backend with
 Spinnaker 4.4.0.
 
+The live window of a script (:doc:`scripts`) was tested in VS Code on macOS:
+run as a file, in the debugger, in the terminal's interpreter, and cell by cell
+in the interactive window, where the video plays in the cell.  Spyder and
+PyCharm are not tested.
+
 The maintainer has no Windows system.  A report from Windows, or from a
 backend that is not tested, is welcome: please `open an issue
 <https://github.com/davidgrier/QVideo/issues>`_ with the versions of the
@@ -143,6 +148,15 @@ Formats such as ``Mono8`` and ``RGB8Packed`` turn on the image processor of a
 color Blackfly S, which can lower its highest frame rate (from 170 to 90 frames
 per second on a BFS-U3-13Y3C), and it stays on when you return to a Bayer
 format.  Turn it off with ``camera.IspEnable = False``.
+
+If a pixel format gives no picture with ``-f``
+----------------------------------------------
+
+Use ``-g``, which showed every pixel format of a color Blackfly S.  The Flir
+backend gets its frames from Harvesters, and does not show ``YUV444Packed``,
+``YCbCr8``, ``YUV411Packed``, ``YCbCr411_8`` and ``Mono10Packed``.  With
+``-f``, choose ``RGB8Packed`` or a Bayer format for color, and ``Mono10p``
+for 10 bits.
 
 .. _interpreter-lock:
 

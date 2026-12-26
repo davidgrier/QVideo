@@ -29,6 +29,11 @@ and it shows the traps, because QHOT serves pictures of its screen.
       the computer: guest networks often prevent it, and a router in the
       laboratory avoids that.
 
+**The controls of a camera.**
+
+- [ ] A typed number that is out of range (200 Hz where the limit is 170) is
+      ignored, and the old value comes back with no message.  Say why.
+
 ---
 
 ## Flaky CI jobs
@@ -90,6 +95,10 @@ Python 3.11 with PyQt5 has also failed intermittently.
 
 ## Checks that need hardware or a person
 
+- [ ] **The live window in Spyder and PyCharm** (`docs/scripts.rst`).  It
+      works in VS Code.  Spyder's console has a kernel but cannot draw the
+      notebook's widgets, so `Camera()` must open a window there.  In
+      PyCharm, try the Python console too.
 - [ ] **What a tree costs on the Flir.**  At 145 frames a second a tree cost
       about 7% of the frames with its polling stopped, and nothing explains
       it (2026-11-04).  Measure again with a steady scene and a fixed

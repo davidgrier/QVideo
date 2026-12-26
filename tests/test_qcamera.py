@@ -1070,5 +1070,56 @@ class TestWatch(unittest.TestCase):
         self.assertIsNotNone(frame)
 
 
+class TestSettingsThatDependOnOneAnother(unittest.TestCase):
+
+    '''One setting may unlock another, whatever the order of the dict.'''
+
+    def setUp(self):
+        self.camera = open_camera()
+        self.addCleanup(self.camera.close)
+        self.values = {'auto': True, 'exposure': 1.}
+        self.calls = []
+
+    def register(self, setter):
+        def setAuto(value):
+            self.values['auto'] = value
+            if setter is None:
+                self.camera.properties['exposure'].setter = self.setExposure
+
+        self.camera.registerProperty(
+            'auto', getter=lambda: self.values['auto'], setter=setAuto,
+            ptype=bool)
+        self.camera.registerProperty(
+            'exposure', getter=lambda: self.values['exposure'],
+            setter=setter, ptype=float)
+
+    def setExposure(self, value):
+        self.calls.append(value)
+        if not self.values['auto']:
+            self.values['exposure'] = round(value, 1)
+
+    def test_one_that_is_locked_waits(self):
+        self.register(None)
+        with self.assertNoLogs(level='WARNING'):
+            self.camera.settings = {'exposure': 2., 'auto': False}
+        self.assertEqual(self.values, {'auto': False, 'exposure': 2.})
+        self.assertEqual(self.calls, [2.])
+
+    def test_one_that_is_refused_has_a_second_turn(self):
+        self.register(self.setExposure)
+        self.camera.settings = {'exposure': 2., 'auto': False}
+        self.assertEqual(self.values, {'auto': False, 'exposure': 2.})
+
+    def test_one_that_the_camera_rounds_is_written_once(self):
+        self.register(self.setExposure)
+        self.camera.settings = {'auto': False, 'exposure': 2.04}
+        self.assertEqual(self.calls, [2.04])
+
+    def test_one_that_stays_locked_is_reported(self):
+        self.register(None)
+        with self.assertLogs(level='WARNING'):
+            self.camera.settings = {'exposure': 2.}
+
+
 if __name__ == '__main__':
     unittest.main()

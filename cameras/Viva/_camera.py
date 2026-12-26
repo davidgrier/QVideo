@@ -97,6 +97,8 @@ class QVivaCamera(QCamera):
         self._device: vg.Camera | None = None
         self._stream: vg.FrameStream | None = None
         self._kinds: dict[str, str] = {}
+        #: The features that the camera has but does not offer now.
+        self._absent: set[str] = set()
         self._streamLocked: set[str] = set()
         self._armed = False
         self._quiet = 0
@@ -153,6 +155,8 @@ class QVivaCamera(QCamera):
             self._updateLevels()
         if self._isOpen:
             touched, _ = self._device.changed_since(generation)
+            with self._mutex:   # a mode makes others available, or locks them
+                self.updateAccess(touched)
             if self._watched.intersection(touched):
                 self._arm()
 
@@ -206,7 +210,8 @@ class QVivaCamera(QCamera):
 
     def _registerFeatures(self) -> None:
         '''Register the readable features as properties and the commands
-        as methods.'''
+        as methods.  A feature that is not available now is a property too:
+        its value is ``None`` until the camera offers it.'''
         for info in self._device.all_node_info():
             if info.kind == 'Command':
                 self.registerMethod(
@@ -221,8 +226,18 @@ class QVivaCamera(QCamera):
         except vg.GenicamError as ex:
             logger.debug(f'{name} skipped: {ex}')
             return
-        if state.access not in ('RO', 'RW') or not state.is_available:
+        if not state.is_available:
+            # The camera has it, but does not offer it now: another setting
+            # may change that (GammaEnable and Gamma).
+            if state.is_implemented:
+                self._kinds[name] = kind
+                self._absent.add(name)
+                self.registerProperty(name, getter=lambda: None, setter=None,
+                                      ptype=ptype)
             return
+        if state.access not in ('RO', 'RW'):
+            return
+        self._absent.discard(name)
         self._kinds[name] = kind
         meta = self._range(state, ptype)
         if state.enum_entries:
@@ -252,7 +267,8 @@ class QVivaCamera(QCamera):
         A feature that the stream locks reads as read-only while it runs,
         but it is written with the stream stopped.
         '''
-        return state.access == 'RW' or name in self._streamLocked
+        return bool(state.is_available) and (
+            state.access == 'RW' or name in self._streamLocked)
 
     def _findStreamLocked(self) -> None:
         '''Find the features that the stream locks: those that were
@@ -287,7 +303,8 @@ class QVivaCamera(QCamera):
             state = self._device.feature_state(name)
             writable = self._isWritable(state, name)
             spec = self.properties[name]
-            if writable != (spec.setter is not None):
+            if (writable != (spec.setter is not None)
+                    or state.is_available == (name in self._absent)):
                 self._registerFeature(name, kind)
                 continue
             for key, value in self._range(state, spec.ptype).items():
@@ -489,6 +506,7 @@ class QVivaCamera(QCamera):
     def _cleanup(self) -> None:
         '''Release what is open; safe however far initialization got.'''
         self._stopStream()
+        self._absent.clear()
         device, self._device = self._device, None
         if device is not None:
             with suppress(Exception):

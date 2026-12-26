@@ -41,6 +41,7 @@ class _EAccessMode:
     RO = 'RO'
     WO = 'WO'
     NI = 'NI'
+    NA = 'NA'
 
 
 class _TimeoutException(Exception):
@@ -160,7 +161,7 @@ class TestVendorDefaults(unittest.TestCase):
         cam = make_camera(QFlirCamera)
         self.addCleanup(cam.close)
         name = 'Gain'
-        cam.properties[name] = {}
+        cam.registerProperty(name, getter=lambda: 0, setter=None, ptype=int)
         settings = {name: 1, 'NotAFeature': 2}
         with patch.object(QFlirTree, '_DEFAULT_SETTINGS', settings), \
              patch.object(type(cam), 'settings',

@@ -46,6 +46,7 @@ class _EAccessMode:
     RO = 'RO'
     WO = 'WO'
     NI = 'NI'
+    NA = 'NA'
 
 
 class _TimeoutException(Exception):
@@ -262,6 +263,65 @@ class TestInit(unittest.TestCase):
         cam.close()
         with self.assertRaises(RuntimeError):
             QGenicamTree(camera=cam)
+
+
+class TestSwitchedFeature(unittest.TestCase):
+
+    '''A feature that is available only while another one is on.'''
+
+    def setUp(self):
+        self.gamma = _float_feature('Gamma', value=2., min=0.25, max=4.,
+                                    has_inc=False)
+        self.enable = _bool_feature('GammaEnable', value=False)
+        self.gamma.node.get_access_mode.side_effect = lambda: (
+            _EAccessMode.RW if self.enable.value else _EAccessMode.NA)
+
+    def test_it_is_a_property_with_no_value_until_then(self):
+        cam, _ = make_camera([self.enable, self.gamma])
+        self.assertIsNone(cam.Gamma)
+        self.assertNotIn('Gamma', cam.settings)
+        cam.set('GammaEnable', True)
+        cam.Gamma = 0.5
+        self.assertEqual(self.gamma.value, 0.5)
+        self.assertEqual(cam.properties['Gamma'].maximum, 4.)
+
+    def test_settings_may_name_it_before_its_switch(self):
+        cam, _ = make_camera([self.enable, self.gamma])
+        with self.assertNoLogs(level='WARNING'):
+            cam.settings = {'Gamma': 0.5, 'GammaEnable': True}
+        self.assertEqual(self.gamma.value, 0.5)
+
+    def test_its_state_has_no_limits(self):
+        cam, _ = make_camera([self.enable, self.gamma])
+        self.assertEqual(cam.nodeState(['Gamma'])['Gamma'], {
+            'access': _EAccessMode.NA, 'kind': 'float', 'writable': False})
+
+    def test_every_kind_can_be_described(self):
+        for feature in (_int_feature(), _float_feature(), _enum_feature(),
+                        _bool_feature(), _str_feature()):
+            feature.node.get_access_mode.return_value = _EAccessMode.NA
+            with self.subTest(name=feature.node.name):
+                tree, _, _ = make_tree([feature])
+                self.addCleanup(tree.stop)
+                param = tree._parameters[feature.node.name]
+                self.assertFalse(param.opts['enabled'])
+
+    def test_the_tree_has_a_row_for_it(self):
+        with self.assertNoLogs(level='WARNING'):
+            tree, _, _ = make_tree([self.enable, self.gamma])
+        self.addCleanup(tree.stop)
+        gamma, enable = (tree._parameters[name]
+                         for name in ('Gamma', 'GammaEnable'))
+        widget = next(iter(gamma.items)).widget
+        self.assertFalse(gamma.opts['enabled'])
+        self.assertTrue(widget.spin.isHidden())         # no value to show
+        enable.setValue(True)
+        self.assertTrue(tree.flush())
+        self.assertTrue(gamma.opts['enabled'])
+        self.assertFalse(widget.spin.isHidden())
+        self.assertEqual(gamma.value(), 2.)
+        self.assertEqual(gamma.defaultValue(), 2.)
+        self.assertEqual((widget.minimum, widget.maximum), (0.25, 4.))
 
 
 # ---------------------------------------------------------------------------

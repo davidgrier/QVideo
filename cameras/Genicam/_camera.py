@@ -154,6 +154,8 @@ class QGenicamCamera(QCamera):
         self._device: ImageAcquirer | None = None
         self._nodeMap: NodeMap | None = None
         self._protected: set[str] = set()
+        #: The features that the camera has but does not offer now.
+        self._absent: list[IValue] = []
         self._armed = False
         self._quiet = 0
         self._nextPoll = 0.
@@ -206,6 +208,12 @@ class QGenicamCamera(QCamera):
         a write invalidates.
         '''
         super().set(key, value)
+        spec = self.properties.get(self._canonical(key))
+        if self._isOpen and spec is not None and spec.ptype in (bool, str):
+            with self._mutex:   # a mode may have made others available
+                absent, self._absent = self._absent, []
+                for feature in absent:
+                    self._registerFeatures(feature)
         if self._watched:
             self._arm()
         if self._canonical(key) == 'PixelFormat':
@@ -439,6 +447,7 @@ class QGenicamCamera(QCamera):
         Each step is guarded so that a failure here does not mask the
         original exception.
         '''
+        self._absent = []
         if self._device is not None:
             with suppress(Exception):
                 self._device.stop()
@@ -515,7 +524,11 @@ class QGenicamCamera(QCamera):
     # ------------------------------------------------------------------
 
     def _registerFeatures(self, feature: IValue) -> None:
-        '''Recurse the node tree to register properties and methods.'''
+        '''Recurse the node tree to register properties and methods.
+
+        A feature that is not available now is a property too: its value is
+        ``None`` until the camera offers it, and its limits come then.
+        '''
         kind = _nodes.nodeKind(feature)
         if kind == 'group':
             for f in feature.features:
@@ -524,10 +537,14 @@ class QGenicamCamera(QCamera):
             self.registerMethod(feature.node.name, feature.execute)
         elif kind in _nodes.PTYPES:
             mode = feature.node.get_access_mode()
-            if mode not in (EAccessMode.RO, EAccessMode.RW):
+            if mode not in (EAccessMode.RO, EAccessMode.RW, EAccessMode.NA):
                 return
             name = feature.node.name
-            ptype, meta = _nodes.spec(feature, kind)
+            if mode == EAccessMode.NA:
+                self._absent.append(feature)
+                ptype, meta = _nodes.PTYPES[kind], {}
+            else:
+                ptype, meta = _nodes.spec(feature, kind)
             setter = (None if kind == 'register'
                       else self._makeSetter(feature, name))
             self.registerProperty(name,
@@ -535,6 +552,15 @@ class QGenicamCamera(QCamera):
                                   setter=setter,
                                   ptype=ptype,
                                   **meta)
+
+    def _isLocked(self, key: str) -> bool:
+        name = self._canonical(key)
+        if name not in self.properties or name in self._protected:
+            return False
+        with self._mutex:
+            node = self.node(name)
+            return (node is not None
+                    and node.node.get_access_mode() != EAccessMode.RW)
 
     @staticmethod
     def _makeGetter(feature: IValue, kind: str) -> Callable[[], object]:

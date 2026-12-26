@@ -35,7 +35,9 @@ class TestGenicamCameraConforms(CameraConformance, unittest.TestCase):
         device = support._make_device()
         root = MagicMock(spec=support._ICategory)
         root.features = node_map()
-        device.remote_device.node_map.get_node.return_value = root
+        nodes = {feature.node.name: feature for feature in root.features}
+        device.remote_device.node_map.get_node.side_effect = (
+            lambda name: nodes.get(name, root))
         camera, _, _ = support.make_camera(device=device)
         return camera
 

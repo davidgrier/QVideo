@@ -155,7 +155,8 @@ def describe(feature: IValue) -> dict:
     ``name``, ``title`` and ``visibility`` (an integer); a category adds
     ``type='group'`` and ``children``; a leaf adds ``type``, ``value``,
     ``default`` and the limits of its type.  A float adds ``unit`` and, if
-    the node has an increment, ``step``.
+    the node has an increment, ``step``.  A leaf that the camera does not offer
+    now has ``unknown=True``, and its value and limits stand for nothing.
     '''
     this = dict(name=feature.node.name,
                 title=feature.node.display_name,
@@ -175,6 +176,24 @@ def describe(feature: IValue) -> dict:
         else:
             logger.debug(f'Unsupported node type: {feature.node.name}: '
                          f'{type(feature)}')
+    elif mode == EAccessMode.NA and kind in PTYPES:
+        this.update(_describeUnknown(feature, kind))
+    return this
+
+
+def _describeUnknown(feature: IValue, kind: str) -> dict:
+    '''Describe a node that holds a value but is not available now.'''
+    value = PTYPES[kind]()
+    this = dict(type='list' if kind == 'enum' else PTYPES[kind].__name__,
+                value=value, default=value, unknown=True, enabled=False)
+    if kind == 'enum':
+        this['limits'] = [value]
+    elif kind in ('int', 'float'):
+        this.update(min=0, max=1)
+    elif kind == 'register':
+        this['readonly'] = True
+    if kind == 'float':
+        this['unit'] = feature.unit
     return this
 
 
@@ -240,13 +259,17 @@ def state(feature: IValue, protected: bool = False) -> dict[str, object]:
         ``'other'``) always; ``min``, ``max`` and ``inc`` for numbers
         (``inc`` is ``None`` when the node has no increment); ``entries``
         (symbolic names) for an enumeration; ``length`` and ``address`` for
-        a register; and ``value`` when the node is readable.
+        a register; and ``value`` when the node is readable.  A node that
+        is not available now has the first three only.
     '''
     mode = feature.node.get_access_mode()
     kind = nodeKind(feature)
     found = {'access': mode,
              'kind': kind if kind in STATE_KINDS else 'other',
              'writable': mode == EAccessMode.RW or protected}
+    if mode == EAccessMode.NA:      # it has nothing else now
+        found['writable'] = False
+        return found
     found.update(limits(feature, kind))
     if kind == 'register':
         found.update(length=feature.length, address=feature.address)

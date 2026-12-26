@@ -28,6 +28,7 @@ class _EAccessMode:
     RO = 'RO'
     WO = 'WO'
     NI = 'NI'
+    NA = 'NA'
 
 
 class _TimeoutException(Exception):

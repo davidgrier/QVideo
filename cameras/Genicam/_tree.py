@@ -110,14 +110,16 @@ class QGenicamTree(QCameraTree):
                  **kwargs) -> None:
         if camera is None:
             camera = self._cameraClass(cameraID=cameraID)
+        present = camera.state(self._DEFAULT_SETTINGS)
         settings = {key: value
                     for key, value in self._DEFAULT_SETTINGS.items()
-                    if key in camera.properties}
+                    if key in present}
         if settings:
             camera.settings = settings
         controls = controls or self._DEFAULT_CONTROLS
         self._scaleFactors: dict[str, float] = {}
         self._decParams: set[str] = set()
+        self._unknown: set[str] = set()     # not offered by the camera yet
         self._visibilities: dict[str, int] = {}
         # The nodes are read in a worker thread (see _refresh); until the
         # tree is built, and in a tree that is not threaded, here.
@@ -157,6 +159,8 @@ class QGenicamTree(QCameraTree):
         '''
         this = dict(node)
         self._visibilities[node['name']] = node['visibility']
+        if node.get('unknown'):
+            self._unknown.add(node['name'])
         if 'children' in node:
             this['children'] = [self.describe(c) for c in node['children']]
         elif node.get('type') == 'float':
@@ -330,6 +334,8 @@ class QGenicamTree(QCameraTree):
             params, states = self._nodeState(params)
         for p, name in params:
             state = states[name]
+            if state['access'] == EAccessMode.NA:
+                continue
             kind, inc = state['kind'], state.get('inc')
             if kind == 'int':
                 p.setOpts(limits=(state['min'], state['max']), step=inc)
@@ -464,7 +470,8 @@ class QGenicamTree(QCameraTree):
                     continue
                 if state['kind'] == 'register':
                     continue  # raw memory: read once, when the tree is built
-                if not values and state['access'] != EAccessMode.RO:
+                fresh = name in self._unknown
+                if not (values or fresh or state['access'] == EAccessMode.RO):
                     continue
                 if self._outstanding(name):
                     continue
@@ -472,6 +479,10 @@ class QGenicamTree(QCameraTree):
                 if value is None:
                     continue
                 p.setValue(value)
+                if fresh:
+                    p.setDefault(p.value())
+                    p.setOpts(unknown=False)
+                    self._unknown.discard(name)
             self._updateEnabled(params, states)
 
     def flush(self, timeout: float = 10.) -> bool:

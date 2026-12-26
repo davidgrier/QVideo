@@ -569,6 +569,9 @@ class QCamera(QtCore.QObject, metaclass=_CameraMeta):
         Save it and assign it later to put the camera back as it was.
         Assigning a dict applies each name→value pair through
         :meth:`~QVideo.lib.qcamera.QCamera.set`, in the order of the dict.
+        One setting may unlock another (the exposure time, once the automatic
+        exposure is off), so a property that cannot be written yet, or that
+        did not change, has a second turn after the others.
         :meth:`~QVideo.lib.qcamera.QCamera.state` also has the properties
         that are read-only, such as a temperature.
         '''
@@ -577,8 +580,25 @@ class QCamera(QtCore.QObject, metaclass=_CameraMeta):
 
     @settings.setter
     def settings(self, settings: Settings) -> None:
+        before = self.state(settings)
+        later = []
         for key, value in settings.items():
-            self.set(key, value)
+            if self._isLocked(key):
+                later.append(key)
+            else:
+                self.set(key, value)
+        after = self.state(settings)
+        for key, value in settings.items():
+            refused = (key in after and after[key] != value
+                       and after[key] == before.get(key))
+            if key in later or refused:
+                self.set(key, value)
+
+    def _isLocked(self, key: str) -> bool:
+        '''Return whether the property *key* cannot be written now, though
+        another setting may unlock it.'''
+        spec = self.properties.get(self._canonical(key))
+        return spec is not None and spec.setter is None
 
     @QtCore.Slot(str, object)
     def set(self, key: str, value: PropertyValue) -> None:

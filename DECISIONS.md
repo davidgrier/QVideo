@@ -46,6 +46,13 @@ in [TODO.md](TODO.md).  The history of the repository has the discussions:
 
 ## Cameras
 
+- **No GenICam feature has a rule of its own** (2026-12-26).  A feature that
+  the camera has but does not offer now (`NA` in the standard) is a property
+  with no value and a locked row, and settings that are refused have a second
+  turn.  The camera's own description says what depends on what, so a list of
+  such pairs in QVideo (`GammaEnable` and `Gamma`) would repeat it, for one
+  vendor.  The values behind a selector are not saved for each of its choices:
+  nobody has needed that.
 - **No reconnection.**  A camera that goes is reported once, and restarting
   the program is the recovery.  Reconnection would be a solution in search of
   a problem.

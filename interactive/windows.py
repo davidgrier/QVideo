@@ -181,10 +181,8 @@ def _makeTree(key: str, camera: 'QCamera') -> 'QCameraTree':
     before = camera.state(names)
     tree = chooser.make_tree(key, camera)
     after = camera.state(before)
-    # Backwards, to undo what the tree did: it sets the gamma and then turns
-    # it off, and while it is off the camera refuses to change it.
-    changed = {name: before[name] for name in reversed(before)
-               if after.get(name) != before[name]
+    changed = {name: value for name, value in before.items()
+               if after.get(name) != value
                and name not in _TREE_DECIDES}
     if changed:
         camera.settings = changed

@@ -32,8 +32,8 @@ class SliderSpinParameterItem(NumericParameterItem):
     :class:`QSliderSpinBox`.  It takes the options of the ``'float'`` and
     ``'int'`` controls of pyqtgraph (``limits`` or ``min`` and ``max``,
     ``step``, ``units``, ``siPrefix``, ``decimals``, ``dec``) and the options
-    ``int`` (whole numbers) and ``log`` (a logarithmic slider, or ``None`` to
-    let the range choose).'''
+    ``int`` (whole numbers), ``log`` (a logarithmic slider, or ``None`` to
+    let the range choose) and ``unknown`` (there is no value to show yet).'''
 
     def __init__(self, param: Parameter, depth: int) -> None:
         super().__init__(param, depth)
@@ -56,6 +56,11 @@ class SliderSpinParameterItem(NumericParameterItem):
             minimum=low, maximum=high, integer=bool(opts.get('int', False)),
             step=opts.get('step', 1.), log=opts.get('log'),
             value=opts.get('value', low), **spin)
+        # Hidden, it keeps its place: a tree does not lay out its rows again.
+        policy = widget.spin.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        widget.spin.setSizePolicy(policy)
+        widget.spin.setVisible(not opts.get('unknown', False))
         # what a pyqtgraph control must have: the signal of a change
         widget.sigChanged = (  # pyright: ignore[reportAttributeAccessIssue]
             widget.valueChanged)
@@ -79,6 +84,8 @@ class SliderSpinParameterItem(NumericParameterItem):
             self.widget.slider.setVisible(
                 bool(param.opts.get('enabled', True))
                 and not param.opts.get('readonly', False))
+        if 'unknown' in opts:
+            self.widget.spin.setVisible(not opts['unknown'])
         if 'log' in opts:
             self.widget.setLogarithmic(opts['log'])
         if 'min' in opts or 'max' in opts:

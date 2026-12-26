@@ -9,6 +9,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.41.0] — 2026-12-26
+
+### Fixed
+
+- The controls of a GenICam camera have a row for every standard feature that
+  the camera has, also for one that it does not offer now: the row is locked
+  and blank until another setting makes the feature available.  The gamma was
+  missing, for good, if it was off when the camera was opened.
+- Such a feature is a property from the start, with the value `None` until
+  then: `camera.Gamma` works after `camera.GammaEnable = True`.
+- `camera.settings = {...}` may name a setting before the one that unlocks it:
+  what the camera does not accept at first has a second turn after the others.
+
 ## [4.40.2] — 2026-12-26
 
 ### Fixed

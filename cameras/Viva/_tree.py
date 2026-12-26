@@ -3,6 +3,7 @@ from typing import ClassVar
 
 
 from QVideo.cameras.Viva._camera import QVivaCamera
+from QVideo.lib.qcamera import PropertySpec
 from QVideo.lib.qcameratree import QCameraTree, Source
 
 
@@ -70,18 +71,47 @@ class QVivaTree(QCameraTree):
                  controls: list[str] | None = None,
                  **kwargs) -> None:
         camera = camera or QVivaCamera(cameraID=cameraID)
+        present = camera.state(self._DEFAULT_SETTINGS)
         settings = {key: value
                     for key, value in self._DEFAULT_SETTINGS.items()
-                    if key in camera.properties}
+                    if key in present}
         if settings:
             camera.settings = settings
         controls = controls or self._DEFAULT_CONTROLS
-        description = [entry for entry in self._defaultDescription(camera)
-                       if entry['name'] in controls]
+        described = {entry['name']: entry
+                     for entry in self._defaultDescription(camera)}
+        self._unknown = {name for name in camera.properties
+                         if name in controls and name not in described}
+        description = [described.get(name) or self._describeUnknown(name, spec)
+                       for name, spec in camera.properties.items()
+                       if name in controls]
         super().__init__(camera, description, *args, **kwargs)
         camera.updateAccess()
         with self._syncIgnored():
             self._showAccess()
+
+    @staticmethod
+    def _describeUnknown(name: str, spec: PropertySpec) -> dict[str, object]:
+        '''Describe a feature that the camera does not offer now: a locked
+        control with no value, which :meth:`_show` gives it when it has.'''
+        value = spec.ptype()
+        entry = {'name': name, 'value': value, 'default': value,
+                 'type': spec.ptype.__name__, 'enabled': False}
+        if spec.ptype is str:
+            entry.update(type='list', limits=[value])
+        elif spec.ptype in (int, float):
+            entry.update(type='sliderspin', int=spec.ptype is int,
+                         limits=(0, 1), unknown=True)
+        return entry
+
+    def _show(self, values: dict, edits: dict[str, int]) -> None:
+        super()._show(values, edits)
+        with self._syncIgnored():
+            for key in self._unknown & values.keys():
+                param = self._parameters[key]
+                param.setDefault(param.value())
+                param.setOpts(unknown=False)
+                self._unknown.discard(key)
 
     def _showAccess(self) -> None:
         '''Enable the controls whose features the camera lets us write, and
@@ -101,6 +131,11 @@ class QVivaTree(QCameraTree):
                 param.setOpts(enabled=spec.setter is not None)
                 if None not in (spec.minimum, spec.maximum):
                     param.setLimits((spec.minimum, spec.maximum))
+                if key in self._unknown:
+                    if spec.unit:
+                        param.setOpts(suffix=spec.unit)
+                    if spec.choices:
+                        param.setLimits(spec.choices)
 
 
 if __name__ == '__main__':  # pragma: no cover

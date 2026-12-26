@@ -104,6 +104,69 @@ class AccessCamera(FakeCamera):
         return Readonly(super()._connect(), self.readonly)
 
 
+class Switched:
+
+    '''A device whose gamma is available only while it is on, as that of
+    a Blackfly.'''
+
+    def __init__(self, device):
+        self._device = device
+        self.values = {'GammaEnable': False, 'Gamma': 0.8}
+        self.touched = []
+
+    def __getattr__(self, name):
+        return getattr(self._device, name)
+
+    def all_node_info(self):
+        return [*self._device.all_node_info(),
+                SimpleNamespace(name='GammaEnable', kind='Boolean'),
+                SimpleNamespace(name='Gamma', kind='Float')]
+
+    def feature_state(self, name):
+        if name not in self.values:
+            return self._device.feature_state(name)
+        on = name == 'GammaEnable' or self.values['GammaEnable']
+        limits = (SimpleNamespace(min=0.25, max=4., inc=None)
+                  if on and name == 'Gamma' else None)
+        return SimpleNamespace(access='RW' if on else 'RO', is_available=on,
+                               is_implemented=True, range=limits, enum_entries=None, unit=None)
+
+    def changed_since(self, generation):
+        touched, now = self._device.changed_since(generation)
+        mine, self.touched = self.touched, []
+        return [*touched, *mine], now
+
+    def _set(self, name, value):
+        self.values[name] = value
+        self.touched = ['Gamma', 'GammaEnable']
+
+    def get_bool(self, name):
+        return (self.values[name] if name in self.values
+                else self._device.get_bool(name))
+
+    def set_bool(self, name, value):
+        if name in self.values:
+            self._set(name, value)
+        else:
+            self._device.set_bool(name, value)
+
+    def get_float(self, name):
+        return (self.values[name] if name in self.values
+                else self._device.get_float(name))
+
+    def set_float(self, name, value):
+        if name in self.values:
+            self._set(name, value)
+        else:
+            self._device.set_float(name, value)
+
+
+class SwitchedCamera(FakeCamera):
+
+    def _connect(self):
+        return Switched(super()._connect())
+
+
 def device_info(speed: str | None, transport: str = 'u3v') -> MagicMock:
     info = MagicMock()
     info.transport, info.speed, info.model = transport, speed, 'Blackfly'
@@ -466,6 +529,48 @@ class TestAccess(unittest.TestCase):
             camera._device.names.clear()    # another setting unlocks it
             camera.height = 240
             self.assertEqual(camera.height, 240)
+
+    def test_a_feature_that_a_switch_makes_available(self):
+        with SwitchedCamera() as camera:
+            gamma = camera.properties['Gamma']
+            self.assertIsNone(gamma.setter)
+            self.assertIsNone(camera.Gamma)
+            self.assertNotIn('Gamma', camera.settings)
+            camera.set('GammaEnable', True)
+            self.assertEqual(camera.Gamma, 0.8)
+            camera.Gamma = 0.5
+            self.assertEqual(camera.Gamma, 0.5)
+            self.assertEqual(camera.properties['Gamma'].maximum, 4.)
+            camera.set('GammaEnable', False)
+            self.assertIsNone(camera.Gamma)
+            self.assertIsNone(camera.properties['Gamma'].setter)
+
+    def test_settings_may_name_a_feature_before_its_switch(self):
+        with SwitchedCamera() as camera:
+            with self.assertNoLogs(level='WARNING'):
+                camera.settings = {'Gamma': 0.5, 'GammaEnable': True}
+            self.assertEqual(camera.Gamma, 0.5)
+
+    def test_the_tree_has_a_row_for_a_feature_that_is_not_available(self):
+        with self.assertNoLogs(level='WARNING'):
+            tree = QVivaTree(camera=SwitchedCamera())
+        self.addCleanup(tree.stop)
+        gamma, enable = (tree._parameters[name]
+                         for name in ('Gamma', 'GammaEnable'))
+        widget = next(iter(gamma.items)).widget
+        self.assertFalse(gamma.opts['enabled'])
+        self.assertTrue(widget.spin.isHidden())         # no value to show
+        enable.setValue(True)
+        self.assertTrue(tree.flush())
+        self.assertTrue(gamma.opts['enabled'])
+        self.assertFalse(widget.spin.isHidden())
+        self.assertEqual(gamma.value(), 0.8)
+        self.assertEqual(gamma.defaultValue(), 0.8)
+        self.assertEqual((widget.minimum, widget.maximum), (0.25, 4.))
+        gamma.setValue(2.)
+        enable.setValue(False)
+        self.assertTrue(tree.flush())
+        self.assertFalse(gamma.opts['enabled'])
 
     def test_a_feature_locked_by_the_stream_keeps_its_setter(self):
         with AccessCamera() as camera:

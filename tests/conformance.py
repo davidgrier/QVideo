@@ -37,7 +37,7 @@ def readFrames(camera, n, tries=1):
     frames = []
     for _ in range(n):
         for _ in range(tries):
-            ok, frame = camera.read()
+            ok, frame = camera.saferead()   # as a source reads it
             if ok:
                 break
         assert ok, f'{camera.name} could not read frame {len(frames)}'
@@ -192,7 +192,7 @@ class CameraConformance:
                 self.assertNotIn(alias, self.camera.properties)
 
     def test_the_settings_can_be_applied_again(self):
-        settings = self.camera.settings
+        settings = self.camera.state(self.writable())
         self.camera.settings = settings
         for name, value in settings.items():
             if isinstance(value, float):
@@ -226,7 +226,11 @@ class CameraConformance:
                 before = self.camera.get(name)
                 with self.assertLogs(level='WARNING'):
                     self.camera.set(name, before)
-                self.assertEqual(self.camera.get(name), before)
+                self.assertUnchanged(name, before)
+
+    def assertUnchanged(self, name, before):
+        '''Check that the read-only property *name* is what it was.'''
+        self.assertEqual(self.camera.get(name), before)
 
     def test_unknown_names_are_reported_not_raised(self):
         with self.assertLogs(level='ERROR'):

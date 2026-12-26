@@ -251,15 +251,26 @@ class QGenicamCamera(QCamera):
                 'you have permission to access it.') from ex
 
     def _connectNodeMap(self) -> None:
-        '''Take the node map from the device, loading it by hand if
-        harvesters did not connect it.'''
+        '''Take the node map from the device.
+
+        If harvesters did not connect it, load it by hand, and if that
+        fails too, open the device again, once: the Spinnaker producer now
+        and then hands out a device that answers nothing
+        (``GCGetNumPortURLs``: the handle does not support the operation).
+        '''
         self._nodeMap = self._device.remote_device.node_map
         if self._isConnected(self._nodeMap):
             return
         logger.debug('harvesters node map unconnected; '
                      'loading manually from device port')
         self._nodeMap = self._loadNodeMap(self._device)
-        if self._nodeMap is None:
+        if self._isConnected(self._nodeMap):
+            return
+        logger.debug('the device does not answer; opening it again')
+        self._cleanup()
+        self._openDevice(self._locateProducer())
+        self._nodeMap = self._device.remote_device.node_map
+        if not self._isConnected(self._nodeMap):
             raise DeviceError(
                 f'{type(self).__name__}: cannot read the GenICam '
                 'node map from the camera')
@@ -300,7 +311,7 @@ class QGenicamCamera(QCamera):
             return None
 
     @staticmethod
-    def _isConnected(nodeMap: 'NodeMap') -> bool:
+    def _isConnected(nodeMap: 'NodeMap | None') -> bool:
         '''Return whether harvesters connected *nodeMap* to the camera.
 
         A node map that is not connected has no ``Root``.  Older versions of
@@ -485,18 +496,17 @@ class QGenicamCamera(QCamera):
                     return False, None
                 image = components[0]
                 if image is None:       # a format that Harvesters lacks
-                    logger.warning(
-                        'Harvesters cannot decode the pixel format '
-                        f'{self.get("PixelFormat")}: choose another')
-                    return False, None
+                    return self._cannotDecode()
                 height = image.height
                 width = image.width
                 channels = int(image.num_components_per_pixel)
-                frame = image.data.copy()
+                frame = image.data.reshape(
+                    height, width, channels).squeeze().copy()
                 nanoseconds = buffer.timestamp_ns
                 if nanoseconds:
                     self.hardwareTimestamp = nanoseconds * 1e-9
-            frame = frame.reshape(height, width, channels).squeeze()
+        except ValueError:      # NumPy: the data are not one image
+            return self._cannotDecode()
         except TimeoutException:
             logger.warning('camera acquisition timed out')
             self._checkDevice()
@@ -504,6 +514,12 @@ class QGenicamCamera(QCamera):
             logger.warning(f'camera read failed: {e}')
             self._checkDevice()
         return frame is not None, frame
+
+    def _cannotDecode(self) -> QCamera.CameraData:
+        '''Say which pixel format gives no image; there is no frame.'''
+        logger.warning('Harvesters cannot decode the pixel format '
+                       f'{self.get("PixelFormat")}: choose another')
+        return False, None
 
     @property
     def actualFps(self) -> float:

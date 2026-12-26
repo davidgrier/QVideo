@@ -7,7 +7,7 @@ import logging
 import unittest
 import numpy as np
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 from qtpy import QtCore, QtWidgets
 
 
@@ -554,6 +554,23 @@ class TestUnconnectedNodeMap(unittest.TestCase):
         load.assert_not_called()
         self.assertIs(cam._nodeMap, device.remote_device.node_map)
 
+    def test_a_device_that_does_not_answer_is_opened_again(self):
+        dead = _make_node_map()
+        dead.has_node.side_effect = RuntimeError('Feature not present')
+        device = _make_device()
+        good = device.remote_device.node_map
+        type(device.remote_device).node_map = PropertyMock(
+            side_effect=[dead, good])
+        with (patch.object(_ConcreteCamera, '_loadNodeMap',
+                           return_value=dead),
+              self.assertLogs('QVideo.cameras.Genicam._camera',
+                              level='DEBUG')):
+            cam, harvester, _ = make_camera(device=device)
+        self.assertIs(cam._nodeMap, good)
+        self.assertTrue(cam.isOpen())
+        device.destroy.assert_called_once()         # the first is released
+        self.assertEqual(harvester.create.call_count, 2)
+
     def test_a_map_that_cannot_be_loaded_is_reported(self):
         node_map = _make_node_map()
         node_map.has_node.side_effect = RuntimeError('Feature not present')
@@ -787,6 +804,17 @@ class TestRead(unittest.TestCase):
                               level='WARNING') as logs):
             self.assertEqual(cam.read(), (False, None))
         self.assertIn('YUV444Packed', logs.output[0])
+
+    def test_data_that_are_not_an_image_are_no_frame(self):
+        # 4:1:1 has 1.5 bytes for each pixel
+        cam, _, device = make_camera()
+        buf = device.fetch.return_value.__enter__.return_value
+        buf.payload.components[0].data = np.zeros(480 * 960, np.uint8)
+        with (patch.object(cam, 'get', return_value='YCbCr411_8'),
+              self.assertLogs('QVideo.cameras.Genicam._camera',
+                              level='WARNING') as logs):
+            self.assertEqual(cam.read(), (False, None))
+        self.assertIn('YCbCr411_8', logs.output[0])
 
     def test_returns_false_none_on_empty_payload(self):
         device = _make_device()

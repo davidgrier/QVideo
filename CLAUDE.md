@@ -465,7 +465,10 @@ Qt code; the locks around its state are Python's.
   (`QtTest.QSignalSpy` is not a sequence under PySide6).  Buttons are
   clicked with `button.click()`, which honors a disabled button; enable it
   first when the test needs the click.
-- Hardware is always mocked — never rely on physical devices in tests.
+- Hardware is always mocked — never rely on physical devices in tests.  The
+  exception is `tests/test_hardware.py`, which is skipped unless
+  `QVIDEO_TEST_HARDWARE` names a backend; run it, by itself, with a camera
+  attached before a release that changes a camera (`tests/README.md`).
 - `tests/test_property_contract.py` checks what a camera has in common with
   an instrument of QInstrument (`~/python/STANDARDS.md`, "Properties of
   cameras and instruments").  From the marked line on the file is the same in

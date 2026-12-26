@@ -152,10 +152,11 @@ format.  Turn it off with ``camera.IspEnable = False``.
 If a pixel format gives no picture with ``-f``
 ----------------------------------------------
 
-Use ``-g``, which showed every pixel format of a color Blackfly S.  The Flir
-backend gets its frames from Harvesters, and does not show ``YUV444Packed``,
-``YCbCr8``, ``YUV411Packed``, ``YCbCr411_8`` and ``Mono10Packed``.  With
-``-f``, choose ``RGB8Packed`` or a Bayer format for color, and ``Mono10p``
+Use ``-g``, which gives images in 20 of the 21 pixel formats of a color
+Blackfly S, all but ``YCbCr411_8``.  The Flir backend gets its frames from
+Harvesters, and gives none for ``YUV444Packed``, ``YCbCr8``, ``YUV411Packed``,
+``YCbCr411_8``, ``Mono10Packed`` and ``BayerRG10Packed``.  With ``-f``, choose
+``RGB8Packed`` or a Bayer format for color, and ``Mono10p`` or ``BayerRG10p``
 for 10 bits.
 
 .. _interpreter-lock:

@@ -120,8 +120,6 @@ Python 3.11 with PyQt5 has also failed intermittently.
       QVideo to follow `docs/remote.rst`.  The time to copy a frame through
       shared memory, and the delay of a frame and of a setting, are not
       measured.
-- [ ] **A set of tests for real cameras**, skipped when there is none
-      (`QVIDEO_TEST_HARDWARE` in `tests/test_qremotecamera.py` is a start).
 - [ ] **Reports of cameras that work**, from the people who use them.  Start
       with an issue form on GitHub ("Camera report": backend, model, system,
       versions, and whether the picture looks right), with a link from

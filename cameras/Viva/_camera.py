@@ -59,9 +59,9 @@ class QVivaCamera(QCamera):
     interface of a program stays responsive while the camera streams.
 
     The camera opens USB3 Vision devices first and GigE Vision devices
-    after them; *cameraID* indexes that list.  Every feature of the
-    camera's node map that can be read becomes a property, and every
-    command a method.
+    after them; *cameraID* indexes that list.  Every feature in the
+    categories of the camera's node map that can be read becomes a property,
+    and every command a method.
 
     Requires the ``viva-genicam`` package (``pip install "QVideo[genicam]"``).
 
@@ -211,8 +211,18 @@ class QVivaCamera(QCamera):
     def _registerFeatures(self) -> None:
         '''Register the readable features as properties and the commands
         as methods.  A feature that is not available now is a property too:
-        its value is ``None`` until the camera offers it.'''
+        its value is ``None`` until the camera offers it.
+
+        The features are those in the categories of the node map.  The other
+        nodes are how the camera implements them (the register that a
+        command writes, the formula of a limit): GenICam does not mean them
+        for users, and a Blackfly S has 1800.
+        '''
+        public = {name for names in self._device.categories().values()
+                  for name in names}
         for info in self._device.all_node_info():
+            if info.name not in public:
+                continue
             if info.kind == 'Command':
                 self.registerMethod(
                     info.name, partial(self._device.execute, info.name))
@@ -543,6 +553,10 @@ class QVivaCamera(QCamera):
             logger.warning(f'camera read failed: {ex}')
             return False, None
         self._readError = None
+        if image.ndim == 1:         # the raw bytes: it has no conversion
+            logger.warning('viva-genicam cannot decode the pixel format '
+                           f'{self.get("PixelFormat")}: choose another')
+            return False, None
         self.hardwareTimestamp = self._timestamp(frame)
         return True, image
 

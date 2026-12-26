@@ -9,6 +9,26 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.42.0] — 2026-12-26
+
+### Fixed
+
+- A GenICam camera (`-g`) has the properties that its categories list, as
+  GenICam means them and as `-f` does: 271 for a Blackfly S, not 2105.  The
+  others are how the camera works inside, and `camera.settings = saved` wrote
+  to them, among them the registers of commands such as `UserSetSave`.
+- A pixel format that the library of a GenICam camera cannot decode is named in
+  a warning and gives no frame.  For some (`YCbCr411_8` with `-g` and `-f`)
+  `read()` returned the raw bytes as if they were an image.
+- A Flir camera that opens to a device that does not answer, which happens now
+  and then when it was in use just before, is opened again.  It failed with
+  "Feature not present (reference not valid)".
+
+### Added
+
+- `tests/test_hardware.py` checks a camera that is attached (see
+  `tests/README.md`).
+
 ## [4.41.1] — 2026-12-26
 
 ### Fixed

@@ -242,8 +242,8 @@ class TestRemoteCamera(unittest.TestCase):
         self.assertEqual(self.camera._copy(*notice), (False, None))
 
 
-@unittest.skipUnless(os.environ.get('QVIDEO_TEST_HARDWARE'),
-                     'set QVIDEO_TEST_HARDWARE=1 to use the laptop camera')
+@unittest.skipUnless(os.environ.get('QVIDEO_TEST_HARDWARE') == 'opencv',
+                     'set QVIDEO_TEST_HARDWARE=opencv to use the laptop camera')
 @not_on_windows
 class TestOpenCVHardware(unittest.TestCase):
 

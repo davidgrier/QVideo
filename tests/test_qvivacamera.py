@@ -5,6 +5,7 @@ import types
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+import numpy as np
 from qtpy import QtWidgets
 from QVideo.lib.errors import DeviceError
 from QVideo.tests.signals import record
@@ -120,7 +121,12 @@ class Switched:
     def all_node_info(self):
         return [*self._device.all_node_info(),
                 SimpleNamespace(name='GammaEnable', kind='Boolean'),
-                SimpleNamespace(name='Gamma', kind='Float')]
+                SimpleNamespace(name='Gamma', kind='Float'),
+                SimpleNamespace(name='Gamma_Val', kind='Integer')]
+
+    def categories(self):
+        return {**self._device.categories(),
+                'AnalogControl': ['GammaEnable', 'Gamma']}
 
     def feature_state(self, name):
         if name not in self.values:
@@ -324,6 +330,20 @@ class TestUsbLink(unittest.TestCase):
 
 
 @unittest.skipIf(vg is None, 'viva-genicam is not installed')
+class TestPublicFeatures(unittest.TestCase):
+
+    def test_a_node_in_no_category_is_not_a_property(self):
+        with SwitchedCamera() as camera:
+            self.assertIn('Gamma', camera.properties)
+            self.assertNotIn('Gamma_Val', camera.properties)
+
+    def test_the_registers_of_the_device_are_not_settings(self):
+        with FakeCamera() as camera:
+            self.assertIn('Width', camera.settings)
+            self.assertNotIn('WidthReg', camera.properties)
+
+
+@unittest.skipIf(vg is None, 'viva-genicam is not installed')
 class TestRead(unittest.TestCase):
 
     def test_a_timeout_is_a_failed_read(self):
@@ -333,6 +353,17 @@ class TestRead(unittest.TestCase):
                 'timeout waiting for frame')
             with self.assertLogs(MODULE.logger, 'WARNING'):
                 self.assertEqual(camera.read(), (False, None))
+
+    def test_a_format_with_no_conversion_is_named(self):
+        # viva-genicam gives the raw bytes, in one dimension
+        with FakeCamera() as camera:
+            camera._stream = MagicMock()
+            frame = camera._stream.next_frame.return_value
+            frame.to_numpy.return_value = np.zeros(960 * 480, np.uint8)
+            with (patch.object(camera, 'get', return_value='YCbCr411_8'),
+                  self.assertLogs(MODULE.logger, 'WARNING') as logs):
+                self.assertEqual(camera.read(), (False, None))
+            self.assertIn('YCbCr411_8', logs.output[0])
 
     def test_a_timeout_does_not_close_the_camera(self):
         with FakeCamera() as camera:

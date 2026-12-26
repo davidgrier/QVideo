@@ -2,8 +2,9 @@
 import os
 import signal
 import threading
+import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 from qtpy import QtCore, QtWidgets
@@ -218,6 +219,43 @@ class TestShow(unittest.TestCase):
         with self.assertRaises(KeyboardInterrupt):
             windows.show(np.zeros((4, 4), np.uint8))
         self.assertIs(signal.getsignal(signal.SIGINT), before)
+
+
+class TestAtThePrompt(unittest.TestCase):
+
+    def shell(self, **attributes):
+        shell = types.SimpleNamespace(
+            **{'active_eventloop': None, 'enable_gui': MagicMock(),
+               **attributes})
+        with patch('IPython.get_ipython', return_value=shell):
+            windows._keepResponsive()
+        return shell.enable_gui
+
+    def test_ipython_in_a_terminal_handles_the_events_of_qt(self):
+        self.shell().assert_called_once_with('qt')
+
+    def test_a_choice_of_the_user_is_left_alone(self):
+        self.shell(active_eventloop='tk').assert_not_called()
+
+    def test_a_kernel_is_left_alone(self):
+        self.shell(kernel=object()).assert_not_called()
+
+    def test_a_shell_that_cannot_is_no_error(self):
+        self.shell(enable_gui=MagicMock(side_effect=NotImplementedError))
+
+    def test_events_are_handled_after_the_window_is_closed(self):
+        handled = []
+
+        class Late(QtCore.QObject):
+            @QtCore.Slot()
+            def note(self):
+                handled.append(1)
+
+        late = Late()
+        user = User(act=lambda w: QtCore.QTimer.singleShot(20, late.note))
+        windows.show(np.zeros((4, 4), np.uint8))
+        self.assertEqual(len(user.windows), 1)
+        self.assertEqual(handled, [1])
 
 
 class TestKeepOpen(unittest.TestCase):

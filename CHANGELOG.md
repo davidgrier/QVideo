@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- The window of `live_view()` and `show()` goes away when it is closed.  On
+  macOS it stayed on the screen, frozen, while the script or the prompt of
+  IPython went on, as if the program hung.
+- IPython in a terminal goes on responding to the system after a window of
+  `Camera()` is closed: QVideo turns on what `%gui qt` does.
+
 ## [4.40.0] — 2026-12-25
 
 ### Added

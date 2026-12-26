@@ -5,9 +5,12 @@ notebook.  A script has no event loop, so each function here runs one until
 its window is closed, and then the script goes on.  The camera stays open and
 keeps its settings, so the script can go on reading it.
 '''
+import contextlib
 import logging
 import signal
+import sys
 import threading
+import time
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 
@@ -33,6 +36,43 @@ __all__ = ['LiveWindow', 'live_view', 'show']
 
 #: How often Python gets to see an interrupt while a window is idle [ms].
 _WAKE_MS = 200
+
+#: How long macOS takes to animate the closing of a window, with a margin:
+#: 0.1 s was too short and 0.3 s was enough [s].
+_CLOSING = 0.5
+
+
+def _settle() -> None:
+    '''Let the display take a closed window away.
+
+    macOS animates the closing while events are handled, and a script
+    handles none when its window is closed: the window would stay there,
+    frozen.
+    '''
+    mac = QtGui.QGuiApplication.platformName() == 'cocoa'
+    end = time.monotonic() + (_CLOSING if mac else 0.05)
+    while time.monotonic() < end:
+        QtCore.QCoreApplication.processEvents()
+        time.sleep(0.005)
+
+
+def _keepResponsive() -> None:
+    '''Have IPython in a terminal handle events while it waits for input.
+
+    Otherwise nothing does after the window is closed, and the system
+    reports a program that does not respond.  This is what ``%gui qt`` does.
+    A choice that the user has made is left alone.
+    '''
+    ipython = sys.modules.get('IPython')
+    shell = ipython.get_ipython() if ipython else None
+    if (shell is None or getattr(shell, 'kernel', None) is not None
+            or getattr(shell, 'active_eventloop', None) is not None):
+        return
+    try:
+        with contextlib.redirect_stdout(None):      # it says what it did
+            shell.enable_gui('qt')
+    except Exception as error:      # the window has done its work without it
+        logger.debug(f'IPython does not handle the events of Qt: {error}')
 
 
 class LiveWindow:
@@ -120,6 +160,8 @@ class _Window(QtWidgets.QWidget):
             if main:
                 signal.signal(signal.SIGINT, previous or signal.SIG_DFL)
             timer.stop()
+            _settle()
+            _keepResponsive()
         if interrupted:
             raise KeyboardInterrupt
 

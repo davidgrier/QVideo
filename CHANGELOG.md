@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.40.2] — 2026-12-26
+
 ### Fixed
 
 - `live_view()` and `controls()` in a script keep the gamma of a GenICam

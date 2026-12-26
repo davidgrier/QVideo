@@ -9,6 +9,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [4.40.1] — 2026-12-25
+
 ### Fixed
 
 - The window of `live_view()` and `show()` goes away when it is closed.  On

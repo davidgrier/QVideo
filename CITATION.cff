@@ -16,8 +16,8 @@ repository-code: https://github.com/davidgrier/QVideo
 license: GPL-3.0-or-later
 doi: 10.5281/zenodo.19239402
 url: https://qvideo.readthedocs.io
-version: "4.39.0"
-date-released: "2026-12-25"
+version: "4.40.0"
+date-released: "2026-12-26"
 keywords:
   - camera
   - video

@@ -10,6 +10,7 @@ a range of decades (an exposure time).  It has no camera in it.
 '''
 from __future__ import annotations
 
+import decimal
 import math
 from typing import Any
 
@@ -37,12 +38,16 @@ _LOG_DIGITS = 4
 _MIN_DIGITS = 3
 _MAX_DIGITS = 6
 
+#: The significant digits that a float has.
+_FLOAT_DIGITS = 15
+
 
 class _SpinBox(SpinBox):
 
     '''A spin box that shows as many digits as its owner says.  It keeps
     the whole number: only the text is rounded.  A number that is typed
-    without a unit has the unit that was shown.'''
+    without a unit has the unit that was shown, and one that is out of range
+    is refused: the owner says why.'''
 
     def __init__(self, owner: QSliderSpinBox) -> None:
         self._owner = owner
@@ -75,6 +80,30 @@ class _SpinBox(SpinBox):
         if not math.isfinite(value):
             return False
         return int(value) if self.opts['int'] else value
+
+    def fixup(self, text: str) -> str:
+        '''Go back to the last value: Qt calls this when the user is done
+        with a text that is not valid.'''
+        value = self.interpret()
+        if value is not False and not self.valueInRange(value):
+            self._owner._refuse(value)
+        return super().fixup(text)
+
+    def formatNumber(self, number: Any,
+                     rounding: str = decimal.ROUND_HALF_EVEN) -> str:
+        '''Return *number* as text, with its unit.'''
+        opts = self.opts
+        scale, prefix = siScale(number) if opts['siPrefix'] else (1., '')
+        value = decimal.Decimal(str(number)) * decimal.Decimal(str(scale))
+        digits = _MAX_DIGITS
+        if value.is_finite():           # 1200000, not 1.2e+06
+            digits = max(digits, min(value.adjusted() + 1, _FLOAT_DIGITS))
+        value = decimal.Context(prec=digits,
+                                rounding=rounding).create_decimal(value)
+        locale = self.locale()
+        text = locale.toString(float(value), 'g', digits)
+        text = text.replace(locale.groupSeparator(), '')
+        return f'{text} {prefix}{opts["suffix"]}'.strip()
 
 
 class QSliderSpinBox(QtWidgets.QWidget):
@@ -110,6 +139,9 @@ class QSliderSpinBox(QtWidgets.QWidget):
         The user changed the value: they dragged the slider (at every step of
         the drag), or typed in or stepped the spin box.  Not emitted by
         :meth:`setValue`.
+
+    A number that is typed and is out of range is not taken: the last value
+    comes back, and a tool tip says what the range is.
     '''
 
     #: Emitted with the new value.
@@ -126,6 +158,7 @@ class QSliderSpinBox(QtWidgets.QWidget):
         super().__init__(parent)
         self._busy = False
         self._readOnlyFlag = False
+        self._refusal = ''
         self._integer = bool(integer)
         self._step = float(step)
         self._log = log
@@ -309,6 +342,28 @@ class QSliderSpinBox(QtWidgets.QWidget):
         finally:
             self._busy = False
         self.valueChanged.emit(self.value())
+
+    def _refuse(self, number: Any) -> None:
+        '''The user typed *number*, which is out of range: say so.
+
+        The limits are rounded into the range, so that a user who types what
+        the message says is not refused again.  The message appears a moment
+        later, because the change of focus that ends the typing also hides a
+        tool tip.
+        '''
+        low = self.spin.formatNumber(self._minimum, decimal.ROUND_CEILING)
+        high = self.spin.formatNumber(self._maximum, decimal.ROUND_FLOOR)
+        self._refusal = (f'{self.spin.formatNumber(number)} is out of '
+                         f'range: {low} to {high}')
+        QtCore.QTimer.singleShot(0, self._showRefusal)
+
+    @QtCore.Slot()
+    def _showRefusal(self) -> None:
+        '''Show why the number was not taken, below the spin box.'''
+        if self.spin.isVisible():
+            QtWidgets.QToolTip.showText(
+                self.spin.mapToGlobal(self.spin.rect().bottomLeft()),
+                self._refusal, self.spin)
 
     # ------------------------------------------------------------------
     # What a parameter tree asks of a control

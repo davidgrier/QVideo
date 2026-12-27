@@ -29,11 +29,6 @@ and it shows the traps, because QHOT serves pictures of its screen.
       the computer: guest networks often prevent it, and a router in the
       laboratory avoids that.
 
-**The controls of a camera.**
-
-- [ ] A typed number that is out of range (200 Hz where the limit is 170) is
-      ignored, and the old value comes back with no message.  Say why.
-
 ---
 
 ## Flaky CI jobs

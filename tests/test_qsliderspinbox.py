@@ -1,8 +1,9 @@
 '''Unit tests for QSliderSpinBox.'''
 import math
 import unittest
+from unittest.mock import patch
 
-from qtpy import QtCore, QtTest, QtWidgets
+from qtpy import QtCore, QtGui, QtTest, QtWidgets
 
 from QVideo.tests.signals import record
 from QVideo.widgets.qsliderspinbox import QSliderSpinBox
@@ -224,6 +225,98 @@ class TestTyping(unittest.TestCase):
         for text in ('fast', '50 m', 'nan', 'inf', '-', ''):
             with self.subTest(text=text):
                 self.assertEqual(self.typed(text).value(), 170.2)
+
+
+class TestOutOfRange(unittest.TestCase):
+
+    '''A number that is out of range is refused, and the user is told.'''
+
+    def setUp(self):
+        QtWidgets.QToolTip.hideText()
+
+    def widget(self, **kwargs):
+        w = QSliderSpinBox(**{'minimum': 1., 'maximum': 170., 'value': 30.,
+                              'suffix': 'Hz', **kwargs})
+        w.spin.setLocale(QtCore.QLocale.c())
+        w.show()
+        self.addCleanup(w.close)
+        return w
+
+    def message(self, w, text, key=QtCore.Qt.Key.Key_Return):
+        '''Type *text* and return what the tool tip is told to say.'''
+        edit = w.lineEdit()
+        edit.selectAll()
+        QtTest.QTest.keyClicks(edit, text)
+        with patch.object(QtWidgets.QToolTip, 'showText') as show:
+            if key is None:
+                focus = QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut)
+                QtWidgets.QApplication.sendEvent(w.spin, focus)
+            else:
+                QtTest.QTest.keyClick(edit, key)
+            app.processEvents()
+        self.assertLessEqual(show.call_count, 1)
+        return show.call_args.args[1] if show.called else None
+
+    def test_the_message_names_the_range(self):
+        w = self.widget()
+        changes = record(w.valueChanged)
+        self.assertEqual(self.message(w, '200 Hz'),
+                         '200 Hz is out of range: 1 Hz to 170 Hz')
+        self.assertEqual(w.value(), 30.)
+        self.assertEqual(w.lineEdit().text(), '30 Hz')
+        self.assertEqual(changes, [])
+
+    def test_a_number_without_its_unit(self):
+        self.assertEqual(self.message(self.widget(), '0.5'),
+                         '0.5 Hz is out of range: 1 Hz to 170 Hz')
+
+    def test_a_number_has_the_prefix_that_it_was_taken_to_have(self):
+        w = self.widget(minimum=1e-5, maximum=0.03, value=0.01, suffix='s',
+                        siPrefix=True)
+        self.assertEqual(self.message(w, '40'),
+                         '40 ms is out of range: 10 µs to 30 ms')
+
+    def test_leaving_the_box(self):
+        self.assertIn('out of range',
+                      self.message(self.widget(), '200', key=None))
+
+    def test_a_number_in_range_and_no_number_say_nothing(self):
+        for text in ('100 Hz', '100', 'abc', 'inf', '1e400'):
+            with self.subTest(text=text):
+                self.assertIsNone(self.message(self.widget(), text))
+
+    def test_each_limit_has_its_own_prefix(self):
+        w = self.widget(minimum=1e-5, maximum=30., value=0.01, suffix='s',
+                        siPrefix=True)
+        self.assertEqual(self.message(w, '40 s'),
+                         '40 s is out of range: 10 µs to 30 s')
+
+    def test_whole_numbers(self):
+        w = self.widget(minimum=16, maximum=1234567, value=100, integer=True,
+                        suffix='')
+        self.assertEqual(self.message(w, '8'),
+                         '8 is out of range: 16 to 1234567')
+
+    def test_the_limits_that_it_names_are_accepted(self):
+        w = self.widget(minimum=1.00000049, maximum=169.9999999)
+        self.assertEqual(self.message(w, '170'),
+                         '170 Hz is out of range: 1.00001 Hz to 169.999 Hz')
+        for text in ('1.00001', '169.999'):
+            self.assertIsNone(self.message(w, text))
+            self.assertAlmostEqual(w.value(), float(text))
+
+    def test_the_range_is_the_one_of_now(self):
+        w = self.widget()
+        w.setRange(1., 60.)
+        self.assertIn('1 Hz to 60 Hz', self.message(w, '100'))
+
+    def test_the_tool_tip_is_shown(self):
+        w = self.widget()
+        w.lineEdit().selectAll()
+        QtTest.QTest.keyClicks(w.lineEdit(), '200')
+        QtTest.QTest.keyClick(w.lineEdit(), QtCore.Qt.Key.Key_Return)
+        app.processEvents()
+        self.assertIn('200 Hz is out of range', QtWidgets.QToolTip.text())
 
 
 class TestSignals(unittest.TestCase):

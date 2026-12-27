@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- A number that is typed into the controls of a camera and is out of range
+  gets an answer: "200 Hz is out of range: 1 Hz to 170 Hz".  The old value came
+  back with no message.
+
 ## [4.42.0] — 2026-12-26
 
 ### Fixed

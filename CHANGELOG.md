@@ -11,9 +11,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `QVivaFeatureTree` shows every feature of a GenICam camera in the camera's
+  own categories, with a choice of level (Beginner, Expert, Guru), a search and
+  the camera's descriptions as tool tips.  The option `--features` opens it in
+  any program: `python -m QVideo -g --features`.  The short list of controls is
+  still what `-g` shows.
 - A number that is typed into the controls of a camera and is out of range
   gets an answer: "200 Hz is out of range: 1 Hz to 170 Hz".  The old value came
   back with no message.
+
+### Fixed
+
+- The choices of a GenICam setting (`-g`) follow the camera when another
+  setting changes them.
 
 ## [4.42.0] — 2026-12-26
 

@@ -33,6 +33,9 @@ _KINDS = {'Integer': (int, 'integer'),
           'StringReg': (str, 'string')}
 
 
+#: The visibilities of GenICam for features that a user may see.
+_LEVELS = ('Beginner', 'Expert', 'Guru')
+
 _DEEP_FORMAT = re.compile(r'(?:Mono|Bayer[A-Z]{2})(\d+)')
 
 
@@ -229,6 +232,46 @@ class QVivaCamera(QCamera):
             elif info.kind in _KINDS:
                 self._registerFeature(info.name, info.kind)
 
+    def nodeTree(self) -> dict:
+        '''Describe the categories of the camera and the properties in them.
+
+        Returns
+        -------
+        dict
+            The category ``Root``, as plain data.  Each node has ``name``,
+            ``title``, ``tip`` (the description, which may be empty) and
+            ``visibility`` (0, 1 or 2: beginner, expert or guru); a category
+            also has ``children``.  A property that is in several categories
+            is in the first one only, and commands and what the camera marks as
+            invisible are left out.
+        '''
+        with self._mutex:
+            categories = self._device.categories()
+            nodes = {node.name: node for node in self._device.all_node_info()}
+        seen = {'Root'}
+
+        def describe(name: str) -> dict:
+            node = nodes.get(name)
+            text = (getattr(node, 'description', None)
+                    or getattr(node, 'tooltip', None) or '')
+            level = getattr(node, 'visibility', None)
+            found = {'name': name,
+                     'title': getattr(node, 'display_name', None) or name,
+                     'tip': ' '.join(text.split()),
+                     'visibility': (_LEVELS.index(level)
+                                    if level in _LEVELS else 0)}
+            if name in categories:
+                found['children'] = children = []
+                for child in categories[name]:
+                    hidden = getattr(nodes.get(child), 'visibility', None)
+                    if (child in seen or hidden == 'Invisible' or not
+                            (child in categories or child in self._kinds)):
+                        continue
+                    seen.add(child)
+                    children.append(describe(child))
+            return found
+        return describe('Root')
+
     def _registerFeature(self, name: str, kind: str) -> None:
         ptype, call = _KINDS[kind]
         try:
@@ -290,7 +333,8 @@ class QVivaCamera(QCamera):
 
     def updateAccess(self, names: Iterable[str] | None = None) -> None:
         '''Give a setter to the features that are writable now, take it
-        from those that are not, and update the range of each number.
+        from those that are not, and update the range of each number and
+        the choices of each enumeration.
 
         A camera changes what can be written as its settings change: the
         exposure time is read-only while the exposure is automatic, and
@@ -319,6 +363,8 @@ class QVivaCamera(QCamera):
                 continue
             for key, value in self._range(state, spec.ptype).items():
                 setattr(spec, key, value)
+            if state.enum_entries:
+                spec.choices = list(state.enum_entries)
 
     #: Seconds between asking the camera what to read again.  The XML of a
     #: camera declares a ``PollingTime`` for the features that change by

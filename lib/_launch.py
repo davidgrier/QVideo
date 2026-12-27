@@ -156,7 +156,8 @@ class _Launcher:
         splash screen up and the program hanging.
         '''
         say(self.screen, 'Building the interface...')
-        tree = chooser.make_tree(key, camera).start()
+        args, _ = self.parser.parse_known_args()
+        tree = chooser.make_tree(key, camera, features=args.features).start()
         try:
             central = self.widget(tree, **self.kwargs)
         except (ImportError, OSError, ValueError) as error:

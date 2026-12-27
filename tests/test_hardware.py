@@ -130,6 +130,34 @@ class HardwareChecks(CameraConformance):
         tree.start()
         return tree, tree._parameters
 
+    def test_every_feature_has_the_value_of_the_camera(self):
+        if not BACKENDS[KEY].features_cls:
+            self.skipTest('the backend has no tree of every feature')
+        begun = time.monotonic()
+        tree = make_tree(KEY, self.camera, features=True)
+        self.addCleanup(tree.stop)
+        self.addCleanup(restore, self.camera)
+        self.assertLess(time.monotonic() - begun, self.OPENING)
+        tree.visibility = 'Guru'
+        for group in tree._groups():
+            group.setOpts(expanded=True)
+        self.assertTrue(tree.flush())
+        names = tree._followed()
+        self.assertEqual(set(names), set(tree._parameters))
+        steady = self.camera.state(names)       # not a clock, a temperature
+        time.sleep(1.)
+        steady = {name: value
+                  for name, value in self.camera.state(names).items()
+                  if steady.get(name) == value}
+        for name, value in steady.items():
+            with self.subTest(name=name):
+                shown = tree.get(name)
+                if isinstance(value, float):
+                    self.assertTrue(math.isclose(shown, value, rel_tol=0.01,
+                                                 abs_tol=1e-9), shown)
+                else:
+                    self.assertEqual(shown, value)
+
     def follows(self, control, enabled) -> bool:
         '''Wait until *control* is *enabled*, or is not.'''
         return until(lambda: control.opts.get('enabled', True) == enabled,

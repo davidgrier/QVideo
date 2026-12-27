@@ -3,6 +3,7 @@ import contextlib
 import logging
 import math
 import time
+from collections.abc import Iterable
 from typing import Any, cast
 
 from qtpy import QtCore, QtGui, QtWidgets
@@ -192,7 +193,7 @@ class QCameraTree(ParameterTree):
     def _connectSignals(self) -> None:
         self._tree.sigTreeStateChanged.connect(self._sync)
         self._source.lost.connect(self._disable)
-        self.camera.watch(self._parameters)
+        self.camera.watch(self._followed())
         self.camera.propertiesChanged.connect(self._onPropertiesChanged)
         stopAtQuit(self.stop)
 
@@ -412,7 +413,12 @@ class QCameraTree(ParameterTree):
     def _readback(self) -> dict:
         '''Read, in one request, what the controls show (called in the
         worker thread).'''
-        return self.camera.state(self._parameters)
+        return self.camera.state(self._followed())
+
+    def _followed(self) -> Iterable[str]:
+        '''Return the names of the properties that the tree keeps up to date:
+        those that it has a control for.'''
+        return self._parameters
 
     def _announce(self, values: dict) -> None:
         '''Tell the others who show the camera what it has.'''

@@ -57,6 +57,20 @@ an issue <https://github.com/davidgrier/QVideo/issues>`_ with its model.  A
 camera with special requirements can have a backend of its own, if somebody who
 has the camera can test it.  :doc:`backends` explains how to write one.
 
+**Every feature of the camera.**  The panel of controls is a short list.  To
+reach the rest, such as the triggers and the digital lines, add ``--features``:
+
+.. code-block:: bash
+
+    python -m QVideo -g --features
+
+The panel is then a :class:`~QVideo.cameras.Viva.QVivaFeatureTree`, which has
+the features in the categories of the camera.  *Show* selects how much to show,
+from *Beginner* to *Guru*, and *Search* finds a feature by a part of its name.
+Rest the pointer on a name to read what the camera says about it.  Commands are
+not in the panel; run one from a script, as in
+``camera.execute('TriggerSoftware')``.
+
 **Through the driver of a vendor.**  Some cameras need it: those with another
 connection, such as Camera Link or CoaXPress, and those on a computer for which
 ``-g`` has no wheel.  The driver comes with a GenTL *producer*, a file with the

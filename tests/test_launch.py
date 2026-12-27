@@ -115,7 +115,8 @@ class TestLaunch(unittest.TestCase):
 
     def test_the_widget_is_built_from_the_started_camera(self):
         make_tree, window = self.run_launch(_Widget)
-        make_tree.assert_called_once_with('noise', self.camera)
+        make_tree.assert_called_once_with('noise', self.camera,
+                                          features=False)
         tree = make_tree.return_value.start.return_value
         self.assertIs(window.centralWidget().tree, tree)
 

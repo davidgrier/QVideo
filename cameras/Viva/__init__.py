@@ -16,17 +16,21 @@ QVivaCamera
     GenICam camera on USB3 Vision or GigE Vision.
 QVivaTree
     Parameter tree widget for :class:`QVivaCamera` controls.
+QVivaFeatureTree
+    The same for every feature of the camera, arranged by category.
 '''
 from ._camera import QVivaCamera
 from ._tree import QVivaTree
+from ._features import QVivaFeatureTree
 from QVideo.cameras._deprecated import deprecated_sources
 
 # Tell Sphinx that these classes belong to the public package namespace,
 # not the private _camera / _tree submodules.
 QVivaCamera.__module__ = __name__
 QVivaTree.__module__ = __name__
+QVivaFeatureTree.__module__ = __name__
 
 #: The retired ``Q<Name>Source`` classes, until the next major release.
 __getattr__ = deprecated_sources(__name__, QVivaSource=QVivaCamera)
 
-__all__ = 'QVivaCamera QVivaTree'.split()
+__all__ = 'QVivaCamera QVivaTree QVivaFeatureTree'.split()

@@ -102,6 +102,9 @@ class _BackendEntry(NamedTuple):
         The backend reads frames through a library that holds the
         interpreter lock, so the camera opens in a process of its own
         where that is available.
+    features_cls : str
+        Name of the class of a tree that shows every feature of the camera
+        (``--features``), if the backend has one.
     '''
 
     module: str
@@ -111,6 +114,7 @@ class _BackendEntry(NamedTuple):
     flag: str = ''
     help: str = ''
     worker: bool = False
+    features_cls: str = ''
 
 
 #: The backends, by key, in the order that ``Camera()`` tries them when it
@@ -121,7 +125,8 @@ class _BackendEntry(NamedTuple):
 BACKENDS: dict[str, _BackendEntry] = {
     'viva': _BackendEntry(
         'QVideo.cameras.Viva', 'QVivaCamera', 'QVivaTree', 'Viva',
-        '-g', 'any GenICam camera (USB3 Vision or GigE Vision)'),
+        '-g', 'any GenICam camera (USB3 Vision or GigE Vision)',
+        features_cls='QVivaFeatureTree'),
     'flir': _BackendEntry(
         'QVideo.cameras.Flir', 'QFlirCamera', 'QFlirTree', 'Flir',
         '-f', 'FLIR camera, through the Spinnaker SDK'),
@@ -436,6 +441,9 @@ def camera_parser(parser: ArgumentParser | None = None) -> ArgumentParser:
             name of the device) for a backend that lists names.  Without
             it the first camera opens, unless the backend lists several:
             :func:`~QVideo.lib.launch` then asks which one.
+        ``--features``
+            Shows every feature of the camera and not a selection, for a
+            backend that can (see :func:`make_tree`).
         ``--version``
             Prints the version of QVideo and ends the program.
         ``--log-level``
@@ -459,6 +467,12 @@ def camera_parser(parser: ArgumentParser | None = None) -> ArgumentParser:
                             help='which camera of the backend: an index, '
                             'or part of the name of the device (default: '
                             'the only camera, or a choice from a list)')
+    if parser.get_default('features') is None:
+        camera.add_argument('--features', action='store_true',
+                            help='show every feature of the camera, arranged '
+                            'by category (with ' + ', '.join(
+                                entry.flag for entry in _CAMERAS.values()
+                                if entry.features_cls) + ')')
     general = parser.add_argument_group('general')
     if parser.get_default('log_level') is None:
         general.add_argument('--log-level', dest='log_level',
@@ -575,7 +589,8 @@ def open_camera(parser: ArgumentParser | None = None,
                            'runs.') from error
 
 
-def make_tree(key: str, camera: QCamera) -> QCameraTree:
+def make_tree(key: str, camera: QCamera,
+              features: bool = False) -> QCameraTree:
     '''Return the camera tree widget for an open *camera*.
 
     This creates a widget, so call it in the thread of the interface.
@@ -586,12 +601,21 @@ def make_tree(key: str, camera: QCamera) -> QCameraTree:
         Key of the backend that opened the camera.
     camera : QCamera
         The open camera.
+    features : bool
+        Show every feature of the camera, arranged by category.  A backend
+        that has no such tree shows its usual one, and the log says so.
 
     Returns
     -------
     QCameraTree
         An instance of the tree class of the backend, for *camera*.
     '''
+    entry = BACKENDS[key]
+    if features and entry.features_cls:
+        return _load(entry, entry.features_cls)(camera=camera)
+    if features:
+        logger.warning(f'{entry.label} has no tree of every feature: '
+                       'showing the usual controls')
     return tree_class(key)(camera=camera)
 
 
@@ -616,7 +640,9 @@ def choose_camera(parser: ArgumentParser | None = None) -> QCameraTree:
     RuntimeError
         If the camera cannot be opened.
     '''
-    return make_tree(*open_camera(parser))
+    parser = camera_parser(parser)
+    args, _ = parser.parse_known_args()
+    return make_tree(*open_camera(parser), features=args.features)
 
 
 if __name__ == '__main__':  # pragma: no cover

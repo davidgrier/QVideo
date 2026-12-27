@@ -1,10 +1,11 @@
 '''Camera property tree for GenICam cameras driven by viva-genicam.'''
 from typing import ClassVar
 
+from qtpy import QtCore
 
 from QVideo.cameras.Viva._camera import QVivaCamera
-from QVideo.lib.qcamera import PropertySpec
-from QVideo.lib.qcameratree import QCameraTree, Source
+from QVideo.lib.qcamera import PropertySpec, QCamera
+from QVideo.lib.qcameratree import Description, QCameraTree, Source
 
 
 __all__ = ['QVivaTree']
@@ -28,7 +29,7 @@ class QVivaTree(QCameraTree):
     controls : list of str or None
         Names of the GenICam features to show.  Default:
         :attr:`_DEFAULT_CONTROLS`.  ``list(camera.properties)`` shows them
-        all.
+        all; :class:`~QVideo.cameras.Viva.QVivaFeatureTree` arranges them.
     '''
 
     _DEFAULT_CONTROLS = (
@@ -77,18 +78,23 @@ class QVivaTree(QCameraTree):
                     if key in present}
         if settings:
             camera.settings = settings
+        super().__init__(camera, self._describe(camera, controls),
+                         *args, **kwargs)
+        camera.state(self._followed())  # looks at what is writable now
+        with self._syncIgnored():
+            self._showAccess()
+
+    def _describe(self, camera: Source,
+                  controls: list[str] | None) -> Description:
+        '''Describe the features *controls* that the camera has.'''
         controls = controls or self._DEFAULT_CONTROLS
         described = {entry['name']: entry
                      for entry in self._defaultDescription(camera)}
         self._unknown = {name for name in camera.properties
                          if name in controls and name not in described}
-        description = [described.get(name) or self._describeUnknown(name, spec)
-                       for name, spec in camera.properties.items()
-                       if name in controls]
-        super().__init__(camera, description, *args, **kwargs)
-        camera.state(self._parameters)  # looks at what is writable now
-        with self._syncIgnored():
-            self._showAccess()
+        return [described.get(name) or self._describeUnknown(name, spec)
+                for name, spec in camera.properties.items()
+                if name in controls]
 
     @staticmethod
     def _describeUnknown(name: str, spec: PropertySpec) -> dict[str, object]:
@@ -113,6 +119,26 @@ class QVivaTree(QCameraTree):
                 param.setOpts(unknown=False)
                 self._unknown.discard(key)
 
+    @QtCore.Slot(str, object)
+    def set(self, key: str, value: QCamera.PropertyValue) -> None:
+        '''Set a camera property and update the tree.
+
+        A value that comes from the camera also brings the choices that the
+        camera offers now, which another setting can change.  pyqtgraph
+        would show the first choice for a value that is not among them, so it
+        is added.
+        '''
+        param = self._parameters.get(key)
+        spec = self.camera.properties.get(key)
+        if (self._ignoreSync and param is not None and spec is not None
+                and param.opts['type'] == 'list' and spec.choices):
+            choices = list(spec.choices)
+            if value not in choices:
+                choices.append(value)
+            if choices != list(param.opts['limits']):
+                param.setLimits(choices)
+        super().set(key, value)
+
     def _showAccess(self) -> None:
         '''Enable the controls whose features the camera lets us write, and
         give each number the range that it has now.
@@ -125,7 +151,8 @@ class QVivaTree(QCameraTree):
         a change of its own.
         '''
         properties = self.camera.properties
-        for key, param in self._parameters.items():
+        for key in self._followed():
+            param = self._parameters[key]
             if key in properties:
                 spec = properties[key]
                 param.setOpts(enabled=spec.setter is not None)

@@ -149,7 +149,8 @@ methods:
 `.step`, `.unit`, `.choices`, `.hidden`; it also reads like the dict it replaced) in
 `self.properties` (a dict by name). The base-class `get` / `set` / `execute`
 all route through this dict. One reentrant lock (`camera._mutex`, a
-`threading.RLock`) serializes all device access: `registerProperty` and
+`FairRLock` of `lib/_fairlock.py`, which a waiting thread gets before the one
+that released it) serializes all device access: `registerProperty` and
 `registerMethod` wrap every getter, setter and method in it and `saferead`
 holds it per frame, so nothing is read or written during a frame read and
 backends need no locking of their own.  The lock is private: code above a

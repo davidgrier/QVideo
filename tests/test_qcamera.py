@@ -6,6 +6,7 @@ import numpy as np
 from unittest.mock import MagicMock, PropertyMock, patch
 from qtpy import QtCore, QtWidgets
 from QVideo.tests.signals import record
+from QVideo.lib._fairlock import FairRLock
 from QVideo.lib.qcamera import QCamera, PropertySpec
 
 
@@ -93,7 +94,7 @@ class TestInit(unittest.TestCase):
 
     def test_has_mutex(self):
         cam = make_camera()
-        self.assertIsInstance(cam._mutex, type(threading.RLock()))
+        self.assertIsInstance(cam._mutex, FairRLock)
 
 
 

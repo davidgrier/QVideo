@@ -24,6 +24,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - The choices of a GenICam setting (`-g`) follow the camera when another
   setting changes them.
+- The controls of a camera whose frames are late, such as one that waits for a
+  trigger, could wait for ever for their turn to reach it (Python 3.13 and
+  older).
 
 ## [4.42.0] — 2026-12-26
 

@@ -1,6 +1,5 @@
 '''Abstract base class for all QVideo camera backends.'''
 import logging
-import threading
 import warnings
 from abc import abstractmethod
 from collections.abc import Callable, Iterable, Iterator, MutableMapping
@@ -10,6 +9,7 @@ from types import TracebackType
 
 from qtpy import QtCore
 
+from QVideo.lib._fairlock import FairRLock
 from QVideo.lib._qabc import QABCMeta
 from QVideo.lib.videotypes import Image
 
@@ -275,7 +275,7 @@ class QCamera(QtCore.QObject, metaclass=_CameraMeta):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self._mutex = threading.RLock()
+        self._mutex = FairRLock()
         #: Other names for registered properties, mapped to the names that
         #: they stand for: a backend whose properties have the names of a
         #: standard (``Width``) can offer the names that every camera

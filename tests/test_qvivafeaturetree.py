@@ -19,8 +19,8 @@ app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
 def dispose(tree):
-    '''Delete *tree*, as an application does.  PyQt5 crashes when the garbage
-    collector finds one with its rows, some time later.'''
+    '''Delete *tree*, as an application does, and do not leave it to the
+    garbage collector.'''
     tree.stop()
     tree.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(

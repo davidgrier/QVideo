@@ -5,10 +5,19 @@ exists puts Qt into a state where the subsequent QApplication() call aborts
 with SIGABRT.  Creating the application here (the first thing pytest runs)
 guarantees every test module sees an existing instance via
 QApplication.instance() and never calls the constructor a second time.
+
+QtMultimedia is imported here too, before any test leaves a widget behind.
+PyQt5 crashes when the garbage collector destroys a widget that has an event
+filter, as the rows of a tree have, while a module of PyQt5 is being imported.
+See ``TODO.md``, "Flaky CI jobs".
 '''
+import contextlib
 import sys
 import pytest
 from qtpy import QtWidgets
+
+with contextlib.suppress(ImportError):
+    from qtpy import QtMultimedia
 
 _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
 

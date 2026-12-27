@@ -84,6 +84,11 @@ Differences of PySide6 to know when a test fails there and not under PyQt6:
   connections in `lib/` may be affected.
 - `QImage.constBits()` already has its size (`setsize` is PyQt's).
 
+**PyQt5** crashes when the garbage collector destroys a widget that has a
+Python event filter, as the rows of a tree have, while a module of PyQt5 is
+being imported.  It was seen in tests only, and `tests/conftest.py` avoids it
+by importing `QtMultimedia` first (2026-12-27).
+
 Python 3.11 with PyQt5 has also failed intermittently.
 
 ---
